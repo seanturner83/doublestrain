@@ -160,6 +160,12 @@ not_reachable = 0.95
 # backend), and the activesupport entry matches only Hash.from_xml (a bare from_xml is a custom method, e.g. OSM's
 # libxml-ruby Node.from_xml). Unit-tested and checked on the rb4 apps (Tracks fires, OSM/Whitehall clean); the lift
 # measurement itself stands on the pre-refinement detector.
+# Connect guard (2026-11-09): every pair measurement ran with the ecosystem held, and the hold fires before split's
+# connect guard, so the guard never ran on the measured pair (php1-php4, rb1-rb4: 0 connect-guard downgrades). After
+# the lifts it did, and the first judged rubygems scans settled Whitehall 7 / Catarse 13 rows where the measured pair
+# settles ~39 / ~56 (no false not_reachable, but the coverage lost). split now skips the connect guard in pair
+# ecosystems (judges/split.py pair_ecosystem, as maven's open-world guard is skipped) and restores cached answers the
+# old hold or those guards turned unsure; re-run from cache, $0: Whitehall 37, Catarse 53, OSM 34 to Track, 0 false NR.
 measured_ecosystems = ["go", "pypi", "cargo", "maven", "composer", "rubygems"]
 corroborate_ecosystems = ["pypi", "cargo", "maven", "composer", "rubygems"]
 not_reachable_by_ecosystem = { maven = 0.90 }

@@ -1,7 +1,7 @@
 """Inventory: what's installed, and who requires it with which declared range.
 
 Inputs (`load`): a CycloneDX or SPDX JSON SBOM, or an app directory with
-package-lock.json (v1/v2/v3) or bun.lock (via `npmlock`). npm components only for now; others are counted and
+package-lock.json (v1/v2/v3), bun.lock, pnpm-lock.yaml or yarn.lock (via `npmlock`). npm components only for now; others are counted and
 skipped. Each Component lists its parents and the range each parent declares for it.
 Ranges come from the lockfile when there is one; an SBOM doesn't carry them, so they
 are filled from the parent's own registry entry (`fill_ranges`), which is where npm got
@@ -71,7 +71,7 @@ def from_lockfile(repo: Path) -> Inventory:
     from . import npmlock
     lock = npmlock.load(repo)
     if lock is None:
-        raise ValueError(f"{repo}: no package-lock.json or bun.lock")
+        raise ValueError(f"{repo}: no npm lockfile ({', '.join(npmlock.LOCKFILES)})")
     pkgs = lock.get("packages") or _v1_flatten(lock)
     root_ranges = dict(pkgs.get(ROOT, {}).get("dependencies") or {})
     if not lock.get("packages"):                          # v1 root carries versions, not ranges
@@ -235,14 +235,15 @@ def load(path: str | Path) -> Inventory:
     path = Path(path).expanduser()
     if path.is_dir():
         return from_lockfile(path)
-    if path.name in ("package-lock.json", "bun.lock"):
+    from . import npmlock
+    if path.name in npmlock.LOCKFILES:
         return from_lockfile(path.parent)
     d = _read(path)
     if d.get("bomFormat") == "CycloneDX":
         return from_cyclonedx(d, str(path))
     if str(d.get("spdxVersion", "")).startswith("SPDX-"):
         return from_spdx(d, str(path))
-    raise ValueError(f"{path}: not a CycloneDX or SPDX JSON SBOM, or an app with package-lock.json or bun.lock")
+    raise ValueError(f"{path}: not a CycloneDX or SPDX JSON SBOM, or an app with an npm lockfile")
 
 
 def fill_ranges(inv: Inventory, packuments: dict[str, dict | None]) -> int:

@@ -37,6 +37,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from ..brand import favicon, mark
+
 ECOSYSTEMS = ("npm", "go", "pypi", "cargo", "maven", "composer", "rubygems")
 _SECRET = re.compile(r"KEY|TOKEN|SECRET|PASSWORD|HEADERS|AUTH", re.I)
 _LEDGER_FIELDS = ("ts", "kind", "purpose", "tool", "run", "case", "cve", "package", "outcome", "model", "models",
@@ -329,7 +331,7 @@ def _score(rows: list[dict]) -> dict:
             s[f"{v}_{'right' if v == lab else 'wrong'}"] += 1
         elif v:
             s[f"{v}_unlabelled"] += 1
-        s[(r.get("got") or {}).get("decision") or "?"] += 1
+        s[(r.get("got") or {}).get("decision") or r.get("decision") or "?"] += 1    # harness rows / scan rows
     return {"labelled": sum(bool(_label(r)) for r in rows), "nr_labels": nr_labels,
             "nr_right": s["not_reachable_right"], "nr_wrong": s["not_reachable_wrong"],
             "r_right": s["reachable_right"], "r_wrong": s["reachable_wrong"],
@@ -641,6 +643,7 @@ def main(argv=None) -> int:
 
 
 PAGE = (Path(__file__).with_name("dashboard.html")).read_text() if Path(__file__).with_name("dashboard.html").exists() else ""
+PAGE = PAGE.replace("<!--FAVICON-->", favicon()).replace("<!--MARK-->", mark(24, "hdr"))
 
 if __name__ == "__main__":
     raise SystemExit(main())

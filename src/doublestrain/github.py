@@ -123,12 +123,13 @@ def _read_cache(url: str) -> dict | None:
         return None
 
 
-def _write_cache(url: str, data, etag: str | None, immutable: bool) -> None:
+def _write_cache(url: str, data, etag: str | None, immutable: bool, next_url: str | None = None) -> None:
     p = _cache_path(url)
     p.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=p.parent, suffix=".tmp")
     with os.fdopen(fd, "w") as fh:
-        json.dump({"url": url, "etag": etag, "immutable": immutable, "at": time.time(), "data": data}, fh)
+        json.dump({"url": url, "etag": etag, "immutable": immutable, "at": time.time(), "data": data,
+                   "next": next_url}, fh)
     os.chmod(tmp, 0o600)
     os.replace(tmp, p)
 
@@ -137,12 +138,38 @@ def get(segments: list[str], params: dict | None = None, *, immutable: bool = Fa
     """GET /<escaped segments>?params -> parsed JSON (None on 404). Raises GitHubError."""
     path = "/".join(urllib.parse.quote(s, safe="") for s in segments)
     q = "?" + urllib.parse.urlencode(sorted((params or {}).items())) if params else ""
-    url = f"{API}/{path}{q}"
+    return _get_url(f"{API}/{path}{q}", immutable=immutable, offline=offline)[0]
+
+
+_NEXT = re.compile(r'<([^>]{1,2000})>\s*;\s*rel="next"')
+
+
+def get_all(segments: list[str], params: dict | None = None, *, max_pages: int = 10,
+            offline: bool = False) -> list:
+    """Every page of a list endpoint, following the Link rel="next" cursor (endpoints such as
+    repository security advisories paginate by cursor and ignore page=). The next URL must stay
+    on the API host; at most max_pages pages."""
+    path = "/".join(urllib.parse.quote(s, safe="") for s in segments)
+    q = "?" + urllib.parse.urlencode(sorted((params or {}).items())) if params else ""
+    url, out = f"{API}/{path}{q}", []
+    for _ in range(max_pages):
+        data, nxt = _get_url(url, offline=offline)
+        if not isinstance(data, list):
+            break
+        out += data
+        if not nxt or not nxt.startswith(API + "/"):
+            break
+        url = nxt
+    return out
+
+
+def _get_url(url: str, *, immutable: bool = False, offline: bool = False):
+    """-> (parsed JSON or None on 404, the Link rel="next" URL or None)."""
     cached = _read_cache(url)
     if cached and (cached.get("immutable") or offline):
-        return cached["data"]
+        return cached["data"], cached.get("next")
     if offline:
-        return None
+        return None, None
     for attempt in range(4):                       # transient: dropped connection, 5xx, abuse limit
         try:
             status, body, headers = _http(url, cached.get("etag") if cached else None)
@@ -159,9 +186,9 @@ def get(segments: list[str], params: dict | None = None, *, immutable: bool = Fa
             continue
         break
     if status == 304 and cached:
-        return cached["data"]
+        return cached["data"], cached.get("next")
     if status == 404:
-        return None
+        return None, None
     if status in (403, 429) and (headers.get("X-RateLimit-Remaining") == "0" or status == 429):
         raise RateLimited(float(headers.get("X-RateLimit-Reset") or time.time() + 3600))
     if status != 200:
@@ -172,8 +199,10 @@ def get(segments: list[str], params: dict | None = None, *, immutable: bool = Fa
         data = json.loads(body)
     except (ValueError, RecursionError) as exc:
         raise GitHubError(f"GET {url}: bad JSON") from exc
-    _write_cache(url, data, headers.get("ETag"), immutable)
-    return data
+    m = _NEXT.search(headers.get("Link") or headers.get("link") or "")
+    nxt = m.group(1) if m else None
+    _write_cache(url, data, headers.get("ETag"), immutable, nxt)
+    return data, nxt
 
 
 # --- endpoints (trimmed to what the watch uses) ------------------------------------

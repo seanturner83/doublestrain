@@ -14,6 +14,8 @@ import html
 import json
 from datetime import datetime
 
+from .brand import favicon, mark
+
 _TIERS = ("Act", "Attend", "Track")
 _TIER_NOTE = {
     "Act": "Reachable or unproven on an exposed surface — patch now.",
@@ -63,6 +65,10 @@ def _flags(r: dict) -> list[tuple[str, str]]:
         out.append(("bad", "SUSPECTED MALWARE"))
     if r.get("kev"):
         out.append(("bad", "KEV"))
+    if r.get("origin") == "repo-advisory":
+        out.append(("held", "VENDOR ADVISORY · NOT IN OSV YET"))
+    if r.get("origin") == "patch-provisional":
+        out.append(("held", "PROVISIONAL · FROM FIX COMMIT, NO ADVISORY"))
     if r.get("dev"):
         out.append(("muted", "dev"))
     if not r.get("direct") and str(r.get("direct")) == "False":
@@ -193,9 +199,13 @@ def _ssvc_funnel(rows: list[dict], prov: dict) -> str:
         parts.append(f'<text x="{x1 + bw + 8}" y="{y + h / 2 + 4:.1f}" text-anchor="start" fill="var(--ink)" font-size="12.5">{d} {dcount[d]}</text>')
     sig = sum(1 for r in rows if r.get("kev") or (isinstance(r.get("epss"), (int, float)) and r["epss"] >= 0.10))
     mal = sum(1 for r in rows if r.get("malicious") or r.get("suspected_malicious"))
+    early = sum(1 for r in rows if r.get("origin") == "repo-advisory")
+    pre = sum(1 for r in rows if r.get("origin") == "patch-provisional")
     unjudged = not any(r.get("judge") for r in rows)
     cap = (f'reachability → SSVC decision · exposure <b>{_e(prov.get("exposure", "unknown"))}</b> · '
-           f'exploit signal (KEV or EPSS≥0.10) on <b>{sig}</b>/{total}' + (f' · malware <b>{mal}</b>' if mal else ''))
+           f'exploit signal (KEV or EPSS≥0.10) on <b>{sig}</b>/{total}' + (f' · malware <b>{mal}</b>' if mal else '')
+           + (f' · <b>{early}</b> from vendor advisories not yet in OSV' if early else '')
+           + (f' · <b>{pre}</b> provisional, from fix commits with no advisory' if pre else ''))
     note = ('<div class="fnote muted">No reachability judge ran: every exposed advisory is Attend by the fail-safe '
             '(absence of a reachability signal is not safety). Run <code>--judge cascade</code> to settle '
             'not_reachable rows down to Track.</div>') if unjudged else ""
@@ -204,6 +214,9 @@ def _ssvc_funnel(rows: list[dict], prov: dict) -> str:
 
 
 def render(rows: list[dict], prov: dict) -> str:
+    from .redact import redact_judge
+    # second layer: rows from runs before redaction existed, or written by another tool
+    rows = [{**r, "judge": redact_judge(r["judge"]) if isinstance(r.get("judge"), dict) else r.get("judge")} for r in rows]
     osv = prov.get("osv", {})
     by = {t: [r for r in rows if r.get("decision") == t] for t in _TIERS}
     spend = prov.get("claude_spend") or {}
@@ -238,6 +251,7 @@ def render(rows: list[dict], prov: dict) -> str:
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{_e(name)} — SSVC scan</title>
+<link rel="icon" href="{favicon()}">
 <style>
 :root {{
   --bg:#f6f7f9; --panel:#fff; --ink:#1b1f24; --muted:#5d6673; --line:#e2e5ea;
@@ -255,7 +269,8 @@ def render(rows: list[dict], prov: dict) -> str:
 body {{ margin:0; background:var(--bg); color:var(--ink);
   font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }}
 .wrap {{ max-width: 980px; margin: 0 auto; padding: 24px 16px 64px; }}
-h1 {{ font-size: 20px; margin: 0 0 2px; }}
+h1 {{ font-size: 20px; margin: 0 0 2px; display:flex; align-items:center; gap:10px; }}
+.brand {{ display:flex; align-items:center; gap:6px; color:var(--muted); font-size:13px; font-weight:600; letter-spacing:.02em; margin-bottom:6px; }}
 .meta {{ color: var(--muted); font-size: 13px; margin-bottom: 16px; }}
 .stats {{ display:flex; flex-wrap:wrap; gap:10px; margin-bottom:18px; }}
 .funnel {{ border:1px solid var(--line); border-radius:8px; padding:12px 14px; margin-bottom:18px; background:var(--panel); }}
@@ -304,6 +319,7 @@ ul.trail li {{ padding:1px 0; }}
 .foot {{ color:var(--muted); font-size:12px; margin-top:28px; border-top:1px solid var(--line); padding-top:12px; }}
 </style></head>
 <body><div class="wrap">
+<div class="brand">{mark(22, 'hdr')}doublestrain</div>
 <h1>{_e(name)} — dependency risk</h1>
 <div class="meta">{meta}</div>
 {warn}

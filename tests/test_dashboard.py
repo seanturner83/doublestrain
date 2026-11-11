@@ -145,3 +145,16 @@ def test_report_route_serves_scan_report_and_guards_name(runs):
             assert e.value.code == 404
     finally:
         srv.shutdown()
+
+
+def test_scan_rows_count_their_decisions(tmp_path):
+    """ssvc-scan rows keep `decision` at the top level (harness rows under `got`); the Scans table shows them."""
+    d = tmp_path / "runs" / "scan-20261109-153440-real-next-umami"
+    d.mkdir(parents=True)
+    rows = [{"pr": "u#1", "package": "next", "decision": "Track", "reachability": "unreachable"},
+            {"pr": "u#2", "package": "zod", "decision": "Attend", "reachability": "reachable"},
+            {"pr": "u#3", "package": "zod", "decision": "Attend", "reachability": "reachable"}]
+    (d / "results.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    (d / "summary.json").write_text(json.dumps({"name": "real-next-umami", "judge": "cascade"}))
+    s = db.Store(tmp_path / "runs", tmp_path / "cases")
+    assert s.scans()[0]["decisions"] == {"Attend": 2, "Track": 1}

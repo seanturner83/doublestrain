@@ -40,7 +40,8 @@ def _row(g, c, rec, j) -> dict:
             "decision": g.decision.value, "reason": g.reason, "malicious": g.malicious, "suspected_malicious": g.suspected_malicious,
             "reachability": g.reachability, "reach_source": g.reach_source,
             "reach_confidence": g.reach_confidence, "kev": g.kev, "epss": g.max_epss,
-            "epss_percentile": g.max_epss_percentile, "judge": j.to_dict() if j else None}
+            "epss_percentile": g.max_epss_percentile, "judge": j.to_dict() if j else None,
+            "origin": f.get("advisory_origin", "osv")}
 
 
 def digest(rows: list[dict], name: str, prov: dict) -> str:
@@ -69,7 +70,7 @@ def digest(rows: list[dict], name: str, prov: dict) -> str:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("repo", help="checkout with a lockfile: package-lock.json, bun.lock, Cargo.lock, go.mod, composer.lock, Gemfile.lock, or a Python lock")
+    ap.add_argument("repo", help="checkout with a lockfile: package-lock.json, bun.lock, pnpm-lock.yaml, yarn.lock, Cargo.lock, go.mod, composer.lock, Gemfile.lock, or a Python lock")
     ap.add_argument("--name", help="repo name for the report (default: directory name)")
     ap.add_argument("--judge", default="cascade", help="null|jev|local|claude|cascade[:a,b] (default cascade)")
     ap.add_argument("--enrich", default="live", choices=("live", "cache-only"))
@@ -87,6 +88,10 @@ def main(argv=None) -> int:
     ap.add_argument("--offline", action="store_true", help="OSV + feeds from cache only")
     ap.add_argument("--out", default="runs")
     ap.add_argument("--emit-case", metavar="DIR", help="also write a harness case skeleton here")
+    ap.add_argument("--patch-first", action="store_true",
+                    help="also grade security fixes that have no advisory yet: newer releases of direct "
+                         "dependencies (and SSVC_PATCH_WATCH) whose notes announce security fixes, read from "
+                         "their fix commits (patchadv.py; model calls count toward --claude-budget)")
     ap.add_argument("--report", metavar="PATH", help="also write the shareable HTML scan report here "
                     "(a report.html always lands in the run dir)")
     ap.add_argument("--claude-budget", type=float, default=5.0, metavar="USD",
@@ -137,6 +142,8 @@ def main(argv=None) -> int:
     if artifact:
         from . import jvmjars
         jvmjars.register(repo, artifact)
+    if args.patch_first:
+        os.environ["SSVC_PATCH_FIRST"] = "1"
     records, osv_prov = osv_candidates(repo, name, include_dev=not args.prod_only, offline=args.offline,
                                        artifact=artifact)
     print(f"osv: {json.dumps(osv_prov)}", flush=True)

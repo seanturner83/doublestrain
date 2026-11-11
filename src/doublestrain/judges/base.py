@@ -60,9 +60,12 @@ class JudgeResult:
     trail: list[dict] = field(default_factory=list)
 
     def to_dict(self) -> dict:
+        """Serialised for results, the cache and reports, with credential-shaped values in the
+        free text redacted (redact.py: a judge never needs a secret's value to answer)."""
+        from ..redact import redact_judge
         d = asdict(self)
         d["verdict"] = self.verdict.value
-        return d
+        return redact_judge(d)
 
     @classmethod
     def from_dict(cls, d: dict) -> "JudgeResult":

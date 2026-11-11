@@ -1,7 +1,8 @@
 """Lockfile -> OSV advisories -> SSVC candidates (sweep-record shape).
 
-Supported manifests: npm `package-lock.json` (lockfileVersion 1-3) or Bun `bun.lock`
-(converted by `npmlock`), pinned pip
+Supported manifests: npm `package-lock.json` (lockfileVersion 1-3), Bun `bun.lock`,
+pnpm `pnpm-lock.yaml` (lockfileVersion 6 / 9) or `yarn.lock` (classic v1 or Berry; the
+last three converted by `npmlock`), pinned pip
 `requirements*.txt` (`name==version`), Cargo `Cargo.lock` (crates.io packages; see
 `cargo.py`), Go `go.mod` (the build list; see `gomod.py`) and PHP `composer.lock`
 (Packagist packages; see `composer.py`). Go reachability comes from
@@ -61,6 +62,8 @@ class Advisory:
     functions: list[str] = field(default_factory=list)
     platforms: list[str] = field(default_factory=list)
     informational: str = ""
+    # "osv", or "repo-advisory": the vendor's repository advisory, not yet in OSV (repoadv.py)
+    origin: str = "osv"
 
 
 def is_malicious(rec: dict) -> bool:
@@ -409,6 +412,12 @@ def candidates(repo: Path, name: str, *, include_dev: bool = True, offline: bool
         deps = [d for d in deps if not d.dev]
     by_key = {(d.ecosystem, d.name, d.version): d for d in deps}
     advs = advisories(deps, offline=offline)
+    from . import repoadv
+    early = repoadv.advisories(deps, known=advs, offline=offline)     # vendor advisories OSV lacks yet
+    advs += early
+    from . import patchadv
+    pre = patchadv.advisories(deps, known=advs, offline=offline)      # fix commits, no advisory at all (opt-in)
+    advs += pre
     info = [a for a in advs if a.informational in _NOT_VULNS]
     advs = [a for a in advs if a.informational not in _NOT_VULNS]
     from .judges import malware
@@ -428,13 +437,15 @@ def candidates(repo: Path, name: str, *, include_dev: bool = True, offline: bool
             "advisory_summary": ((f"[affects only {', '.join(a.platforms)}] " if a.platforms else "")
                                  + a.summary + (" — " if a.summary and a.details else "") + a.details)[:600],
             "vuln_symbols": a.functions or guess_symbols(a),
-            "vuln_symbols_source": ("go-vulndb-imports" if a.functions and a.ecosystem == "Go"
+            "vuln_symbols_source": ("patch-commit" if a.origin == "patch-provisional"
+                                    else "go-vulndb-imports" if a.functions and a.ecosystem == "Go"
                                     else "osv-affected-functions" if a.functions else "heuristic"),
             "fixed": a.fixed, "severity": a.severity, "direct": d.direct, "dev": d.dev,
             "malicious": a.malicious, "suspected_malicious": sus["suspected"],
-            "malware_hints": sus["hints"], "malware_check": sus["check"],
+            "malware_hints": sus["hints"], "malware_check": sus["check"], "advisory_origin": a.origin,
             **({"import_name": cargo.ident(a.package, ws)} if a.ecosystem == "crates.io" else {})}})
     prov = {"manifests": manifests, "deps": len(deps), "advisories": len(advs),
             "informational_skipped": sorted({f"{a.ids[0]} ({a.informational})" for a in info}),
-            "vulnerable_packages": len({(a.package, a.version) for a in advs})}
+            "vulnerable_packages": len({(a.package, a.version) for a in advs}),
+            "repo_advisories": len(early), "patch_provisional": len(pre)}
     return records, prov
