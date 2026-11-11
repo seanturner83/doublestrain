@@ -1,0 +1,1617 @@
+{
+  "id": "real-next-umami",
+  "description": "real-next-umami (OSV-generated; label each `expect`)",
+  "repo": "repo",
+  "exposure": "public-internet",
+  "_note": "enrichment empty: run the harness with --enrich live",
+  "enrichment": {},
+  "candidates": [
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#1",
+      "facts": {
+        "package": "@vitest/mocker",
+        "version": "4.1.11",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-112949",
+            "GHSA-qxg6-89mg-rqv8"
+          ],
+          [
+            "@vitest/mocker"
+          ]
+        ],
+        "advisory_summary": "Vitest: Code injection via unauthenticated manual mock registration \u2014 ### Summary\n\n`@vitest/mocker`'s `interceptorPlugin` accepts mock registrations on Vite's dev-server WebSocket with no authentication, and interpolates the mock's `url` into generated module source without escaping. A client that can reach the dev server can make it serve arbitrary JavaScript in place of any project module, which then runs in the developer's browser on the dev-server origin.\n\nSame handler and same unauthenticated caller as GHSA-82fw-gwwq-j7x9; that fix (`8ff9b9a9efca7c6cfd5243569440de8d7a33aec4`, PR #10972) h",
+        "vuln_symbols": [
+          "interceptorPlugin",
+          "url",
+          "redirect",
+          "manual",
+          "createManualModuleSource",
+          "JSON.stringify"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "4.1.12",
+          "5.0.3"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": true,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [
+          "hijacked"
+        ],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "osv"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "@vitest/mocker is a vitest test-time dep (devDependencies vitest ^4.1.11; `test` script). Not in the next start/standalone production server."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#2",
+      "facts": {
+        "package": "@vitest/mocker",
+        "version": "4.1.11",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-112950",
+            "GHSA-xp26-3454-mjgp"
+          ],
+          [
+            "@vitest/mocker"
+          ]
+        ],
+        "advisory_summary": "Vitest: Windows backslash traversal bypasses the @vitest/mocker redirect allowlist fix \u2014 ## Summary\n\nThe path traversal fix released for [GHSA-82fw-gwwq-j7x9](https://github.com/vitest-dev/vitest/security/advisories/GHSA-82fw-gwwq-j7x9) can be bypassed on Windows by using a backslash in the redirect URL pathname.\n\nThe fixed code joins an attacker-controlled URL pathname with the Vite root using `node:path/posix`, then passes that string to Vite's file allowlist check. On Windows, a value such as `C:/project/root/..\\secret.txt` retains `..\\` during the POSIX join and begins with the allowed roo",
+        "vuln_symbols": [
+          "readFile",
+          "main",
+          "join",
+          "pathe",
+          "mockerPlugin",
+          "interceptorPlugin"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "4.1.12",
+          "5.0.3"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": true,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "osv"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "@vitest/mocker is a vitest test-time dep (devDependencies vitest ^4.1.11; `test` script). Not in the next start/standalone production server."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#3",
+      "facts": {
+        "package": "deepmerge",
+        "version": "4.3.1",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-93753",
+            "GHSA-gcqx-w48m-w2h4"
+          ],
+          [
+            "deepmerge"
+          ]
+        ],
+        "advisory_summary": "deepmerge mergeObject() allows prototype poisoning of returned objects \u2014 deepmerge through 4.3.1 contains a prototype poisoning vulnerability in the mergeObject() function that fails to properly validate keys being written to target objects. Attackers can supply malicious source objects in merge operations to inject attacker-controlled properties into the returned object's prototype, causing applications to inherit unintended values when accessing properties without own-property checks.",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [],
+        "severity": "LOW",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "osv"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "deepmerge only pulled by @svgr/plugin-prettier/plugin-svgo (build:icons script) and @rollup/plugin-node-resolve (tracker build) per pnpm-lock; no runtime import in src/; not in the production server path."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#4",
+      "facts": {
+        "package": "fast-uri",
+        "version": "3.1.8",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-110725",
+            "GHSA-333x-w4r6-6crp"
+          ],
+          [
+            "fast-uri"
+          ]
+        ],
+        "advisory_summary": "fast-uri vulnerable to scheme injection via an unescaped first-segment colon in suffix references \u2014 ### Impact\n\n`fast-uri`'s `serialize()`, `normalize()`, and `resolve()`, when called with the non-default option `reference: 'suffix'` on a reference that has no authority, emit a relative reference whose first path segment contains a bare colon without escaping it. RFC 3986 section 3.3 requires the first segment of a `path-noscheme` reference not to contain a colon, precisely because a bare colon makes the string reparse as an absolute URI with a scheme. `fast-uri`'s default serialization escape",
+        "vuln_symbols": [
+          "serialize",
+          "normalize",
+          "resolve",
+          "equal"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.4.8",
+          "3.1.9",
+          "4.2.3"
+        ],
+        "severity": "LOW",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "osv"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "fast-uri only via ajv@8.20.0 <- @prisma/streams-local <- @prisma/dev (Prisma dev tooling) per pnpm-lock; app code never calls fast-uri serialize/normalize/resolve on attacker input in the production server."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#5",
+      "facts": {
+        "package": "fast-uri",
+        "version": "3.1.8",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-110306",
+            "GHSA-w74x-v6f9-j3xg"
+          ],
+          [
+            "fast-uri"
+          ]
+        ],
+        "advisory_summary": "fast-uri vulnerable to URI scheme spoofing via percent-encoded scheme decoding \u2014 ### Impact\n\n`fast-uri` percent-decodes the scheme component with the legacy global `unescape()` before validating it, so an input whose decoded scheme is a valid but dangerous token is emitted as a live scheme. RFC 3986 section 3.1 does not allow percent-encoding in a scheme, so no RFC or WHATWG parser treats such input as having that scheme, but `fast-uri` does.\n\nFor example, `normalize('%6Aavascript:alert(1)')` returns `javascript:alert(1)`, `resolve('https://a.example/', '%6Aavascript:alert(1)')` returns `javas",
+        "vuln_symbols": [
+          "unescape",
+          "javascript",
+          "equal"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.4.8",
+          "3.1.9",
+          "4.2.3"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "osv"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "fast-uri only via ajv@8.20.0 <- @prisma/streams-local <- @prisma/dev (Prisma dev tooling) per pnpm-lock; app code never calls fast-uri serialize/normalize/resolve on attacker input in the production server."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#6",
+      "facts": {
+        "package": "fast-uri",
+        "version": "3.1.8",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-110180",
+            "GHSA-wjr9-j795-jxcr"
+          ],
+          [
+            "fast-uri"
+          ]
+        ],
+        "advisory_summary": "fast-uri vulnerable to host confusion via unchecked WHATWG host canonicalization \u2014 ### Impact\n\n`fast-uri` versions `>= 2.4.2, <= 2.4.7`, `>= 3.1.3, <= 3.1.8`, and `>= 4.0.1, <= 4.2.2` can silently rewrite the host of an HTTP-family URL (`http`, `https`, `ws`, `wss`, or any scheme with `domainHost: true`). For those schemes `canonicalizeHost()` passes the parsed host to the WHATWG `URL` parser and adopts its `.hostname` without checking that the parser read the whole input as a host. RFC 3986 permits `@` inside the host group and the WHATWG parser strips TAB, LF, and CR, so the authority `fast-",
+        "vuln_symbols": [
+          "http",
+          "https",
+          "ws",
+          "wss",
+          "canonicalizeHost",
+          "URL"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.4.8",
+          "3.1.9",
+          "4.2.3"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "osv"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "fast-uri only via ajv@8.20.0 <- @prisma/streams-local <- @prisma/dev (Prisma dev tooling) per pnpm-lock; app code never calls fast-uri serialize/normalize/resolve on attacker input in the production server."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#7",
+      "facts": {
+        "package": "fast-uri",
+        "version": "3.1.8",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-110095",
+            "GHSA-xhq7-xmqj-769h"
+          ],
+          [
+            "fast-uri"
+          ]
+        ],
+        "advisory_summary": "fast-uri vulnerable to improper path equivalence in relative reference normalization \u2014 ### Impact\n\n`fast-uri`'s `normalize()` and `serialize()` apply RFC 3986 dot-segment removal (`remove_dot_segments`) to the path of a relative-path reference. RFC 3986 section 5.2.4 defines that algorithm only for the merged target path during resolution, not for the reference itself, so applied to the reference it drops leading `..` segments and can turn a document-relative reference into a root-relative one.\n\nFor example, `normalize('a/../b')` returns `/b` and `normalize('../x')` returns `x`, so `resolve(ba",
+        "vuln_symbols": [
+          "normalize",
+          "serialize",
+          "remove_dot_segments",
+          "x",
+          "equal"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.4.8",
+          "3.1.9",
+          "4.2.3"
+        ],
+        "severity": "LOW",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "osv"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "fast-uri only via ajv@8.20.0 <- @prisma/streams-local <- @prisma/dev (Prisma dev tooling) per pnpm-lock; app code never calls fast-uri serialize/normalize/resolve on attacker input in the production server."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#8",
+      "facts": {
+        "package": "glob",
+        "version": "10.5.0",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-118773",
+            "GHSA-3g3m-2fjr-6pw4"
+          ],
+          [
+            "glob"
+          ]
+        ],
+        "advisory_summary": "Glob: AbortSignal cancellation bypass allows post-timeout filesystem traversal \u2014 ### Summary\n\nIn glob 13.0.6, an aborted async walk rejects or emits an error but continues recursively reading directories in the background.\n\nThe root cause is that abort branches in src/walker.ts call cb() without returning. As a result, callers that rely on signal or AbortSignal.timeout() to bound glob traversal cost can still incur filesystem I/O and CPU work after the request has already been rejected.\n\n### Details\n\nThis was reproduced on glob v13.0.6 (commit e80cb38ae60d6cbff9e75f39032a994858994d35).\n\nThe RE",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "14.0.2"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": true,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 0.97
+        },
+        "advisory_origin": "osv"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "glob 10.5.0 via @svgr/cli (build:icons) and sucrase (tsup/build tooling) per pnpm-lock; build/dev-only, not executed by the production Next server."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#9",
+      "facts": {
+        "package": "minimatch",
+        "version": "9.0.7",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-118764",
+            "GHSA-g3hv-75wg-m249"
+          ],
+          [
+            "minimatch"
+          ]
+        ],
+        "advisory_summary": "minimatch has potential denial of service via globparts amplification \u2014 minimatch 10.2.6 contains an attacker-controlled pattern amplification in firstPhasePreProcess() when optimizationLevel >= 2.\n\nresearcher: Reid Downing (b1nv0id)\nfiles: \n\n- src/index.ts: 690-770\n- src/index.ts: 780-796\n\nissue:\ninput-controlled growth of globParts during first-phase preprocessing, followed by quadratic second-phase processing.\n\nthe **/../ transformation clones a globparts entry and appends the clone to the same globparts array:\n```\nparts.splice(gs, 1)\nconst other = parts.slice(0)\nother[gs] = '**'\nglobParts.",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "11.0.1"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": true,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "osv"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "minimatch 9.0.7 via glob@10/@redocly/openapi-core (openapi-typescript codegen) and npm-run-all build scripts; build-time tooling only, no attacker-controlled patterns in production."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#10",
+      "facts": {
+        "package": "serialize-javascript",
+        "version": "7.0.5",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-115754",
+            "CVE-2026-115897",
+            "GHSA-m5mm-p8h7-m29v"
+          ],
+          [
+            "serialize-javascript"
+          ]
+        ],
+        "advisory_summary": "Serialize JavaScript: Cross-site scripting (XSS) via unescaped </script at the end of a serialized function body \u2014 ### Impact\n\n`serialize-javascript` escapes its output so it is safe to embed inside a\n`<script>` element. Before 7.1.3 that guarantee did not hold for a **function\nvalue whose source ends in a bare `</script`**.\n\nEach function body is escaped on its own, and a bare `</script` was only\nneutralized when followed \u2014 within the same body \u2014 by a character the HTML\ntokenizer treats as ending the tag name (TAB, LF, FF, CR, SPACE, `/` or `>`).\nA body ending exactly at `</script` has no fol",
+        "vuln_symbols": [
+          "space",
+          "toString"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "7.1.3"
+        ],
+        "severity": "LOW",
+        "direct": false,
+        "dev": true,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "osv"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "serialize-javascript via @rollup/plugin-terser (rollup.tracker/recorder build); build-only, not in production runtime."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#11",
+      "facts": {
+        "package": "undici",
+        "version": "8.11.2",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-109383",
+            "GHSA-2m5v-pch6-74hx"
+          ],
+          [
+            "undici"
+          ]
+        ],
+        "advisory_summary": "undici vulnerable to TLS certificate validation bypass via dropped tls options in Agent \u2014 ### Impact\n\nundici's `Agent` passes its constructor options through a JSON-based deep clone (`JSON.parse(JSON.stringify(...))`) before forwarding them to each per-origin `Pool`. JSON cannot represent functions, so a caller-supplied `tls` option containing a `checkServerIdentity` callback is silently dropped before it reaches the TLS layer. As a result, a TLS peer whose certificate a custom `checkServerIdentity` was written to reject, but which passes Node's default hostname and chain checks, is silently a",
+        "vuln_symbols": [
+          "Agent",
+          "Pool",
+          "tls",
+          "checkServerIdentity",
+          "request",
+          "fetch"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "6.29.1",
+          "7.30.1",
+          "8.12.2"
+        ],
+        "severity": "HIGH",
+        "direct": false,
+        "dev": true,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "osv"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "undici 8.11.2 is only a dep of jsdom@30 (devDependency, vitest env) per pnpm-lock; production uses Node's built-in fetch, not this package. Test-only."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#12",
+      "facts": {
+        "package": "undici",
+        "version": "8.11.2",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-109924",
+            "GHSA-4qv8-2p9j-2685"
+          ],
+          [
+            "undici"
+          ]
+        ],
+        "advisory_summary": "undici vulnerable to Denial of Service via unbounded memory in the EventSource parser \u2014 ### Impact\n\nundici's `EventSource` client can be driven to exhaust process memory by a malicious or compromised Server-Sent Events peer. By sending millions of tiny completed `data:` fields with no blank event separator, or a single unfinished line split across many chunks, the parser retains a growing amount of per-field and per-chunk state. The byte-based `maxEventSize` and `maxResponseSize` limits do not bound that retained state, and `maxResponseSize` is enforced on the compressed body before decompress",
+        "vuln_symbols": [
+          "EventSource",
+          "maxEventSize",
+          "maxResponseSize",
+          "data"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "6.29.1",
+          "7.30.1",
+          "8.12.2"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": true,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "osv"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "undici 8.11.2 is only a dep of jsdom@30 (devDependency, vitest env) per pnpm-lock; production uses Node's built-in fetch, not this package. Test-only."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#13",
+      "facts": {
+        "package": "undici",
+        "version": "8.11.2",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-109829",
+            "GHSA-4w7w-5xrc-9h26"
+          ],
+          [
+            "undici"
+          ]
+        ],
+        "advisory_summary": "undici vulnerable to cache poisoning and cross-user disclosure via cross-origin redirects \u2014 ### Impact\n\nWhen an originless `Agent` composes the redirect and cache interceptors as `compose(redirect(), cache())` with a shared cache (`type: 'shared'`), the cache builds its key from the original request URL before the redirect handler changes the origin. The response produced after a redirect is then stored under the original key, even when the redirect crossed to a different origin.\n\nAn attacker who controls the target of a redirect from a trusted URL can have their response cached under that tru",
+        "vuln_symbols": [
+          "Agent",
+          "MemoryCacheStore",
+          "SqliteCacheStore",
+          "Client",
+          "Pool",
+          "private"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "7.30.1",
+          "8.12.2"
+        ],
+        "severity": "HIGH",
+        "direct": false,
+        "dev": true,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "osv"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "undici 8.11.2 is only a dep of jsdom@30 (devDependency, vitest env) per pnpm-lock; production uses Node's built-in fetch, not this package. Test-only."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#14",
+      "facts": {
+        "package": "undici",
+        "version": "8.11.2",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-87029",
+            "GHSA-55wc-3pg8-jfw6"
+          ],
+          [
+            "undici"
+          ]
+        ],
+        "advisory_summary": "undici vulnerable to Denial of Service via unhandled exception in the decompress interceptor \u2014 ## Impact\n\nundici's `decompress` interceptor forwards decompressed response data to the downstream handler from zlib stream event callbacks without catching exceptions those callbacks may throw. undici's engine converts a synchronous throw from a downstream handler into a per-request failure, but that protection is not in place when the throw happens asynchronously from a zlib callback. As a result, a downstream handler that throws by design, for example the built-in `dump` interceptor which throws w",
+        "vuln_symbols": [
+          "decompress",
+          "dump",
+          "maxSize"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "7.30.1",
+          "8.12.2"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": true,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "osv"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "undici 8.11.2 is only a dep of jsdom@30 (devDependency, vitest env) per pnpm-lock; production uses Node's built-in fetch, not this package. Test-only."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#15",
+      "facts": {
+        "package": "undici",
+        "version": "8.11.2",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-109932",
+            "GHSA-9fm3-97px-rjf6"
+          ],
+          [
+            "undici"
+          ]
+        ],
+        "advisory_summary": "undici WebSocket client vulnerable to Denial of Service via unbounded automatic PONG buffering \u2014 ### Impact\n\nundici's WebSocket client (including Node.js's bundled `globalThis.WebSocket`) can be driven to exhaust process memory by a malicious or compromised WebSocket server. For every PING frame received, the receiver automatically writes a PONG response to the socket and ignores the `false` return value from `socket.write()`, which is a backpressure signal, so a server that streams small PING frames while never reading the client's PONGs makes the outbound write queue and heap grow without bo",
+        "vuln_symbols": [
+          "globalThis.WebSocket",
+          "socket.write"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "6.29.1",
+          "7.30.1",
+          "8.12.2"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": true,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "osv"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "undici 8.11.2 is only a dep of jsdom@30 (devDependency, vitest env) per pnpm-lock; production uses Node's built-in fetch, not this package. Test-only."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#16",
+      "facts": {
+        "package": "undici",
+        "version": "8.11.2",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-109841",
+            "GHSA-f72v-6w45-q472"
+          ],
+          [
+            "undici"
+          ]
+        ],
+        "advisory_summary": "undici vulnerable to Subresource Integrity bypass via non-lowercase algorithm tokens \u2014 ### Impact\n\nundici's `fetch()` verifies Subresource Integrity (SRI) metadata by looking up the algorithm token in a lowercase-only set, but the SRI specification defines a valid token by its ASCII-lowercase form. A correct but non-lowercase token such as `SHA256-...` or `Sha256-...` is therefore treated as unknown and skipped. When no recognized algorithm remains, undici treats the integrity list as empty and accepts the response, so a server that returns a body different from the pinned digest passes the ch",
+        "vuln_symbols": [
+          "fetch",
+          "sha256",
+          "sha384",
+          "sha512",
+          "integrity"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "7.30.1",
+          "8.12.2"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": true,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "osv"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "undici 8.11.2 is only a dep of jsdom@30 (devDependency, vitest env) per pnpm-lock; production uses Node's built-in fetch, not this package. Test-only."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#17",
+      "facts": {
+        "package": "undici",
+        "version": "8.11.2",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-87018",
+            "GHSA-qrxm-fqhp-jwvm"
+          ],
+          [
+            "undici"
+          ]
+        ],
+        "advisory_summary": "undici vulnerable to Denial of Service via TLS 1.2 certificate-changing renegotiation \u2014 ## Impact\n\nundici crashes the client process when a TLS 1.2 server renegotiates after the connection is established and presents a different, CA-trusted certificate whose hostname does not match the requested host. Node.js re-runs hostname verification on the renegotiated handshake and destroys the socket with `ERR_TLS_CERT_ALTNAME_INVALID`. undici's established socket error handler asserted that this error code could never occur, so the peer-controlled error became an uncaught `AssertionError` that termina",
+        "vuln_symbols": [
+          "ERR_TLS_CERT_ALTNAME_INVALID",
+          "AssertionError",
+          "fetch"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "6.29.1",
+          "7.30.1",
+          "8.12.2"
+        ],
+        "severity": "HIGH",
+        "direct": false,
+        "dev": true,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "osv"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "undici 8.11.2 is only a dep of jsdom@30 (devDependency, vitest env) per pnpm-lock; production uses Node's built-in fetch, not this package. Test-only."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#18",
+      "facts": {
+        "package": "undici",
+        "version": "8.11.2",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-109869",
+            "GHSA-xjj6-f33q-929c"
+          ],
+          [
+            "undici"
+          ]
+        ],
+        "advisory_summary": "undici vulnerable to Denial of Service via unhandled error on excessive content-encodings \u2014 ### Impact\n\nundici's `fetch()` crashes the Node.js process when a malicious server returns a response with more than five content codings and closes the connection before sending the body. undici rejects such responses (a content-encoding limit), but it created the internal response stream before that check and returned without attaching an error listener or aborting the request. The early close then surfaces a content-length mismatch on that orphaned internal stream, which Node.js treats as an unhandle",
+        "vuln_symbols": [
+          "fetch",
+          "error"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "6.29.1",
+          "7.30.1",
+          "8.12.2"
+        ],
+        "severity": "HIGH",
+        "direct": false,
+        "dev": true,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "osv"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "undici 8.11.2 is only a dep of jsdom@30 (devDependency, vitest env) per pnpm-lock; production uses Node's built-in fetch, not this package. Test-only."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#19",
+      "facts": {
+        "package": "zod",
+        "version": "4.6.2",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2023-54404",
+            "GHSA-mrhx-c7xc-m3w5"
+          ],
+          [
+            "zod"
+          ]
+        ],
+        "advisory_summary": "Zod can exhaust memory while validating oversized constrained collections \u2014 Zod schema-validation library through 4.6.5 contains an uncontrolled resource consumption vulnerability that allows attackers to exhaust memory by submitting a large array to an application using an array schema without a length constraint. Attackers can exploit the handleArrayResult parse logic in $ZodArray, which accumulates every validation issue for each failing element with no cap or early termination, causing the process to allocate excessive issue objects and crash due to out-of-memory conditions.",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "4.6.6"
+        ],
+        "severity": "HIGH",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "osv"
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "zod 4.6.2 direct; src/lib/request.ts:30 parseRequest safeParses the JSON body BEFORE auth; /api/batch (route.ts:7,11) uses z.array(anyObjectParam).max(500) with skipAuth: unauthenticated large failing array -> per-element issue accumulation in $ZodArray."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#20",
+      "facts": {
+        "package": "@asamuzakjp/css-color",
+        "version": "6.0.5",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "GHSA-6g4c-jm42-jc5r"
+          ],
+          [
+            "@asamuzakjp/css-color"
+          ]
+        ],
+        "advisory_summary": "Uncaught TypeError in resolveColorMix crashes the parser on any color-mix() nested 3+ levels deep \u2014 ### Summary\n`@asamuzakjp/css-color` (<= 7.0.0) throws an uncaught `TypeError` when asked to resolve a `color-mix()` value that is nested three or more levels deep. Any code that passes untrusted CSS color strings to `resolve()` (directly, or indirectly via `cssstyle`/`jsdom` when sanitizing user-authored HTML/CSS) can be crashed by an 81-byte input. Because the library performs no internal error handling, the exception propagates to the caller and can take down a request handler or, if unguarded",
+        "vuln_symbols": [
+          "TypeError",
+          "resolve",
+          "cssstyle",
+          "jsdom",
+          "resolveColorMix",
+          "REG_MIX_NEST"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "7.0.1"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": true,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "repo-advisory"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "@asamuzakjp/css-color only via jsdom@30 (dev, vitest test environment); not in production runtime."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#21",
+      "facts": {
+        "package": "next",
+        "version": "16.4.2",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-119348",
+            "GHSA-pc58-hwjq-p385"
+          ],
+          [
+            "next"
+          ]
+        ],
+        "advisory_summary": "Cross-client response injection and disclosure in self-hosted Next.js applications forwarding fetched responses \u2014 <!-- https://linear.app/vercel/issue/NSEC-564 -->\nSelf-hosted Next.js applications (App Router route handlers and the fetch cache) that return a fetched upstream response unchanged can emit a response whose declared framing does not match the body actually sent. When such an application sits behind an HTTP/1.1 reverse proxy that permits pipelined response queueing, a crafted upstream response can desynchronize responses between clients, enabling response injection and disclosure of",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "16.4.5"
+        ],
+        "severity": "MODERATE",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "repo-advisory"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Requires route handler/fetch cache returning an upstream fetch() response unchanged. No route handler returns a fetched upstream Response; mcp/route.ts uses in-process fetch and is disabled unless MCP_ENABLED=1. Default rewrites are internal."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#22",
+      "facts": {
+        "package": "next",
+        "version": "16.4.2",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-119349",
+            "GHSA-rhh4-g77r-r9qj"
+          ],
+          [
+            "next"
+          ]
+        ],
+        "advisory_summary": "Cross-user cache disclosure and poisoning in Next.js use cache with binary arguments \u2014 <!-- https://linear.app/vercel/issue/NSEC-546 -->\nNext.js App Router applications that pass binary arguments (such as Uint8Array or Blob values) to functions using the `use cache` directive can produce identical cache keys for distinct arguments, allowing cached results to be shared across users \u2014 cross-user disclosure of cached data or cache poisoning. This affects applications using `use cache` with binary arguments.",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "16.4.5"
+        ],
+        "severity": "MODERATE",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "repo-advisory"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Requires 'use cache' with binary args. grep finds no 'use cache' directive anywhere in src/; next.config.ts has no cacheComponents."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#23",
+      "facts": {
+        "package": "next",
+        "version": "16.4.2",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-119350",
+            "GHSA-vvgp-ww4w-46vf"
+          ],
+          [
+            "next"
+          ]
+        ],
+        "advisory_summary": "Cache poisoning of shared fallback shells in Cache Components via request-supplied placeholder route params \u2014 <!-- https://linear.app/vercel/issue/NSEC-747 -->\n\nSelf-hosted Next.js applications served with `next start` and built with `cacheComponents: true` but without Partial Prefetching accept a request-supplied route param value as a prerender placeholder. One unauthenticated GET request can poison the fallback shell cache entry that a family of routes shares.\n\nSuch a route is served from a shell that keeps its never-prerenderable params as placeholders, so every value of those params share",
+        "vuln_symbols": [
+          "notFound",
+          "partialPrefetching",
+          "generateStaticParams",
+          "next.config"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "16.4.5"
+        ],
+        "severity": "MODERATE",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "repo-advisory"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Requires cacheComponents: true. next.config.ts sets no cacheComponents (only experimental.useTypeScriptCli); feature not enabled."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#24",
+      "facts": {
+        "package": "next",
+        "version": "16.4.2",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-119347",
+            "GHSA-7qx7-33qx-rqx2"
+          ],
+          [
+            "next"
+          ]
+        ],
+        "advisory_summary": "SVG rejection bypass in Next.js image optimization \u2014 <!-- https://linear.app/vercel/issue/NSEC-438 -->\nOn self-hosted deployments, the Next.js image optimizer (`/_next/image`) can be made to process an attacker-supplied SVG even when SVG support is disabled with `dangerouslyAllowSVG: false` (the default). This reaches an SVG parser the application intended to keep disabled, increasing exposure to denial of service and SVG decoder vulnerabilities.",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "16.4.5"
+        ],
+        "severity": "MODERATE",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "repo-advisory"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Needs optimizer to fetch attacker bytes (<!--ftypavif--> SVG). No next/image use, no images.remotePatterns in next.config.ts, so only local URLs; no local route serves attacker-controlled bytes (pixel route returns fixed GIF)."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#25",
+      "facts": {
+        "package": "next",
+        "version": "16.4.2",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-119790",
+            "GHSA-mfr8-8qww-v76h"
+          ],
+          [
+            "next"
+          ]
+        ],
+        "advisory_summary": "Information disclosure across root params in Next.js when a 'use cache' function is called through unstable_cache() \u2014 <!-- https://linear.app/vercel/issue/NSEC-726 -->\nNext.js applications with `'use cache'` can disclose cached data across root params when the same `'use cache'` function is called both directly during rendering and through `unstable_cache()`, and that function reads a root param. Root params are route parameters of the root layout, and applications commonly use them to scope data, for example per locale.\n\nDuring a cold process start, a cross-request deduplication race allowed ",
+        "vuln_symbols": [
+          "unstable_cache"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "16.4.5"
+        ],
+        "severity": "MODERATE",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "repo-advisory"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Requires 'use cache' + unstable_cache + root params. None of 'use cache', unstable_cache, or next/root-params appear in src/; no cacheComponents in next.config.ts."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#26",
+      "facts": {
+        "package": "next",
+        "version": "16.4.2",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-119351",
+            "GHSA-vc7v-qv4w-wrv8"
+          ],
+          [
+            "next"
+          ]
+        ],
+        "advisory_summary": "Cache leak across root param values in nested 'use cache' functions via delayed inner stream metadata \u2014 <!-- https://linear.app/vercel/issue/NSEC-395 -->\n\nWith Cache Components enabled, an outer `'use cache'` function can be keyed incorrectly even when its inner `'use cache'` call generates a fresh entry. If the inner function reads a root param (via `next/root-params`) and returns a value that still contains pending promises \u2014 for example an object with data that is ready immediately alongside slower data \u2014 React Flight delivers the ready portion to the outer function before the inner entry h",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "16.4.5"
+        ],
+        "severity": "MODERATE",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 0.98
+        },
+        "advisory_origin": "repo-advisory"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Requires Cache Components with nested 'use cache' reading next/root-params. No cacheComponents in next.config.ts, no 'use cache' or root-params usage in src/."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#27",
+      "facts": {
+        "package": "next",
+        "version": "16.4.2",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-119346",
+            "GHSA-f3mh-rxg3-f5g2"
+          ],
+          [
+            "next"
+          ]
+        ],
+        "advisory_summary": "HttpOnly cookie exposure through internal response header on Next.js Edge runtime routes \u2014 <!-- https://linear.app/vercel/issue/NSEC-717 -->\n\nNext.js applications that set cookies through `NextResponse` on Edge runtime routes \u2014 App Router route handlers and Pages Router Edge API routes \u2014 send an internal `x-middleware-set-cookie` header in the public response, duplicating the cookie value and its attributes. This makes HttpOnly cookies, such as session tokens, readable by JavaScript running on the same origin when an application sets a sensitive cookie on an affected response.",
+        "vuln_symbols": [
+          "NextResponse"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "16.4.5"
+        ],
+        "severity": "MODERATE",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 0.97
+        },
+        "advisory_origin": "repo-advisory"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Requires NextResponse cookies set on Edge runtime routes. No `export const runtime = 'edge'` in src/, no middleware/proxy; NextResponse only used for redirect/pixel in Node routes without cookies."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#28",
+      "facts": {
+        "package": "effect",
+        "version": "3.20.0",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-121707",
+            "GHSA-7589-6fvf-x4pw"
+          ],
+          [
+            "effect"
+          ]
+        ],
+        "advisory_summary": "ReDoS in Schema.TemplateLiteral compiled regex \u2014 ### Impact\n\n`Schema.TemplateLiteral` compiles each `Schema.String` span to the lazy wildcard `[\\s\\S]*?` and decodes input by running the resulting regular expression against it. When a template has two or more `Schema.String` spans, for example:\n\n```ts\nSchema.TemplateLiteral(Schema.String, \":\", Schema.String, \":\", Schema.String, \"X\")\n```\n\nthe regex contains several ambiguous wildcards. A non-matching input makes the backtracking engine try combinations across all of them, so matching time grows cubically with input length. A 5,000-character stri",
+        "vuln_symbols": [
+          "Schema.TemplateLiteral",
+          "Schema.String",
+          "Schema.decodeUnknown",
+          "Schema.decodeUnknownSync",
+          "Schema.is",
+          "HttpApi"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "3.22.1"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "repo-advisory"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "effect only via @prisma/config (Prisma CLI config loading, used by prisma migrate/generate). Schema.TemplateLiteral never decodes attacker input; app code doesn't import effect."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#29",
+      "facts": {
+        "package": "postcss-selector-parser",
+        "version": "7.1.6",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "GHSA-67xj-gfww-g738"
+          ],
+          [
+            "postcss-selector-parser"
+          ]
+        ],
+        "advisory_summary": "Quadratic complexity in selector parsing allows CPU exhaustion \u2014 ### Summary\n\nFour code paths made selector parsing quadratic, so a crafted selector of tens of kilobytes can occupy a CPU core for seconds (a 48 KB selector takes about 21 s). Only services that parse untrusted selectors synchronously are exposed. Build-time use on trusted CSS is not affected.\n\n### Details\n\nEach of these paths does work proportional to accumulated state for every element of the selector. Links point to the code as of 7.1.7.\n\n1. **Whole-word regex run once per `.` index, in `splitWord()`** ([src/parser.js#L1005](h",
+        "vuln_symbols": [
+          "splitWord",
+          "space",
+          "every",
+          "cssesc",
+          "maxNestingDepth"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "7.1.8"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": true,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "repo-advisory"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "postcss-selector-parser via postcss-preset-env plugins (devDependencies, CSS build step); build-only."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#30",
+      "facts": {
+        "package": "prettier",
+        "version": "2.8.8",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "GHSA-4cm8-f57v-mqm6"
+          ],
+          [
+            "prettier"
+          ]
+        ],
+        "advisory_summary": "Prettier quadratic CPU consumption when formatting GFM Markdown tables \u2014 [doublestrain: the advisory's version range could not be read, so this version is treated as affected] ### Summary\n\nPrettier's Markdown parser (parser `\"markdown\"`, also reached through `\"mdx\"` table content) ships a bundled `micromark-extension-gfm-table` whose `EditMap` resolves event edits by linearly scanning an in-memory array on every edit. A GFM table with `N` body rows triggers `O(N)` edits, each scanning an `O(N)` list (plus an `O(N)` event slice per edit in `consume()`), so formatting time grows as `O(N\u00b2)`.\n\nA ~",
+        "vuln_symbols": [
+          "EditMap",
+          "N",
+          "consume",
+          "micromark",
+          "EditMap.add",
+          "addImplementation"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "3.9.10"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "repo-advisory"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "prettier 2.8.8 only via @svgr/plugin-prettier (build:icons dev script); markdown formatting never runs in the production server."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#31",
+      "facts": {
+        "package": "set-cookie-parser",
+        "version": "3.1.0",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "GHSA-mxfr-qhmh-pcx4"
+          ],
+          [
+            "set-cookie-parser"
+          ]
+        ],
+        "advisory_summary": "Prototype pollution in set-cookie-parser via Set-Cookie name/value attribute override \u2014 [doublestrain: the advisory's version range could not be read, so this version is treated as affected] ### Summary\n\nIn array mode (the default), a Set-Cookie attribute literally named `name` or `value`\n(e.g. `trk=abc; name=__proto__`) overwrites the already-validated cookie.name / cookie.value\nfield with an attacker-chosen string, including `__proto__`, `constructor`, or `toString`.\nThe library's isForbiddenKey() guard checks the attribute KEY, not the VALUE assigned through\nthe name=/value= attributes, so ",
+        "vuln_symbols": [
+          "name",
+          "value",
+          "toString"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.7.3",
+          "3.2.0"
+        ],
+        "severity": "HIGH",
+        "direct": false,
+        "dev": true,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "repo-advisory"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "set-cookie-parser only via headers-polyfill <- msw (devDependency, test mocks); not in production runtime."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#32",
+      "facts": {
+        "package": "undici",
+        "version": "8.11.2",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-120474",
+            "GHSA-7xg3-fphp-28hg"
+          ],
+          [
+            "undici"
+          ]
+        ],
+        "advisory_summary": "undici vulnerable to cross-user cache disclosure via same-origin redirect \u2014 ### Impact\n\nWhen an originless `Agent` composes the redirect and cache interceptors as `compose(redirect(), cache())` with a shared cache (`type: 'shared'`, the default), the cache builds its key from the original request before the redirect handler changes the path. A credential-bearing request that is redirected on the same origin then has the final hop's response stored under the original request key, which does not include the credential.\n\nWhen a request carrying `Authorization`, `Cookie`, or `Proxy-Authorization` ",
+        "vuln_symbols": [
+          "Agent",
+          "Authorization",
+          "Cookie",
+          "public",
+          "Vary",
+          "MemoryCacheStore"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "8.12.4"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": true,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "repo-advisory"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "undici 8.11.2 is only a dep of jsdom@30 (devDependency, vitest env) per pnpm-lock; production uses Node's built-in fetch, not this package. Test-only."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#33",
+      "facts": {
+        "package": "undici",
+        "version": "8.11.2",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-120222",
+            "GHSA-3g9m-rv3r-w5w2"
+          ],
+          [
+            "undici"
+          ]
+        ],
+        "advisory_summary": "undici vulnerable to Denial of Service via unhandled exception in cache-interceptor response replay \u2014 ## Impact\n\nundici's cache interceptor serves a cache hit by replaying the stored response body through a `Readable` stream and forwarding the data and end events to the downstream handler from stream callbacks. undici's engine converts a synchronous throw from a downstream handler into a per-request failure, but that protection is not in place when the throw happens asynchronously from these cache-replay callbacks \u2014 or, with an asynchronous cache store whose `get()` returns a Promise, inside t",
+        "vuln_symbols": [
+          "Readable",
+          "get",
+          "dump",
+          "maxSize",
+          "decompress",
+          "onResponseStart"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "8.12.4"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": true,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "repo-advisory"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "undici 8.11.2 is only a dep of jsdom@30 (devDependency, vitest env) per pnpm-lock; production uses Node's built-in fetch, not this package. Test-only."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#34",
+      "facts": {
+        "package": "undici",
+        "version": "8.11.2",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-116630",
+            "GHSA-5rm8-gv32-r954"
+          ],
+          [
+            "undici"
+          ]
+        ],
+        "advisory_summary": "undici vulnerable to cross-user information disclosure via cross-origin redirect revalidation \u2014 ### Impact\n\nWhen an `Agent` composes the redirect and cache interceptors as `compose(redirect(), cache())` with a shared cache (`type: 'shared'`), a cached response that is revalidated with a conditional request can be validated by a `304 Not Modified` from a different origin. The cache stores origin A's response under A's key following the RFC 9111 `must-revalidate` model, which permits storing an authenticated response as long as it is revalidated before each reuse. When A later redirects the cond",
+        "vuln_symbols": [
+          "Agent",
+          "Authorization",
+          "MemoryCacheStore",
+          "SqliteCacheStore"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "8.12.4"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": true,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "repo-advisory"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "undici 8.11.2 is only a dep of jsdom@30 (devDependency, vitest env) per pnpm-lock; production uses Node's built-in fetch, not this package. Test-only."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#35",
+      "facts": {
+        "package": "undici",
+        "version": "8.11.2",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-120415",
+            "GHSA-9v6h-8rgp-m69f"
+          ],
+          [
+            "undici"
+          ]
+        ],
+        "advisory_summary": "undici vulnerable to cross-origin credential disclosure via array-of-tuples headers bypassing redirect stripping \u2014 ### Impact\n\nundici's redirect interceptor strips sensitive headers (`Authorization`, `Cookie`, `Proxy-Authorization`, `Host`, and any names configured in `stripHeadersOnCrossOriginRedirect`) when a request is redirected to a different origin. When request headers are supplied as an array of `[name, value]` tuples, for example `Object.entries(headers)`, which is a valid documented input, the redirect handler misreads them as a flat `[name, value, name, value]` list, so the header n",
+        "vuln_symbols": [
+          "Authorization",
+          "Cookie",
+          "Host",
+          "stripHeadersOnCrossOriginRedirect",
+          "cache",
+          "deduplicate"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "8.12.4"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": true,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "repo-advisory"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "undici 8.11.2 is only a dep of jsdom@30 (devDependency, vitest env) per pnpm-lock; production uses Node's built-in fetch, not this package. Test-only."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-next-umami#36",
+      "facts": {
+        "package": "undici",
+        "version": "8.11.2",
+        "ecosystem": "npm",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-120423",
+            "GHSA-r4pc-4jcp-7pqc"
+          ],
+          [
+            "undici"
+          ]
+        ],
+        "advisory_summary": "undici vulnerable to Subresource Integrity bypass via whitespace in integrity metadata \u2014 ### Impact\n\nundici's `fetch()` verifies Subresource Integrity (SRI) metadata by splitting the integrity string on a space, but the SRI grammar separates metadata by ASCII whitespace, which also includes the horizontal tab. An integrity value whose digest is preceded by a tab or other ASCII whitespace, such as `\\tsha256-...`, is therefore parsed as a single unrecognized token and skipped. When no recognized algorithm remains, undici treats the integrity list as empty and accepts the response, so a server th",
+        "vuln_symbols": [
+          "fetch"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "8.12.4"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": true,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        },
+        "advisory_origin": "repo-advisory"
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "undici 8.11.2 is only a dep of jsdom@30 (devDependency, vitest env) per pnpm-lock; production uses Node's built-in fetch, not this package. Test-only."
+      }
+    }
+  ]
+}

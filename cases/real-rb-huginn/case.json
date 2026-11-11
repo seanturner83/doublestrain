@@ -1,0 +1,4221 @@
+{
+  "id": "real-rb-huginn",
+  "description": "real-rb-huginn (OSV-generated; label each `expect`)",
+  "repo": "repo",
+  "exposure": "public-internet",
+  "_note": "enrichment empty: run the harness with --enrich live",
+  "enrichment": {},
+  "candidates": [
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#1",
+      "facts": {
+        "package": "actionpack",
+        "version": "6.1.7.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2024-54133",
+            "BIT-rails-2024-54133",
+            "GHSA-vfm5-rmrh-j26v"
+          ],
+          [
+            "actionpack"
+          ]
+        ],
+        "advisory_summary": "Possible Content Security Policy bypass in Action Dispatch \u2014 There is a possible Cross Site Scripting (XSS) vulnerability  in the `content_security_policy` helper in Action Pack.\n\nImpact\n------\nApplications which set Content-Security-Policy (CSP) headers dynamically from untrusted user input may be vulnerable to carefully crafted inputs being able to inject new directives into the CSP. This could lead to a bypass of the CSP and its protection against XSS and other attacks.\n\nReleases\n--------\nThe fixed releases are available at the normal locations.\n\nWorkarounds\n-----------\nApplications can avo",
+        "vuln_symbols": [
+          "content_security_policy"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "7.0.8.7",
+          "7.1.5.1",
+          "7.2.2.1",
+          "8.0.0.1"
+        ],
+        "severity": "LOW",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "content_security_policy helper: config/initializers/content_security_policy.rb is entirely commented out; app never sets CSP dynamically from user input, so no directive-injection path exists."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#2",
+      "facts": {
+        "package": "actionview",
+        "version": "6.1.7.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-33168",
+            "GHSA-v55j-83pf-r9cq"
+          ],
+          [
+            "actionview"
+          ]
+        ],
+        "advisory_summary": "Rails has a possible XSS vulnerability in its Action View tag helpers \u2014 ### Impact\nWhen a blank string is used as an HTML attribute name in Action View tag helpers, the attribute escaping is bypassed, producing malformed HTML. A carefully crafted attribute value could then be misinterpreted by the browser as a separate attribute name, possibly leading to XSS. Applications that allow users to specify custom HTML attributes are affected.\n\n### Releases\nThe fixed releases are available at the normal locations.\n\n### Credit\nThis issue was responsibly reported by Hackerone researcher [taise](https://",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "7.2.3.1",
+          "8.0.4.1",
+          "8.1.2.1"
+        ],
+        "severity": "LOW",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "ActionView tag-helper blank-attr-name XSS needs app passing user-controlled HTML attribute NAMES to tag/content_tag. Huginn views build markup via Nokogiri (dot_helper) and Liquid, not user-named tag attributes."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#3",
+      "facts": {
+        "package": "activerecord",
+        "version": "6.1.7.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2025-55193",
+            "GHSA-76r7-hhxj-r776"
+          ],
+          [
+            "activerecord"
+          ]
+        ],
+        "advisory_summary": "Active Record logging vulnerable to ANSI escape injection \u2014 This vulnerability has been assigned the CVE identifier CVE-2025-55193\n\n### Impact\nThe ID passed to `find` or similar methods may be logged without escaping. If this is directly to the terminal it may include unescaped ANSI sequences.\n\n### Releases\nThe fixed releases are available at the normal locations.\n\n### Credits\n\nThanks to [lio346](https://hackerone.com/lio346) from Unit 515 of OPSWAT for reporting this vulnerability",
+        "vuln_symbols": [
+          "find"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "7.1.5.2",
+          "7.2.2.2",
+          "8.0.2.1"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "find(params[:id]) used across controllers (events_controller.rb:49, jobs_controller.rb:14, user_credentials_controller.rb:47). Untrusted id is bound and logged by AR; ANSI escapes in the id reach terminal logs."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#4",
+      "facts": {
+        "package": "activestorage",
+        "version": "6.1.7.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-33202",
+            "GHSA-73f9-jhhh-hr5m"
+          ],
+          [
+            "activestorage"
+          ]
+        ],
+        "advisory_summary": "Rails Active Storage has possible glob injection in its DiskService \u2014 ### Impact\nActive Storage's `DiskService#delete_prefixed` passes blob keys directly to `Dir.glob` without escaping glob metacharacters. If a blob key contains attacker-controlled input or custom-generated keys with glob metacharacters, it may be possible to delete unintended files from the storage directory.\n\n### Releases\nThe fixed releases are available at the normal locations.",
+        "vuln_symbols": [
+          "Dir.glob"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "7.2.3.1",
+          "8.0.4.1",
+          "8.1.2.1"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "ActiveStorage DiskService glob injection: active_storage/engine require is commented out (config/application.rb:8). AS is never loaded/mounted; no has_*_attached or DiskService usage anywhere."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#5",
+      "facts": {
+        "package": "activestorage",
+        "version": "6.1.7.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-33195",
+            "GHSA-9xrj-h377-fr87"
+          ],
+          [
+            "activestorage"
+          ]
+        ],
+        "advisory_summary": "Rails Active Storage has possible Path Traversal in DiskService \u2014 ### Impact\nActive Storage's `DiskService#path_for` does not validate that the resolved filesystem path remains within the storage root directory. If a blob key containing path traversal sequences (e.g. `../`) is used, it could allow reading, writing, or deleting arbitrary files on the server. Blob keys are expected to be trusted strings, but some applications could be passing user input as keys and would be affected.\n\n### Releases\nThe fixed releases are available at the normal locations.\n\n### Credit\nThis issue was responsibly re",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "7.2.3.1",
+          "8.0.4.1",
+          "8.1.2.1"
+        ],
+        "severity": "HIGH",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "ActiveStorage DiskService#path_for traversal: active_storage/engine not required (config/application.rb:8); AS engine never booted, no blob keys ever passed to DiskService."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#6",
+      "facts": {
+        "package": "activestorage",
+        "version": "6.1.7.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-33658",
+            "GHSA-p9fm-f462-ggrg"
+          ],
+          [
+            "activestorage"
+          ]
+        ],
+        "advisory_summary": "Rails Active Storage has a possible DoS vulnerability in proxy mode via multi-range requests \u2014 ### Impact\nActive Storage's proxy controller does not limit the number of byte ranges in an HTTP Range header. A request with thousands of small ranges causes disproportionate CPU usage compared to a normal request for the same file, possibly resulting in a DoS vulnerability.\n\n### Releases\nThe fixed releases are available at the normal locations.\n\n### Credit\nThis issue was responsibly reported by Hackerone researcher [thwin_htet](https://hackerone.com/thwin_htet).",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "7.2.3.1",
+          "8.0.4.1",
+          "8.1.2.1"
+        ],
+        "severity": "LOW",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "ActiveStorage proxy multi-range DoS: active_storage/engine commented out (config/application.rb:8); no AS routes/ProxyController mounted."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#7",
+      "facts": {
+        "package": "activestorage",
+        "version": "6.1.7.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-33173",
+            "GHSA-qcfx-2mfw-w4cg"
+          ],
+          [
+            "activestorage"
+          ]
+        ],
+        "advisory_summary": "Rails Active Storage has possible content type bypass via metadata in direct uploads \u2014 ### Impact\nActive Storage's `DirectUploadsController` accepts arbitrary metadata from the client and persists it on the blob. Because internal flags like `identified` and `analyzed` are stored in the same metadata hash, a malicious direct-upload client could set these flags.\n\n### Releases\nThe fixed releases are available at the normal locations.\n\n### Credit\nThis was responsible reported by Hackerone researcher [pwnie](https://hackerone.com/pwnie)",
+        "vuln_symbols": [
+          "DirectUploadsController",
+          "identified",
+          "analyzed"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "7.2.3.1",
+          "8.0.4.1",
+          "8.1.2.1"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "ActiveStorage DirectUploadsController metadata bypass: active_storage/engine not required (config/application.rb:8); no direct-upload controller exists in routes."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#8",
+      "facts": {
+        "package": "activestorage",
+        "version": "6.1.7.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-33174",
+            "GHSA-r46p-8f7g-vvvg"
+          ],
+          [
+            "activestorage"
+          ]
+        ],
+        "advisory_summary": "Rails Active Storage has a possible DoS vulnerability when in proxy mode via Range requests \u2014 ### Impact\nWhen serving files through Active Storage's `Blobs::ProxyController`, the controller loads the entire requested byte range into memory before sending it. A request with a large or unbounded Range header (e.g. `bytes=0-`) could cause the server to allocate memory proportional to the file size, possibly resulting in a DoS vulnerability through memory exhaustion.\n\n### Releases\nThe fixed releases are available at the normal locations.\n\n### Credit\nThis issue was responsibly reported by Hackerone",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "7.2.3.1",
+          "8.0.4.1",
+          "8.1.2.1"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "ActiveStorage proxy Range memory DoS: active_storage/engine commented out (config/application.rb:8); Blobs::ProxyController never mounted."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#9",
+      "facts": {
+        "package": "activestorage",
+        "version": "6.1.7.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2025-24293",
+            "GHSA-r4mg-4433-c7g3"
+          ],
+          [
+            "activestorage"
+          ]
+        ],
+        "advisory_summary": "Active Storage allowed transformation methods that were potentially unsafe \u2014 Active Storage attempts to prevent the use of potentially unsafe image transformation methods and parameters by default.\n\nThe default allowed list contains three methods allowing for the circumvention of the safe defaults which enables potential command injection vulnerabilities in cases where arbitrary user supplied input is accepted as valid transformation methods or parameters.\n\nThis has been assigned the CVE identifier CVE-2025-24293.\n\n\nVersions Affected:  >= 5.2.0\nNot affected:       < 5.2.0\nFixed Versions:     7",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "7.1.5.2",
+          "7.2.2.2",
+          "8.0.2.1"
+        ],
+        "severity": "CRITICAL",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "ActiveStorage unsafe transformation methods: active_storage/engine not required (config/application.rb:8); no variant/transform code path exists in the app."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#10",
+      "facts": {
+        "package": "activestorage",
+        "version": "6.1.7.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-66066",
+            "GHSA-xr9x-r78c-5hrm"
+          ],
+          [
+            "activestorage"
+          ]
+        ],
+        "advisory_summary": "Active Storage has possible arbitrary file read and remote code execution in Active Storage variant processing \u2014 ### Impact\nIn its default configuration, a Rails application that displays image variants may allow an\nunauthenticated attacker to read arbitrary files from the server, including the process environment.\nThat environment typically holds `secret_key_base` and often credentials for external systems, which\nmay in turn allow escalation to remote code execution or lateral movement to those systems.\n\n### Details\nlibvips reads and writes file formats through \"loaders\" and \"savers\" (or more",
+        "vuln_symbols": [
+          "secret_key_base",
+          "RAILS_MASTER_KEY",
+          "VIPS_BLOCK_UNTRUSTED"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "7.2.3.2",
+          "8.0.5.1",
+          "8.1.3.1"
+        ],
+        "severity": "CRITICAL",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "ActiveStorage variant RCE/file-read via libvips: active_storage/engine commented out (config/application.rb:8); the app never displays AS variants. mini_magick used elsewhere, not AS."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#11",
+      "facts": {
+        "package": "activesupport",
+        "version": "6.1.7.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-33176",
+            "GHSA-2j26-frm8-cmj9"
+          ],
+          [
+            "activesupport"
+          ]
+        ],
+        "advisory_summary": "Rails Active Support has a possible DoS vulnerability in its number helpers \u2014 ### Impact\nActive Support number helpers accept strings containing scientific notation (e.g. `1e10000`), which when converted to a string could be expanded into extremely large decimal representations. This can cause excessive memory allocation and CPU consumption when the expanded number is formatted, possibly resulting in a DoS vulnerability.\n\n### Releases\nThe fixed releases are available at the normal locations.\n\n### Credit\nThis issue was responsibly reported by Hackerone researcher [manun](https://hackerone.com/m",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "7.2.3.1",
+          "8.0.4.1",
+          "8.1.2.1"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "ActiveSupport number-helper DoS: grep shows no number_to_*/number_with_* calls in app or lib; untrusted scientific-notation strings never reach these helpers."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#12",
+      "facts": {
+        "package": "activesupport",
+        "version": "6.1.7.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-33170",
+            "GHSA-89vf-4333-qx8v"
+          ],
+          [
+            "activesupport"
+          ]
+        ],
+        "advisory_summary": "Rails Active Support has a possible XSS vulnerability in SafeBuffer#% \u2014 ### Impact\n`SafeBuffer#%` does not propagate the `@html_unsafe` flag to the newly created buffer. If a `SafeBuffer` is mutated in place (e.g. via `gsub!`) and then formatted with `%` using untrusted arguments, the result incorrectly reports `html_safe? == true`, bypassing ERB auto-escaping and possibly leading to XSS.\n\n### Releases\nThe fixed releases are available at the normal locations.\n\n### Credit\nThis issue was responsibly reported by @ch4n3-yoon",
+        "vuln_symbols": [
+          "SafeBuffer"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "7.2.3.1",
+          "8.0.4.1",
+          "8.1.2.1"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "ActiveSupport SafeBuffer#% XSS: requires SafeBuffer mutated in place then formatted with % on untrusted args; no such usage in app/lib. Standard ERB output does not hit this path."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#13",
+      "facts": {
+        "package": "activesupport",
+        "version": "6.1.7.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-33169",
+            "GHSA-cg4j-q9v8-6v38"
+          ],
+          [
+            "activesupport"
+          ]
+        ],
+        "advisory_summary": "Rails Active Support has a possible ReDoS vulnerability in number_to_delimited \u2014 ### Impact\n`NumberToDelimitedConverter` used a regular expression with `gsub!` to insert thousands delimiters. This could produce quadratic time complexity on long digit strings.\n\n### Releases\nThe fixed releases are available at the normal locations.\n\n### Credit\nThis issue was responsibly reported by Hackerone researcher [scyoon](https://hackerone.com/scyoon).",
+        "vuln_symbols": [
+          "NumberToDelimitedConverter"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "7.2.3.1",
+          "8.0.4.1",
+          "8.1.2.1"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "ActiveSupport number_to_delimited ReDoS: no number_to_delimited/NumberToDelimitedConverter usage in app or lib; untrusted long digit strings never reach the converter."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#14",
+      "facts": {
+        "package": "addressable",
+        "version": "2.8.7",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-35611",
+            "GHSA-h27x-rffw-24p4"
+          ],
+          [
+            "addressable"
+          ]
+        ],
+        "advisory_summary": "Addressable has a Regular Expression Denial of Service in Addressable templates \u2014 ### Impact\n\nWithin the URI template implementation in Addressable, two classes of URI template generate regular expressions vulnerable to catastrophic backtracking:\n\n1. Templates using the `*` (explode) modifier with any expansion operator (e.g., `{foo*}`, `{+var*}`, `{#var*}`, `{/var*}`, `{.var*}`, `{;var*}`, `{?var*}`, `{&var*}`) generate patterns with nested unbounded quantifiers that are O(2^n) when matched against a maliciously crafted URI.\n2. Templates using multiple variables with the `+` or `#` operators ",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.9.0"
+        ],
+        "severity": "HIGH",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Addressable::Template ReDoS needs matching a crafted URI against a template. peak_detector_agent.rb:70 only Template.new(config url) to expand a search URL; no Template#match/extract on untrusted URIs; no explode-modifier template."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#15",
+      "facts": {
+        "package": "aws-sdk-s3",
+        "version": "1.169.0",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2025-14762",
+            "GHSA-2xgq-q749-89fq"
+          ],
+          [
+            "aws-sdk-s3"
+          ]
+        ],
+        "advisory_summary": "AWS SDK for Ruby's S3 Encryption Client has a Key Commitment Issue \u2014 ## Summary\n\nS3 Encryption Client for Ruby is an open-source client-side encryption library used to facilitate writing and reading encrypted records to S3.  \n\nWhen the encrypted data key (EDK) is stored in an \"Instruction File\" instead of S3's metadata record, the EDK is exposed to an \"Invisible Salamanders\" attack  (https://eprint.iacr.org/2019/016), which could allow the EDK to be replaced with a new key. \n\n\n\n## Impact\n\n### Background - Key Commitment\n\nThere is a cryptographic property whereby under certain conditions, a sin",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.208.0"
+        ],
+        "severity": "MODERATE",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "aws-sdk-s3 EncryptionV2 key-commitment: s3_agent uses the plain Aws::S3 client (upload/get), not the client-side S3 Encryption Client with instruction files; the encryption API is never used."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#16",
+      "facts": {
+        "package": "bcrypt",
+        "version": "3.1.20",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-33306",
+            "GHSA-f27w-vcwj-c954"
+          ],
+          [
+            "bcrypt"
+          ]
+        ],
+        "advisory_summary": "bcrypt-ruby has an Integer Overflow that Causes Zero Key-Strengthening Iterations at Cost=31 on JRuby \u2014 ### Impact\n\nAn integer overflow in the Java BCrypt implementation for JRuby can cause zero iterations in the strengthening loop.  Impacted applications must be setting the cost to 31 to see this happen.\n\nThe JRuby implementation of bcrypt-ruby (`BCrypt.java`) computes the key-strengthening round count as a signed 32-bit integer. When `cost=31` (the maximum allowed by the gem), signed integer overflow causes the round count to become negative, and the strengthening loop executes **zero iterat",
+        "vuln_symbols": [
+          "BCrypt.java",
+          "checkpw",
+          "$2a$31$"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "3.1.22"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 0.98
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "bcrypt integer overflow is JRuby-only (BCrypt.java) and needs cost=31. App runs CRuby (ruby >=3.2.4) and devise.rb:94 sets stretches/cost=10."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#17",
+      "facts": {
+        "package": "concurrent-ruby",
+        "version": "1.3.4",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-54906",
+            "GHSA-6wx8-w4f5-wwcr"
+          ],
+          [
+            "concurrent-ruby"
+          ]
+        ],
+        "advisory_summary": "Concurrent Ruby: ReadWriteLock allows wrong-thread write release and stray read-release counter corruption \u2014 ### Summary\n`Concurrent::ReadWriteLock#release_write_lock` does not verify that the calling thread acquired the write lock. Any thread with access to the lock object can release an active write lock held by another thread. A second writer can then enter its critical section while the first writer is still running.\n\n`Concurrent::ReadWriteLock#release_read_lock` also decrements the shared counter even when no read lock is held. Calling it on a fresh lock changes the counter from `0` to `-",
+        "vuln_symbols": [
+          "release_write_lock",
+          "RUNNING_WRITER",
+          "release_read_lock",
+          "acquire_read_lock"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.3.7"
+        ],
+        "severity": "LOW",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 0.92
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Concurrent::ReadWriteLock wrong-thread release: no app/lib code calls release_write_lock cross-thread; Rails' internal concurrent-ruby use is not driven by attacker input into this misuse."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#18",
+      "facts": {
+        "package": "concurrent-ruby",
+        "version": "1.3.4",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-54904",
+            "GHSA-h8w8-99g7-qmvj"
+          ],
+          [
+            "concurrent-ruby"
+          ]
+        ],
+        "advisory_summary": "Concurrent Ruby : `AtomicReference#update` livelocks when the stored value is `Float::NAN` \u2014 ### Summary\n`Concurrent::AtomicReference#update` can enter a permanent busy retry loop when the current value is `Float::NAN`.\n\nThe issue is caused by the interaction between:\n- `AtomicReference#update`, which retries until `compare_and_set(old_value, new_value)` succeeds.\n- Numeric `compare_and_set`, which checks `old == old_value` before attempting the underlying atomic swap.\n- Ruby NaN semantics, where `Float::NAN == Float::NAN` is always `false`.\n\nAs a result, once an `AtomicReference` contains `Fl",
+        "vuln_symbols": [
+          "compare_and_set",
+          "AtomicReference"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.3.7"
+        ],
+        "severity": "HIGH",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 0.91
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "AtomicReference#update NaN livelock: app never stores attacker-controlled Float::NAN into a Concurrent::AtomicReference; no such usage in app/lib."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#19",
+      "facts": {
+        "package": "concurrent-ruby",
+        "version": "1.3.4",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-54905",
+            "GHSA-wv3x-4vxv-whpp"
+          ],
+          [
+            "concurrent-ruby"
+          ]
+        ],
+        "advisory_summary": "Concurrent Ruby: `ReentrantReadWriteLock` read-count overflow grants a write lock without exclusivity \u2014 ### Summary\n`Concurrent::ReentrantReadWriteLock` can incorrectly grant a write lock after one thread acquires the read lock 32,768 times.\n\nThe lock stores a thread's local read and write hold counts in one integer. The low 15 bits are used for the read hold count, and bit 15 is used as `WRITE_LOCK_HELD`. After 32,768 reentrant read acquisitions, the local read count crosses into the write-lock bit. `try_write_lock` then treats the thread as already holding a write lock and returns `true` wit",
+        "vuln_symbols": [
+          "ReentrantReadWriteLock",
+          "WRITE_LOCK_HELD",
+          "try_write_lock",
+          "RUNNING_WRITER",
+          "acquire_read_lock"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.3.7"
+        ],
+        "severity": "LOW",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 0.96
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "ReentrantReadWriteLock read-count overflow needs 32768 reentrant read acquisitions by one thread; no app code uses this primitive that way; not driven by attacker input."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#20",
+      "facts": {
+        "package": "crass",
+        "version": "1.0.6",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-61846",
+            "GHSA-6jxj-px6v-747w"
+          ],
+          [
+            "crass"
+          ]
+        ],
+        "advisory_summary": "Crass: Deeply nested CSS blocks and functions can trigger a SystemStackError or excessive memory usage \u2014 ### Impact\n\nCrass recursively parses CSS simple blocks and functions without a depth guard. An attacker-controlled value containing many deeply nested blocks can recurse until Ruby raises `SystemStackError: stack level too deep`, or can cause excessive memory usage.\n\n### Patches\n\nThis is fixed in Crass 1.0.7, which adds a configurable depth limit with a conservative default.\n\n### Workarounds\n\nAdd `SystemStackError` handling around Crass calls in your application. Buy more RAM.",
+        "vuln_symbols": [
+          "SystemStackError"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.0.7"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "Crass nested-block SystemStackError: rss_agent.rb:330 Loofah.scrub_fragment(fragment,:prune) sanitizes untrusted feed HTML (clean option); Loofah uses Crass to parse CSS in style attributes, so deeply nested CSS reaches Crass."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#21",
+      "facts": {
+        "package": "crass",
+        "version": "1.0.6",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-61845",
+            "GHSA-6wmf-3r64-vcwv"
+          ],
+          [
+            "crass"
+          ]
+        ],
+        "advisory_summary": "Crass : Large numeric exponents cause CPU and memory denial of service \u2014 ### Impact\n\nCrass converts CSS scientific notation number values with unbounded exponentiation before it clamps the result to `Float::MAX`. Applications that use Crass to parse attacker-controlled CSS strings can be forced to spend disproportionate CPU and memory parsing a tiny input, possibly resulting in a crash.\n\n### Patches\n\nThis is fixed in Crass 1.0.7.\n\n### Related\n\n- https://github.com/rubysec/ruby-advisory-db/blob/master/gems/crass/GHSA-6wmf-3r64-vcwv.yml",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.0.7"
+        ],
+        "severity": "HIGH",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "Crass large-exponent DoS: untrusted feed HTML sanitized via Loofah.scrub_fragment (rss_agent.rb:330) passes CSS through Crass; crafted CSS numbers reach the exponent parser."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#22",
+      "facts": {
+        "package": "crass",
+        "version": "1.0.6",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-61848",
+            "GHSA-8vfg-2r28-hvhj"
+          ],
+          [
+            "crass"
+          ]
+        ],
+        "advisory_summary": "Crass: Non-ASCII characters cause superlinear CPU consumption \u2014 ### Impact\n\nWhen parsing an input containing non-ASCII characters, inefficiencies in how Crass tracks the positions of multi-byte characters result in superlinear parsing time. An attacker-controlled input consisting of many non-ASCII characters could cause excessive CPU consumption and potentially denial of service.\n\n### Patches\n\nThis is fixed in Crass 1.0.7.\n\n### Workarounds\n\nAvoid passing non-ASCII input to Crass. Or cultivate patience.",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.0.7"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "Crass non-ASCII superlinear parsing: untrusted feed CSS reaches Crass via Loofah.scrub_fragment (rss_agent.rb:330); many non-ASCII chars drive superlinear CPU."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#23",
+      "facts": {
+        "package": "crass",
+        "version": "1.0.6",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-116695",
+            "GHSA-pq4g-8rxf-4g29"
+          ],
+          [
+            "crass"
+          ]
+        ],
+        "advisory_summary": "Crass: Incorrect tokenization of bad URLs enables CSS sanitizer bypass \u2014 ## Summary\n\nCrass's tokenizer didn't terminate a bad URL token at a `)` that followed an escaped backslash (`\\\\`). As a result, Crass consumed more input as part of the bad URL than a spec-compliant browser does. CSS sanitizers that parse untrusted CSS with Crass and re-emit it could be tricked into passing through declarations, style rules, or at-rules (including `@import`) that the sanitizer would otherwise have removed, but that a browser would then parse and apply.\n\n## Details\n\nWhile consuming the remnants of a bad UR",
+        "vuln_symbols": [
+          "style",
+          "sanitize_css",
+          "sanitize",
+          "calc",
+          "rgb",
+          "url"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.0.8"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "Crass bad-URL tokenization sanitizer bypass: Loofah (rss_agent.rb:330 clean) parses & re-emits untrusted CSS via Crass; the mis-tokenized bad-URL lets a declaration slip through the sanitizer."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#24",
+      "facts": {
+        "package": "crass",
+        "version": "1.0.6",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-61847",
+            "GHSA-wwpr-jff3-395c"
+          ],
+          [
+            "crass"
+          ]
+        ],
+        "advisory_summary": "Crass: A large number of adjacent CSS comments can trigger a SystemStackError \u2014 ### Impact\n\nWhen the `:preserve_comments` option is not enabled (which is the default behavior), Crass discards CSS comments by recursively consuming the next token. An attacker who provides a stylesheet containing a very large number of adjacent comments can cause excessive recursion and trigger a `SystemStackError`.\n\n### Patches\n\nThis is fixed in Crass 1.0.7, which no longer recurses when discarding comments.\n\n### Workarounds\n\nSet the `:preserve_comments` option to `true` if this is acceptable to your use case (r",
+        "vuln_symbols": [
+          "SystemStackError"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.0.7"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "Crass adjacent-comment SystemStackError: default :preserve_comments off; untrusted feed CSS via Loofah.scrub_fragment (rss_agent.rb:330) hits the recursive comment-discard path in Crass."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#25",
+      "facts": {
+        "package": "devise",
+        "version": "4.9.4",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-32700",
+            "GHSA-57hq-95w6-v4fc"
+          ],
+          [
+            "devise"
+          ]
+        ],
+        "advisory_summary": "Devise has a confirmable \"change email\" race condition permits user to confirm email they have no access to \u2014 ### Impact\n\nA race condition in Devise's Confirmable module allows an attacker to confirm an email address they do not own. This affects any Devise application using the `reconfirmable` option (the default when using Confirmable with email changes).\n\nBy sending two concurrent email change requests, an attacker can desynchronize the `confirmation_token` and `unconfirmed_email` fields. The confirmation token is sent to an email the attacker controls, but the `unconfirmed_email` in the da",
+        "vuln_symbols": [
+          "reconfirmable",
+          "confirmation_token",
+          "unconfirmed_email",
+          "User"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "5.0.3"
+        ],
+        "severity": "MODERATE",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Devise reconfirmable email race: Confirmable module is enabled only when ENV['REQUIRE_CONFIRMED_EMAIL']=='true' (user.rb:6), which is off by default; no email-change confirmation flow runs in default config."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#26",
+      "facts": {
+        "package": "devise",
+        "version": "4.9.4",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-40295",
+            "GHSA-jp94-3292-c3xv"
+          ],
+          [
+            "devise"
+          ]
+        ],
+        "advisory_summary": "Devise has an Open Redirect via Unvalidated `request.referrer` in Timeoutable Session Timeout Handler \u2014 ## Summary\n\nWhen the `Timeoutable` module is enabled in Devise, the `FailureApp#redirect_url` method returns `request.referrer` \u2014 the HTTP `Referer` header, which is attacker-controllable \u2014 without validation for any non-GET request that results in a session timeout. An attacker who hosts a page with an auto-submitting cross-origin form can cause a victim with an expired Devise session to be redirected to an arbitrary external URL. This contrasts with the GET timeout path (which uses server-",
+        "vuln_symbols": [
+          "request.referrer",
+          "Timeoutable",
+          "Referer",
+          "attempted_path",
+          "store_location_for",
+          "extract_path_from_location"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "5.0.4"
+        ],
+        "severity": "MODERATE",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Devise Timeoutable open redirect: the devise modules list (user.rb:3-6) does not include :timeoutable, so FailureApp#redirect_url never returns request.referrer on a timeout."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#27",
+      "facts": {
+        "package": "faraday",
+        "version": "1.10.4",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-25765",
+            "GHSA-33mh-2634-fwr2"
+          ],
+          [
+            "faraday"
+          ]
+        ],
+        "advisory_summary": "Faraday affected by SSRF via protocol-relative URL host override in build_exclusive_url \u2014 ### Impact\n\n  Faraday's `build_exclusive_url` method (in `lib/faraday/connection.rb`) uses Ruby's\n  `URI#merge` to combine the connection's base URL with a user-supplied path. Per RFC 3986,\n  protocol-relative URLs (e.g. `//evil.com/path`) are treated as network-path references\n  that override the base URL's host/authority component.\n\n  This means that if any application passes user-controlled input to Faraday's `get()`,\n  `post()`, `build_url()`, or other request methods, an attacker can supply a\n  proto",
+        "vuln_symbols": [
+          "build_exclusive_url",
+          "get",
+          "post",
+          "build_url"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.10.5",
+          "2.14.1"
+        ],
+        "severity": "MODERATE",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Faraday build_exclusive_url protocol-relative SSRF needs base_url + user-controlled relative path. Agents (website_agent.rb:417, post_agent.rb:216) pass full absolute URLs to faraday.get/run_request, not base+relative-path merges."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#28",
+      "facts": {
+        "package": "faraday",
+        "version": "1.10.4",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-54297",
+            "GHSA-98m9-hrrm-r99r"
+          ],
+          [
+            "faraday"
+          ]
+        ],
+        "advisory_summary": "Faraday: Uncontrolled recursion in NestedParamsEncoder allows stack exhaustion DoS via deeply nested query parameters \u2014 `Faraday::NestedParamsEncoder`, the default nested query parameter encoder/decoder in Faraday, decodes nested query strings without enforcing a maximum nesting depth.\n\nA crafted query string such as:\n\n```text\na[x][x][x][x]...[x]=1\n```\n\ncauses Faraday to build a deeply nested Ruby `Hash` structure. The internal `dehash` routine then recursively walks this attacker-controlled structure without a depth limit. At sufficient depth, Ruby raises an uncaught `SystemStackError` (`stac",
+        "vuln_symbols": [
+          "Hash",
+          "dehash",
+          "SystemStackError"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.10.6",
+          "2.14.3"
+        ],
+        "severity": "HIGH",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Faraday NestedParamsEncoder recursion DoS is in query decoding (dehash). Huginn only encodes request params from config; it never decodes attacker-controlled deeply-nested query strings via Faraday."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#29",
+      "facts": {
+        "package": "google-protobuf",
+        "version": "3.25.3",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2024-7254",
+            "GHSA-735f-pc8j-v9w8"
+          ],
+          [
+            "google-protobuf"
+          ]
+        ],
+        "advisory_summary": "protobuf-java has potential Denial of Service issue \u2014 ### Summary\nWhen parsing unknown fields in the Protobuf Java Lite and Full library, a maliciously crafted message can cause a StackOverflow error and lead to a program crash.\n\nReporter: Alexis Challande, Trail of Bits Ecosystem Security Team <ecosystem@trailofbits.com>\n\nAffected versions: This issue affects all versions of both the Java full and lite Protobuf runtimes, as well as Protobuf for Kotlin and JRuby, which themselves use the Java Protobuf runtime.\n\n### Severity\n[CVE-2024-7254](https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-202",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "3.25.5",
+          "4.27.5",
+          "4.28.2"
+        ],
+        "severity": "HIGH",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "protobuf StackOverflow affects the Java/JRuby protobuf runtime only. App runs CRuby (ruby >=3.2.4) using the native C extension; google-protobuf is only a transitive dep of opt-in Google agents."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#30",
+      "facts": {
+        "package": "httparty",
+        "version": "0.22.0",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2025-68696",
+            "GHSA-hm5p-x4rq-38w4"
+          ],
+          [
+            "httparty"
+          ]
+        ],
+        "advisory_summary": "httparty Has Potential SSRF Vulnerability That Leads to API Key Leakage \u2014 ## Summary\n\nThere may be an SSRF vulnerability in httparty. This issue can pose a risk of leaking API keys, and it can also allow third parties to issue requests to internal servers.\n\n## Details\n\nWhen httparty receives a path argument that is an absolute URL, it ignores the `base_uri` field. As a result, if a malicious user can control the path value, the application may unintentionally communicate with a host that the programmer did not anticipate.\n\nConsider the following example of a web application:\n\n```rb\nrequire 'si",
+        "vuln_symbols": [
+          "base_uri",
+          "urljoin",
+          "main.rb"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "0.24.0"
+        ],
+        "severity": "HIGH",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "HTTParty base_uri SSRF needs class-level base_uri plus a user-controlled path that is actually absolute. Agent calls (pushbullet/jira/witai etc.) pass full URLs or concatenated strings, not base_uri + relative path."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#31",
+      "facts": {
+        "package": "jwt",
+        "version": "2.9.3",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-45363",
+            "GHSA-c32j-vqhx-rx3x"
+          ],
+          [
+            "jwt"
+          ]
+        ],
+        "advisory_summary": "ruby-jwt: Empty-key HMAC bypass; cross-language sibling of CVE-2026-44351 \u2014 `JWT.decode(token, '', true, algorithm: 'HS256')` accepts an attacker-forged token.\n`OpenSSL::HMAC.digest('SHA256', '', payload)` returns a valid digest under an empty key, and no `raise\n  InvalidKeyError if key.empty?` precondition exists in the HMAC algorithm.\n\n```\nJWT.decode(token, \"\", true, algorithm: 'HS256')\n  -> JWA::Hmac.verify(verification_key: \"\", ...)\n  -> OpenSSL::HMAC.digest('SHA256', \"\", signing_input) == signature\n```\n\nThe same path is reached when a keyfinder block or key_finder: argument returns \"\", ni",
+        "vuln_symbols": [
+          "enforce_hmac_key_length"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.10.3",
+          "3.2.0"
+        ],
+        "severity": "HIGH",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "ruby-jwt empty-key HMAC bypass needs JWT.decode(token,'',true,HS256). No JWT.decode in app/lib; jwt is transitive (Google OAuth uses RS256 with Google public keys), never HS256 with empty key."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#32",
+      "facts": {
+        "package": "loofah",
+        "version": "2.23.1",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-73490",
+            "GHSA-9wjq-cp2p-hrgf"
+          ],
+          [
+            "loofah"
+          ]
+        ],
+        "advisory_summary": "Loofah: SVG `href` attribute bypasses local-reference restriction \u2014 ## Summary\n\nLoofah's HTML5 sanitizer restricted only the `xlink:href` attribute on certain SVG elements to local, same-document references. Browsers also accept a plain `href` attribute as an alternative to the deprecated `xlink:href` per the SVG 2 spec, but Loofah did not apply the same restriction to it, allowing those elements to reference arbitrary external documents.\n\n## Impact\n\nSVG `<use>` can load and render external SVG content by reference. If the referenced external SVG is same-origin and contains scripts or other da",
+        "vuln_symbols": [
+          "href"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.25.2"
+        ],
+        "severity": "MODERATE",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "Loofah SVG href bypass: rss_agent.rb:330 Loofah.scrub_fragment(:prune) sanitizes untrusted feed HTML (clean option); Loofah's safelist permits SVG <use>, and plain href is not restricted to local refs."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#33",
+      "facts": {
+        "package": "mail",
+        "version": "2.8.1",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-63435",
+            "GHSA-mvxr-6m87-mv2q"
+          ],
+          [
+            "mail"
+          ]
+        ],
+        "advisory_summary": "Mail: Email address spoofing via malformed RFC 2047 encoded-words \u2014 ## Summary\n\nMail::Utilities.q_value_decode and Mail::Utilities.b_value_decode decoded only the first RFC 2047 encoded-word in a string and used an overly greedy pattern to match the charset token. A crafted, malformed encoded-word embedded in an address display name or local part could cause the decoded output to differ from what a human reviewer or downstream parser would expect, allowing an attacker to spoof the apparent sender/recipient address.\n\n## Details\n\nBoth decoders used a single String#match against a pattern such as",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.9.1"
+        ],
+        "severity": "MODERATE",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "Mail RFC2047 encoded-word spoofing: imap_folder_agent.rb parses untrusted emails (mail.header[key].addresses:258, mail.subject) via the mail gem; attacker-sent messages in the watched folder drive q_/b_value_decode."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#34",
+      "facts": {
+        "package": "mqtt",
+        "version": "0.6.0",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2025-12790",
+            "GHSA-9c5q-w6gr-fxcq"
+          ],
+          [
+            "mqtt"
+          ]
+        ],
+        "advisory_summary": "MQTT does not validate hostnames \u2014 A flaw was found in Rubygem MQTT. By default, the package used to not have hostname validation, resulting in possible Man-in-the-Middle (MITM) attack.",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "0.7.0"
+        ],
+        "severity": "HIGH",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "mqtt missing hostname validation is a TLS-MITM issue, not driven by attacker input; it needs a user-created MqttAgent using mqtts:// plus an active network MITM. The broker is a user-configured endpoint, no default path."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#35",
+      "facts": {
+        "package": "msgpack",
+        "version": "1.7.2",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-54522",
+            "GHSA-4mrv-5p47-p938"
+          ],
+          [
+            "msgpack"
+          ]
+        ],
+        "advisory_summary": "MessagePack::Buffer#clear Use-After-Free that Enables Cross-Buffer Disclosure \u2014 ### Summary\n`MessagePack::Buffer#clear` shifts out every chunk and returns its 4 KiB rmem page to the shared pool, but does not reset the buffer's rmem cursor (`rmem_last`, `rmem_end`, `rmem_owner`). The next write sees \"unused rmem space\" left over from the freed page and hands back a slice of memory that has already been returned to the pool. A second `MessagePack::Buffer` then re-acquires that same page, so reading the cleared-and-rewritten buffer discloses the second buffer's bytes \u2014 a same-process use-after-fr",
+        "vuln_symbols": [
+          "rmem_last",
+          "rmem_end",
+          "rmem_owner",
+          "msgpack_buffer_clear",
+          "_msgpack_buffer_shift_chunk",
+          "_msgpack_buffer_chunk_destroy"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.8.2"
+        ],
+        "severity": "LOW",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "MessagePack::Buffer#clear UAF needs app code reusing MessagePack::Buffer across clears. No msgpack usage in app/lib; it is only an internal cache format for bootsnap, not fed attacker input."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#36",
+      "facts": {
+        "package": "net-imap",
+        "version": "0.5.0",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-47242",
+            "GHSA-46q3-7gv7-qmgg"
+          ],
+          [
+            "net-imap"
+          ]
+        ],
+        "advisory_summary": "Net::IMAP: Command Injection via ID command argument \u2014 ### Summary\n\nTwo `Net::IMAP` commands, `#id` and `#enable`, do not validate their arguments.  Arguments to either command could be used by an attacker to inject arbitrary IMAP commands.\n\nPlease note that passing untrusted inputs to these commands is usually inappropriate and expected to be uncommon.\n\n### Details\n\nWhen `Net::IMAP#id` is called with a hash argument, although the ID field value strings are correctly quoted (escaping quoted specials), they were not validated to prohibit CRLF sequences.\n\nWhile `Net::IMAP#enable` does process it",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "0.5.15",
+          "0.6.4.1"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Net::IMAP #id/#enable command injection needs untrusted args to those commands. imap_folder_agent only does select/fetch; it never calls #id or #enable with user input."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#37",
+      "facts": {
+        "package": "net-imap",
+        "version": "0.5.0",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-42258",
+            "GHSA-75xq-5h9v-w6px"
+          ],
+          [
+            "net-imap"
+          ]
+        ],
+        "advisory_summary": "net-imap vulnerable to command Injection via unvalidated Symbol inputs \u2014 ### Summary\n\nSymbol arguments to commands are vulnerable to a CRLF Injection / IMAP Command injection via Symbol arguments passed to IMAP commands.\n\n### Details\n\nSymbol arguments represent IMAP \"system flags\", which are formatted as \"atoms\" (with no quoting) with a `\"\\\"` prefix.  Vulnerable versions of Net::IMAP sends the symbol name directly to the socket, with no validation.\n\nBecause the Symbol input is unvalidated, it could contain invalid `flag` characters, including `SP` and `CRLF`, which could be used to finish the ",
+        "vuln_symbols": [
+          "flag",
+          "SP",
+          "CRLF",
+          "keyword",
+          "user_input_atom"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "0.4.24",
+          "0.5.14",
+          "0.6.4"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Net::IMAP Symbol-flag CRLF injection needs untrusted Symbol flags passed to commands. imap_folder_agent does not store/pass user-controlled flags/keywords to IMAP commands."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#38",
+      "facts": {
+        "package": "net-imap",
+        "version": "0.5.0",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2025-25186",
+            "GHSA-7fc5-f82f-cx69"
+          ],
+          [
+            "net-imap"
+          ]
+        ],
+        "advisory_summary": "Possible DoS by memory exhaustion in net-imap \u2014 ### Summary\nThere is a possibility for denial of service by memory exhaustion in `net-imap`'s response parser.  At any time while the client is connected, a malicious server can send  can send highly compressed `uid-set` data which is automatically read by the client's receiver thread.  The response parser uses `Range#to_a` to convert the `uid-set` data into arrays of integers, with no limitation on the expanded size of the ranges.\n\n### Details\nIMAP's `uid-set` and `sequence-set` formats can compress ranges of numbers, for example: `\"1,2,3,4,5\"` ",
+        "vuln_symbols": [
+          "APPENDUID",
+          "COPYUID",
+          "UIDPlusData",
+          "AppendUIDData",
+          "CopyUIDData",
+          "config.parser_max_deprecated_uidplus_data_size"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "0.3.8",
+          "0.4.19",
+          "0.5.6"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Net::IMAP APPENDUID/COPYUID uid-set memory DoS requires a hostile server sending those responses after APPEND/COPY. imap_folder_agent only selects/searches/fetches a user-configured (trusted) mailbox; no APPEND/COPY."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#39",
+      "facts": {
+        "package": "net-imap",
+        "version": "0.5.0",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-42256",
+            "GHSA-87pf-fpwv-p7m7"
+          ],
+          [
+            "net-imap"
+          ]
+        ],
+        "advisory_summary": "net-imap vulnerable to denial of service via high iteration count for `SCRAM-*` authentication \u2014 ### Summary\n\nWhen authenticating a connection with `SCRAM-SHA1` or `SCRAM-SHA256`, a hostile server can perform a computational denial-of-service attack on the client process by sending a big iteration count value.\n\n### Details\n\nA hostile IMAP server can send an arbitrarily large PBKDF2 iteration count in the SCRAM server-first-message, causing the client to perform an expensive `OpenSSL::KDF.pbkdf2_hmac` call.   Because the PBKDF2 function is a blocking C extension and holds onto Ruby\u2019s Global VM ",
+        "vuln_symbols": [
+          "Timeout",
+          "max_iterations"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "0.4.24",
+          "0.5.14",
+          "0.6.4"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Net::IMAP SCRAM iteration DoS needs SCRAM-SHA auth against a hostile server. imap_folder_agent authenticates via XOAUTH2 or LOGIN (imap_folder_agent.rb:358), not SCRAM, against a trusted server."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#40",
+      "facts": {
+        "package": "net-imap",
+        "version": "0.5.0",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-47240",
+            "GHSA-8p34-64r3-mwg8"
+          ],
+          [
+            "net-imap"
+          ]
+        ],
+        "advisory_summary": "Net::IMAP: Command Injection via non-synchronizing literal in \"raw\" argument \u2014 Several Net::IMAP commands accept a \"raw data\" argument that is sent verbatim after validation to prevent command injection.  However, if a server does not support non-synchronizing literals, it may still be possible to inject arbitrary IMAP commands inside non-synchronizing literals.\n\n### Details\n\nRaw data arguments support embedded literal values, both synchronizing and non-synchronizing.  Non-synchronizing literals can only be safely sent when the server advertises any of the `LITERAL+`, `LITERAL-`, or `IMAP4rev2",
+        "vuln_symbols": [
+          "IMAP4rev2",
+          "BAD",
+          "criteria",
+          "search_keys",
+          "attr"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "0.5.15",
+          "0.6.4.1"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Net::IMAP non-sync-literal raw-arg injection needs untrusted raw command args. imap_folder_agent passes only encode_utf7(folder) to select and does Ruby-side regex filtering, not untrusted raw args."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#41",
+      "facts": {
+        "package": "net-imap",
+        "version": "0.5.0",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-47241",
+            "GHSA-c4fp-cxrr-mj66"
+          ],
+          [
+            "net-imap"
+          ]
+        ],
+        "advisory_summary": "Net::IMAP: Denial of Service via incomplete raw argument validation \u2014 ### Summary\n\nSeveral Net::IMAP commands accept a raw string argument which is only validated to prevent CRLF injection and then sent verbatim.  If this string is derived from user-controlled input, an attacker can force the next command to be absorbed as a continuation of the first command.  This will cause the first command to eventually fail, but also prevents it from returning until another command is sent (from another thread).  That other command will not return until the connection is closed.\n\n### Details\n\n`Net::IMAP::",
+        "vuln_symbols": [
+          "criteria",
+          "attr",
+          "search_keys",
+          "BAD",
+          "BadResponseError",
+          "RawData"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "0.5.15",
+          "0.6.4.1"
+        ],
+        "severity": "LOW",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Net::IMAP raw-arg continuation DoS needs user-derived raw command args. imap_folder_agent does not pass untrusted strings to IMAP command raw arguments."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#42",
+      "facts": {
+        "package": "net-imap",
+        "version": "0.5.0",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-42257",
+            "GHSA-hm49-wcqc-g2xg"
+          ],
+          [
+            "net-imap"
+          ]
+        ],
+        "advisory_summary": "net-imap vulnerable to command Injection via \"raw\" arguments to multiple commands \u2014 ### Summary\nSeveral `Net::IMAP` commands accept a raw string argument that is sent to the server without validation or escaping.  If this string is derived from user-controlled input, it may contain contain `CRLF` sequences, which an attacker can use to inject arbitrary IMAP commands.\n\n### Details\n\n`Net::IMAP`'s generic argument handling, used by most command arguments, interprets string arguments as an IMAP `astring`.  Depending on the string contents and the connection's UTF-8 support, this encodes strings as",
+        "vuln_symbols": [
+          "CRLF",
+          "astring",
+          "atom",
+          "quoted",
+          "literal",
+          "criteria"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "0.4.24",
+          "0.5.14",
+          "0.6.4"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Net::IMAP CRLF command injection via astring args needs untrusted command args. imap_folder_agent's only dynamic arg is encode_utf7(folder) for select; search filtering is done in Ruby, not via injected criteria."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#43",
+      "facts": {
+        "package": "net-imap",
+        "version": "0.5.0",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2025-43857",
+            "GHSA-j3g3-5qv5-52mj"
+          ],
+          [
+            "net-imap"
+          ]
+        ],
+        "advisory_summary": "net-imap rubygem vulnerable to possible DoS by memory exhaustion \u2014 ### Summary\n\nThere is a possibility for denial of service by memory exhaustion when `net-imap` reads server responses.  At any time while the client is connected, a malicious server can send can send a \"literal\" byte count, which is automatically read by the client's receiver thread.  The response reader immediately allocates memory for the number of bytes indicated by the server response.\n\nThis should not be an issue when securely connecting to trusted IMAP servers that are well-behaved.  It can affect insecure connections and",
+        "vuln_symbols": [
+          "max_response_size",
+          "nil"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "0.2.5",
+          "0.3.9",
+          "0.4.20",
+          "0.5.7"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Net::IMAP literal byte-count memory DoS requires a hostile IMAP server. The server is a user-configured trusted mailbox (gmail etc.); not an attacker-controlled endpoint in default config."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#44",
+      "facts": {
+        "package": "net-imap",
+        "version": "0.5.0",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-42245",
+            "GHSA-q2mw-fvj9-vvcw"
+          ],
+          [
+            "net-imap"
+          ]
+        ],
+        "advisory_summary": "net-imap has quadratic complexity when reading response literals \u2014 ### Summary\n\n`Net::IMAP::ResponseReader` has quadratic time complexity when reading large responses containing many string literals.  A hostile server can send responses which are crafted to exhaust the client's CPU for a denial of service attack.\n\n### Details\n\nFor each literal in a response, `ResponseReader` rescans the entire growing response buffer.  The regular expression that is used to scan the response buffer runs in linear time.  With many literals, this becomes O(n\u00b2) total work.  The regular expression should run in co",
+        "vuln_symbols": [
+          "ResponseReader",
+          "max_response_size"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "0.4.24",
+          "0.5.14",
+          "0.6.4"
+        ],
+        "severity": "LOW",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Net::IMAP ResponseReader quadratic DoS requires a hostile server sending crafted literal-heavy responses; the configured mailbox server is trusted, not attacker-controlled."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#45",
+      "facts": {
+        "package": "net-imap",
+        "version": "0.5.0",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-42246",
+            "GHSA-vcgp-9326-pqcp"
+          ],
+          [
+            "net-imap"
+          ]
+        ],
+        "advisory_summary": "net-imap vulnerable to STARTTLS stripping via invalid response timing \u2014 ### Summary\n\nA man-in-the-middle attacker can cause `Net::IMAP#starttls` to return \"successfully\", without starting TLS.\n\n### Details\n\nWhen using `Net::IMAP#starttls` to upgrade a plaintext connection to use TLS, a man-in-the-middle attacker can inject a tagged `OK` response with an easily predictable tag.  By sending the response before the client finishes sending the command, the command completes \"successfully\" before the response handler is registered.  This allows `#starttls` to return without error, but the response ",
+        "vuln_symbols": [
+          "OK",
+          "STARTTLS"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "0.3.10",
+          "0.4.24",
+          "0.5.14",
+          "0.6.4"
+        ],
+        "severity": "HIGH",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Net::IMAP STARTTLS stripping is an MITM against a plaintext->STARTTLS upgrade. imap_folder_agent uses implicit TLS (ssl true, e.g. imap.gmail.com:993)/XOAUTH2, not STARTTLS; needs active MITM, no attacker-input path."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#46",
+      "facts": {
+        "package": "nokogiri",
+        "version": "1.16.7",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "GHSA-353f-x4gh-cqq8"
+          ],
+          [
+            "nokogiri"
+          ]
+        ],
+        "advisory_summary": "Nokogiri patches vendored libxml2 to resolve multiple CVEs \u2014 ## Summary\n\nNokogiri v1.18.9 patches the vendored libxml2 to address CVE-2025-6021, CVE-2025-6170, CVE-2025-49794, CVE-2025-49795, and CVE-2025-49796.\n\n## Impact and severity\n\n### CVE-2025-6021\n\nA flaw was found in libxml2's xmlBuildQName function, where integer overflows in buffer size calculations can lead to a stack-based buffer overflow. This issue can result in memory corruption or a denial of service when processing crafted input.\n\nNVD claims a severity of 7.5 High (CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H)\n\nFixed by applyi",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.18.9"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "Nokogiri vendored-libxml2 CVEs (e.g. xmlBuildQName overflow): website_agent.rb:708/715 Nokogiri::XML/HTML and html_transformer.rb parse untrusted remote HTML/XML in the general parse path used by Website/RSS agents."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#47",
+      "facts": {
+        "package": "nokogiri",
+        "version": "1.16.7",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-57235",
+            "GHSA-5prr-v3j2-97mh"
+          ],
+          [
+            "nokogiri"
+          ]
+        ],
+        "advisory_summary": "Nokogiri: Possible Out-of-Bounds Read in `Nokogiri::XML::NodeSet#[]` \u2014 ### Summary\n\n`Nokogiri::XML::NodeSet#[]` (and its alias `#slice`) checked the requested index against the node set's bounds using a 32-bit-truncated copy of the index. A large negative index could pass the check and then be used at full width, reading outside the node set's storage. On CRuby this is an out-of-bounds read that typically crashes the process; on JRuby it is not memory-unsafe but returns an incorrect node.\n\nNokogiri 1.19.4 performs the bounds check against the full-width index.\n\n### Severity\n\nThe Nokogiri maint",
+        "vuln_symbols": [
+          "NodeSet",
+          "node_set.length"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.19.4"
+        ],
+        "severity": "MODERATE",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "NodeSet#[] OOB read needs a large negative index passed to #[]. website_agent iterates NodeSets and never indexes them with attacker-controlled large-negative integers."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#48",
+      "facts": {
+        "package": "nokogiri",
+        "version": "1.16.7",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-57236",
+            "GHSA-5v8h-3h3q-446p"
+          ],
+          [
+            "nokogiri"
+          ]
+        ],
+        "advisory_summary": "Nokogiri: Possible Use-After-Free when `Nokogiri::XML::Document#encoding=` raises an exception \u2014 ### Summary\n\nCalling `Document#encoding=` with an invalid encoding (e.g., a non-string, or a string containing a null byte) raises an exception, but only after freeing the document's current encoding string without replacing it. The document is left referencing freed memory, so the next call to `Document#encoding` reads invalid memory, which can cause a segfault or leak freed bytes into a Ruby `String`.\n\nAffects the CRuby (libxml2) implementation only; JRuby is not affected.\n\n### Severity\n\nThe Noko",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.19.4"
+        ],
+        "severity": "LOW",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Document#encoding= UAF needs calling encoding= with an invalid encoding. No app/lib code calls Nokogiri Document#encoding=; parsing lets Nokogiri auto-detect (website_agent.rb:433)."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#49",
+      "facts": {
+        "package": "nokogiri",
+        "version": "1.16.7",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2025-71346",
+            "GHSA-5w6v-399v-w3cc"
+          ],
+          [
+            "nokogiri"
+          ]
+        ],
+        "advisory_summary": "Nokogiri updates packaged libxml2 to v2.13.8 to resolve CVE-2025-32414 and CVE-2025-32415 \u2014 ## Summary\n\nNokogiri v1.18.8 upgrades its dependency libxml2 to [v2.13.8](https://gitlab.gnome.org/GNOME/libxml2/-/releases/v2.13.8).\n\nlibxml2 v2.13.8 addresses:\n\n- CVE-2025-32414\n  - described at https://gitlab.gnome.org/GNOME/libxml2/-/issues/889\n- CVE-2025-32415\n  - described at https://gitlab.gnome.org/GNOME/libxml2/-/issues/890\n\n## Impact\n\n### CVE-2025-32414: No impact\n\nIn libxml2 before 2.13.8 and 2.14.x before 2.14.2, out-of-bounds memory access can occur in the Python API (Python bindings) becau",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.18.8"
+        ],
+        "severity": "LOW",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "libxml2 2.13.8 bundle: CVE-2025-32414 is Python-bindings (no impact), CVE-2025-32415 is XML-Schema (xmlSchemaIDCFillNodeTables). App does no schema validation; neither path is exercised by Nokogiri DOM/HTML parsing."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#50",
+      "facts": {
+        "package": "nokogiri",
+        "version": "1.16.7",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-57234",
+            "GHSA-8678-w3jw-xfc2"
+          ],
+          [
+            "nokogiri"
+          ]
+        ],
+        "advisory_summary": "Nokogiri: XML::Schema on JRuby allows network requests when NONET is set, bypassing CVE-2020-26247 \u2014 ### Summary\n\nThe `NONET` parse option, which Nokogiri turns on by default for `Nokogiri::XML::Schema` (see [CVE-2020-26247](https://github.com/sparklemotion/nokogiri/security/advisories/GHSA-vr8q-g5c7-m54m)), was not correctly enforced on the JRuby implementation. As a result, a schema parsed with default options could still cause external resources to be fetched over the network, potentially enabling SSRF or XXE attacks.\n\nNokogiri 1.19.4 replaces the scheme denylist with an allowlist. When `NO",
+        "vuln_symbols": [
+          "NONET",
+          "xmlNoNetExternalEntityLoader"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.19.4"
+        ],
+        "severity": "LOW",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Nokogiri XML::Schema NONET bypass is JRuby-only and needs XML::Schema parsing. App runs CRuby (ruby >=3.2.4) and never uses Nokogiri::XML::Schema."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#51",
+      "facts": {
+        "package": "nokogiri",
+        "version": "1.16.7",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-57434",
+            "GHSA-9cv2-cfxc-v4v2"
+          ],
+          [
+            "nokogiri"
+          ]
+        ],
+        "advisory_summary": "Nokogiri: Null Pointer Dereference calling methods on uninitialized wrapper classes \u2014 ### Summary\n\nNokogiri contains a bug when calling certain methods on allocated-but-uninitialized native wrapper classes that inherit from `Nokogiri::XML::Node`. This caused a NULL pointer dereference that could crash the process.\n\nNokogiri 1.19.4 checks for missing native data pointers and raises a `RuntimeError`.\n\nJRuby is not affected.\n\n### Severity\n\nThe Nokogiri maintainers have evaluated this as low severity. This is only triggered by a programming error. It requires application code to call `.allocate` d",
+        "vuln_symbols": [
+          "RuntimeError"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.19.4"
+        ],
+        "severity": "LOW",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 0.8
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Null-ptr deref on uninitialized wrapper requires app calling .allocate then methods on Node subclasses; no .allocate usage in app/lib (a programming-error-only trigger)."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#52",
+      "facts": {
+        "package": "nokogiri",
+        "version": "1.16.7",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-79770",
+            "GHSA-c4rq-3m3g-8wgx"
+          ],
+          [
+            "nokogiri"
+          ]
+        ],
+        "advisory_summary": "Nokogiri CSS selector tokenizer has regular expression backtracking \u2014 ## Summary\n\nNokogiri's CSS selector tokenizer contains regular expressions whose construction may result in exponential regex backtracking on adversarial selectors. Three ReDoS vectors are addressed in this release:\n\n1. String-literal tokenization on certain unterminated quoted-string input.\n2. String-literal tokenization on a separate class of hex-escape-rich input.\n3. Identifier tokenization on hex-escape-rich input.\n\nThe public CSS selector methods that funnel through the affected tokenizer are `Nokogiri::CSS.xpath_for`, ",
+        "vuln_symbols": [
+          "Regexp.timeout"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.19.3"
+        ],
+        "severity": "HIGH",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Nokogiri CSS tokenizer ReDoS: the css selector comes from the agent owner's extract config (website_agent.rb extract css/xpath), not from fetched/remote untrusted content; selectors are trusted config, not attacker input."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#53",
+      "facts": {
+        "package": "nokogiri",
+        "version": "1.16.7",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2025-71406",
+            "GHSA-mrxw-mxhj-p664"
+          ],
+          [
+            "nokogiri"
+          ]
+        ],
+        "advisory_summary": "Nokogiri updates packaged libxslt to v1.1.43 to resolve multiple CVEs \u2014 ## Summary\n\nNokogiri v1.18.4 upgrades its dependency libxslt to [v1.1.43](https://gitlab.gnome.org/GNOME/libxslt/-/releases/v1.1.43).\n\nlibxslt v1.1.43 resolves:\n\n- CVE-2025-24855: Fix use-after-free of XPath context node\n- CVE-2024-55549: Fix UAF related to excluded namespaces\n\n## Impact\n\n### CVE-2025-24855\n\n- \"Use-after-free due to xsltEvalXPathStringNs leaking xpathCtxt->node\"\n- MITRE has rated this 7.8 High CVSS:3.1/AV:L/AC:H/PR:N/UI:N/S:C/C:N/I:H/A:H\n- Upstream report: https://gitlab.gnome.org/GNOME/libxslt/-/issues/12",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.18.4"
+        ],
+        "severity": "HIGH",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Nokogiri libxslt CVEs require XSLT use. No XSLT/XSLT.transform/Stylesheet usage anywhere in app/lib."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#54",
+      "facts": {
+        "package": "nokogiri",
+        "version": "1.16.7",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-57437",
+            "GHSA-p67v-3w7g-wjg7"
+          ],
+          [
+            "nokogiri"
+          ]
+        ],
+        "advisory_summary": "Nokogiri: Possible Use-After-Free when directly using `NokogirI::XML::XPathContext` beyond document lifetime \u2014 ### Summary\n\n`Nokogiri::XML::XPathContext` did not keep its source document alive for garbage collection. If an `XPathContext` outlived its document and the document was collected, evaluating an XPath expression could read invalid memory and potentially segfault.\n\nThis is only reachable when application code constructs an `XPathContext` directly and lets the document become unreachable while continuing to use the context. The normal `Document#xpath`, `#css`, and related search methods",
+        "vuln_symbols": [
+          "XPathContext"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.19.4"
+        ],
+        "severity": "LOW",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 0.88
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "XPathContext use-after-lifetime needs app constructing Nokogiri::XML::XPathContext directly. App uses Document#xpath/at_xpath (website_agent, html_transformer), never a bare XPathContext."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#55",
+      "facts": {
+        "package": "nokogiri",
+        "version": "1.16.7",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-57435",
+            "GHSA-phwj-rprq-35pp"
+          ],
+          [
+            "nokogiri"
+          ]
+        ],
+        "advisory_summary": "Nokogiri: Possible Use-After-Free when setting an attribute value via `Nokogiri::XML::Attr#value=` or `#content=` \u2014 ### Summary\n\nNokogiri\u2019s CRuby native extension could leave a Ruby wrapper pointing to freed memory when replacing the value of an XML attribute. If Ruby code had already accessed an attribute child node, `Nokogiri::XML::Attr#value=` could free the underlying native child node while the wrapper remained reachable through the document node cache. A later use of the freed child node or a Ruby GC mark could dereference an invalid pointer, causing an invalid read and a possible segfau",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.19.4"
+        ],
+        "severity": "LOW",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 0.97
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Attr#value= UAF needs prior exposure of the attribute's child text node; html_transformer.rb replace_uris sets attr.value only via the opt-in rebase_hrefs Liquid filter and does not expose the child node. Narrow memory bug, not met."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#56",
+      "facts": {
+        "package": "nokogiri",
+        "version": "1.16.7",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-79771",
+            "GHSA-v2fc-qm4h-8hqv"
+          ],
+          [
+            "nokogiri"
+          ]
+        ],
+        "advisory_summary": "Nokogiri XSLT transform has a memory leak \u2014 ## Summary\n\nNokogiri's `Nokogiri::XSLT::Stylesheet#transform` leaks a small heap allocation when passed a Ruby string parameter containing a null byte.\n\nFor applications that pass attacker-controlled input through `XSLT.transform` parameters, this may be a vector for a denial of service attack against long-running processes.\n\n\n## Mitigation\n\nUpgrade to Nokogiri `>= 1.19.3`.\n\nUsers may also be able to mitigate this issue without upgrading by validating untrusted transform parameters before passing them to `Nokogiri::XSLT::Stylesheet#transform`.\n\n\n## S",
+        "vuln_symbols": [
+          "XSLT.transform"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.19.3"
+        ],
+        "severity": "MODERATE",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Nokogiri XSLT.transform null-byte memory leak requires XSLT transforms with param strings. App performs no XSLT transforms."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#57",
+      "facts": {
+        "package": "nokogiri",
+        "version": "1.16.7",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2025-71407",
+            "GHSA-vvfq-8hwr-qm4m"
+          ],
+          [
+            "nokogiri"
+          ]
+        ],
+        "advisory_summary": "Nokogiri updates packaged libxml2 to 2.13.6 to resolve CVE-2025-24928 and CVE-2024-56171 \u2014 ## Summary\n\nNokogiri v1.18.3 upgrades its dependency libxml2 to [v2.13.6](https://gitlab.gnome.org/GNOME/libxml2/-/releases/v2.13.6).\n\nlibxml2 v2.13.6 addresses:\n\n- CVE-2025-24928\n  - described at https://gitlab.gnome.org/GNOME/libxml2/-/issues/847\n- CVE-2024-56171\n   - described at https://gitlab.gnome.org/GNOME/libxml2/-/issues/828\n\n## Impact\n\n### CVE-2025-24928\n\nStack-buffer overflow is possible when reporting DTD validation errors if the input contains a long (~3kb) QName prefix.\n\n### CVE-2024-56171\n",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.18.3"
+        ],
+        "severity": "LOW",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "libxml2 2.13.6 bundle: CVE-2025-24928 triggers only during DTD validation error reporting and CVE-2024-56171 in xmlSchema. App does neither DTD validation nor schema parsing with Nokogiri (default parse, no validation)."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#58",
+      "facts": {
+        "package": "nokogiri",
+        "version": "1.16.7",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-57438",
+            "GHSA-wfpw-mmfh-qq69"
+          ],
+          [
+            "nokogiri"
+          ]
+        ],
+        "advisory_summary": "Nokogiri: Possible Use-After-Free in XInclude Processing \u2014 ### Summary\n\nXInclude substitution performed by `Nokogiri::XML::Node#do_xinclude` replaced each `<xi:include>` in place, freeing the include node along with its children (such as `<xi:fallback>` and its descendants) and any namespaces declared on them. If an application had already exposed one of those nodes or namespaces to Ruby, the corresponding Ruby object was left pointing at freed memory. Using the object could result in invalid reads or writes to memory.\n\nNokogiri 1.19.4 substitutes each `<xi:include>` on a defensive copy by def",
+        "vuln_symbols": [
+          "xinclude"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.19.4"
+        ],
+        "severity": "LOW",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 0.98
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "XInclude UAF needs Node#do_xinclude. App never enables/calls XInclude processing; Nokogiri parsing is default (no XInclude option)."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#59",
+      "facts": {
+        "package": "nokogiri",
+        "version": "1.16.7",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-57436",
+            "GHSA-wjv4-x9w8-wm3h"
+          ],
+          [
+            "nokogiri"
+          ]
+        ],
+        "advisory_summary": "Nokogiri: Possible Use-After-Free when setting `Document#root=` to an invalid node type \u2014 ### Summary\n\n`Nokogiri::XML::Document#root=` validated only that the new root was a `Nokogiri::XML::Node`, allowing a DTD node to be set as the document root. The result is a heap use-after-free during garbage collection or finalization, leading to an invalid memory read or potentially a segfault.\n\nNokogiri 1.19.4 restricts `Document#root=` to element nodes, raising `TypeError` for any other node type.\n\nThis memory-safety issue affects only the CRuby implementation (libxml2). The JRuby implementation was ",
+        "vuln_symbols": [
+          "TypeError"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.19.4"
+        ],
+        "severity": "LOW",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 0.94
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Document#root= UAF needs setting root= to a non-element (DTD) node. App never assigns Document#root=; dot_helper.rb appends nodes with << , not root=."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#60",
+      "facts": {
+        "package": "nokogiri",
+        "version": "1.16.7",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-79772",
+            "GHSA-wx95-c6cv-8532"
+          ],
+          [
+            "nokogiri"
+          ]
+        ],
+        "advisory_summary": "Nokogiri does not check the return value from xmlC14NExecute \u2014 ## Summary\n\nNokogiri's CRuby extension fails to check the return value from `xmlC14NExecute` in the method `Nokogiri::XML::Document#canonicalize` and `Nokogiri::XML::Node#canonicalize`. When canonicalization fails, an empty string is returned instead of raising an exception. This incorrect return value may allow downstream libraries to accept invalid or incomplete canonicalized XML, which has been demonstrated to enable signature validation bypass in SAML libraries.\n\nJRuby is not affected, as the Java implementation correctly raise",
+        "vuln_symbols": [
+          "xmlC14NExecute",
+          "RuntimeError",
+          "d4d"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.19.1"
+        ],
+        "severity": "MODERATE",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "xmlC14NExecute canonicalize bug needs Document/Node#canonicalize (SAML-style). No canonicalize usage in app/lib."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#61",
+      "facts": {
+        "package": "oauth",
+        "version": "1.1.0",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-54605",
+            "GHSA-prq8-7wvh-44qh"
+          ],
+          [
+            "oauth"
+          ]
+        ],
+        "advisory_summary": "OAuth: Cross-origin token-request redirects can expose signed request metadata \u2014 # Cross-origin OAuth token-request redirects can expose signed request metadata\n\n## Summary\n\nWhen an application uses `OAuth::Consumer` to request OAuth 1.0 request tokens or\naccess tokens, the token request helper follows `300..399` redirects returned by\nthe OAuth server. In affected versions, `OAuth::Consumer#token_request` parses the\nraw `Location` header, follows the redirect recursively, and can mutate the\nconsumer's configured `site` when the redirect points to a different host with\nthe same path.\n\nThe resul",
+        "vuln_symbols": [
+          "Location",
+          "site",
+          "oauth_consumer_key",
+          "oauth_signature_method",
+          "oauth_timestamp",
+          "oauth_nonce"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.1.6"
+        ],
+        "severity": "HIGH",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "OAuth1 Consumer#token_request redirect leak needs an OAuth1 flow with configured provider creds (Twitter/Tumblr/Evernote) and a redirecting token endpoint. Providers need ENV creds (off by default); endpoints trusted."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#62",
+      "facts": {
+        "package": "oauth2",
+        "version": "1.4.11",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-54603",
+            "GHSA-pp92-crg2-gfv9"
+          ],
+          [
+            "oauth2"
+          ]
+        ],
+        "advisory_summary": "OAuth2::Client#request: Protocol-relative redirect Location overrides authority, leaking bearer Authorization to attacker host \u2014 ## Summary\n\nWhen an application uses `OAuth2::Client` (typically via an `OAuth2::AccessToken`) and the configured authorization server returns a redirect whose `Location` header is a protocol-relative URI of the form `//attacker.example/leak`, `OAuth2::Client#request` resolves the redirect with `response.response.env.url.merge(location)`. Per RFC 3986 \u00a75.2, an input that starts with `//` is a network-path reference and replaces the authority of the base URL: `URI(\"ht",
+        "vuln_symbols": [
+          "Location",
+          "faraday",
+          "e2d509705db6091c8d5f27c31e29c58e39e51c7c",
+          "response.response.env.url",
+          "build_exclusive_url",
+          "location"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.0.22"
+        ],
+        "severity": "HIGH",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "OAuth2::Client protocol-relative redirect bearer leak needs a configured OAuth2 provider returning a // redirect. omniauth/weibo OAuth2 providers require ENV credentials (off by default) and point at trusted token servers."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#63",
+      "facts": {
+        "package": "puma",
+        "version": "6.4.3",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-47737",
+            "GHSA-2vqw-3mp8-cgmx"
+          ],
+          [
+            "puma"
+          ]
+        ],
+        "advisory_summary": "Puma PROXY Protocol v1 Accepts Repeated Protocol Headers on Persistent Connections \u2014 ### Impact\n\nPuma is vulnerable to source IP spoofing when `set_remote_address proxy_protocol: :v1` is enabled and persistent connections are used.\n\nPROXY protocol v1 is a connection-level protocol. [Support was added to Puma in v5.5.0](https://github.com/puma/puma/issues/2651). A proxy sends one PROXY header at the beginning of a TCP connection, before any HTTP data. Puma incorrectly re-parsed PROXY protocol headers after each keep-alive request on the same connection. An attacker able to send HTTP requests th",
+        "vuln_symbols": [
+          "REMOTE_ADDR",
+          "set_remote_address"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "7.2.1",
+          "8.0.2"
+        ],
+        "severity": "HIGH",
+        "direct": true,
+        "dev": true,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Puma PROXY-protocol-v1 header replay: puma is in the :test group only (Gemfile); production runs unicorn (:production group). Also needs set_remote_address proxy_protocol: :v1, which is not enabled."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#64",
+      "facts": {
+        "package": "puma",
+        "version": "6.4.3",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-47736",
+            "GHSA-qpgp-93vx-g8v8"
+          ],
+          [
+            "puma"
+          ]
+        ],
+        "advisory_summary": "Puma PROXY Protocol v1 Parser Allows Remote Memory Exhaustion  \u2014 ### Impact\n\n[PROXY protocol support for Puma](https://github.com/puma/puma/issues/2651) was added in version 5.5.0.\n\nWhen PROXY protocol v1 support is enabled, Puma reads incoming bytes into an internal buffer. It waits for \"\\r\\n\" to determine whether a PROXY v1 line is present. If an attacker opens a TCP connection and continuously sends bytes without CRLF, Puma keeps appending to this pre-parse buffer.\n\nThis can cause unbounded in-process memory growth and additional CPU cost from repeatedly scanning the growing buffer for CRLF",
+        "vuln_symbols": [
+          "set_remote_address",
+          "PROXY_PROTOCOL_V1_REGEX"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "7.2.1",
+          "8.0.2"
+        ],
+        "severity": "HIGH",
+        "direct": true,
+        "dev": true,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Puma PROXY-protocol-v1 memory exhaustion: puma is test-only (Gemfile :test); production uses unicorn. PROXY protocol v1 is not enabled in any checked-in config."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#65",
+      "facts": {
+        "package": "rack",
+        "version": "2.2.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2025-59830",
+            "GHSA-625h-95r8-8xpm"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "advisory_summary": "Rack has an unsafe default in Rack::QueryParser allows params_limit bypass via semicolon-separated parameters \u2014 ## Summary\n\n`Rack::QueryParser` in version `< 2.2.18` enforces its `params_limit` only for parameters separated by `&`, while still splitting on both `&` and `;`. As a result, attackers could use `;` separators to bypass the parameter count limit and submit more parameters than intended.\n\n## Details\n\nThe issue arises because `Rack::QueryParser#check_query_string` counts only `&` characters when determining the number of parameters, but the default separator regex `DEFAULT_SEP = /[&;]",
+        "vuln_symbols": [
+          "params_limit",
+          "bytesize_limit",
+          "key_space_limit",
+          "QueryParser"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.2.18"
+        ],
+        "severity": "HIGH",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "Rack QueryParser semicolon handling: Rack 2.2.10 default parser splits query strings on ';' and '&'. Untrusted query strings reach it on every request incl. the unauthenticated WebRequestsController (routes.rb:99)."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#66",
+      "facts": {
+        "package": "rack",
+        "version": "2.2.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2025-61919",
+            "GHSA-6xw4-3v39-52mm"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "advisory_summary": "Rack is vulnerable to a memory-exhaustion DoS through unbounded URL-encoded body parsing \u2014 ## Summary\n\n`Rack::Request#POST` reads the entire request body into memory for `Content-Type: application/x-www-form-urlencoded`, calling `rack.input.read(nil)` without enforcing a length or cap. Large request bodies can therefore be buffered completely into process memory before parsing, leading to denial of service (DoS) through memory exhaustion.\n\n## Details\n\nWhen handling non-multipart form submissions, Rack\u2019s request parser performs:\n\n```ruby\nform_vars = get_header(RACK_INPUT).read\n```\n\nSince `read`",
+        "vuln_symbols": [
+          "read",
+          "params_limit",
+          "query_parser.bytesize_limit",
+          "client_max_body_size",
+          "LimitRequestBody"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.2.20",
+          "3.1.18",
+          "3.2.3"
+        ],
+        "severity": "HIGH",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "Rack::Request#POST unbounded urlencoded body read: a large urlencoded POST to the unauthenticated webhook endpoint (web_requests_controller.rb handle_request, routes.rb:99) is read fully into memory."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#67",
+      "facts": {
+        "package": "rack",
+        "version": "2.2.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2025-25184",
+            "GHSA-7g2v-jj9q-g3rg"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "advisory_summary": "Possible Log Injection in Rack::CommonLogger \u2014 ## Summary\n\n`Rack::CommonLogger` can be exploited by crafting input that includes newline characters to manipulate log entries. The supplied proof-of-concept demonstrates injecting malicious content into logs.\n\n## Details\n\nWhen a user provides the authorization credentials via `Rack::Auth::Basic`, if success, the username will be put in `env['REMOTE_USER']` and later be used by `Rack::CommonLogger` for logging purposes.\n\nThe issue occurs when a server intentionally or unintentionally allows a user creation with the username contain CRLF and white ",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.2.11",
+          "3.0.12",
+          "3.1.10"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Rack::CommonLogger log injection needs Rack::Auth::Basic setting REMOTE_USER plus Rack::CommonLogger. Huginn authenticates via Devise, not Basic auth, and Rails uses Rails::Rack::Logger, not CommonLogger."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#68",
+      "facts": {
+        "package": "rack",
+        "version": "2.2.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-34763",
+            "GHSA-7mqq-6cf9-v2qp"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "advisory_summary": "Rack has a root directory disclosure via unescaped regex interpolation in Rack::Directory \u2014 ## Summary\n\n`Rack::Directory` interpolates the configured `root` path directly into a regular expression when deriving the displayed directory path. If `root` contains regex metacharacters such as `+`, `*`, or `.`, the prefix stripping can fail and the generated directory listing may expose the full filesystem path in the HTML output.\n\n## Details\n\n`Rack::Directory::DirectoryBody#each` computes the visible path using code equivalent to:\n\n```ruby\nshow_path = Utils.escape_html(path.sub(/\\A#{root}/, ''))\n``",
+        "vuln_symbols": [
+          "root",
+          "path"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.2.23",
+          "3.1.21",
+          "3.2.6"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Rack::Directory root disclosure needs Rack::Directory in the stack. Not used anywhere; Rails serves via ActionDispatch, and static serving is off by default (production.rb:30)."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#69",
+      "facts": {
+        "package": "rack",
+        "version": "2.2.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2025-27610",
+            "GHSA-7wqh-767x-r66v"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "advisory_summary": "Local File Inclusion in Rack::Static \u2014 ## Summary\n\n`Rack::Static` can serve files under the specified `root:` even if `urls:` are provided, which may expose other files under the specified `root:` unexpectedly.\n\n## Details\n\nThe vulnerability occurs because `Rack::Static` does not properly sanitize user-supplied paths before serving files. Specifically, encoded path traversal sequences are not correctly validated, allowing attackers to access files outside the designated static file directory.\n\n## Impact\n\nBy exploiting this vulnerability, an attacker can gain access to all files under the speci",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.2.13",
+          "3.0.14",
+          "3.1.12"
+        ],
+        "severity": "HIGH",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Rack::Static LFI needs Rack::Static. Not used; public_file_server is disabled unless ENV['RAILS_SERVE_STATIC_FILES'] is set (production.rb:30), and Rails uses ActionDispatch::Static not Rack::Static."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#70",
+      "facts": {
+        "package": "rack",
+        "version": "2.2.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2025-27111",
+            "GHSA-8cgq-6mh2-7j6v"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "advisory_summary": "Escape Sequence Injection vulnerability in Rack lead to Possible Log Injection \u2014 ## Summary\n\n`Rack::Sendfile` can be exploited by crafting input that includes newline characters to manipulate log entries.\n\n## Details\n\nThe `Rack::Sendfile` middleware logs unsanitized header values from the `X-Sendfile-Type` header. An attacker can exploit this by injecting escape sequences (such as newline characters) into the header, resulting in log injection.\n\n## Impact\n\nThis vulnerability can distort log files, obscure attack traces, and complicate security auditing.\n\n## Mitigation\n\n- Update to the latest v",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.2.12",
+          "3.0.13",
+          "3.1.11"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Rack::Sendfile log injection is inert unless x_sendfile is active. config.action_dispatch.x_sendfile_header is commented out (production.rb:53-54), so Rack::Sendfile passes through without consuming/logging the header."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#71",
+      "facts": {
+        "package": "rack",
+        "version": "2.2.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-34829",
+            "GHSA-8vqr-qjwx-82mw"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "advisory_summary": "Rack's multipart parsing without Content-Length header allows unbounded chunked file uploads \u2014 ## Summary\n\n`Rack::Multipart::Parser` only wraps the request body in a `BoundedIO` when `CONTENT_LENGTH` is present. When a `multipart/form-data` request is sent without a `Content-Length` header, such as with HTTP chunked transfer encoding, multipart parsing continues until end-of-stream with no total size limit.\n\nFor file parts, the uploaded body is written directly to a temporary file on disk rather than being constrained by the buffered in-memory upload limit. An unauthenticated attacker can ther",
+        "vuln_symbols": [
+          "BoundedIO",
+          "CONTENT_LENGTH",
+          "content_length",
+          "nil",
+          "BUFFERED_UPLOAD_BYTESIZE_LIMIT",
+          "Tempfile"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.2.23",
+          "3.1.21",
+          "3.2.6"
+        ],
+        "severity": "HIGH",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Rack multipart chunked (no Content-Length) unbounded upload: production server is unicorn, which requires Content-Length and rejects Transfer-Encoding: chunked request bodies, so the no-CL multipart path is never reached."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#72",
+      "facts": {
+        "package": "rack",
+        "version": "2.2.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2025-46727",
+            "GHSA-gjh7-p2fx-99vx"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "advisory_summary": "Rack has an Unbounded-Parameter DoS in Rack::QueryParser \u2014 ## Summary\n\n`Rack::QueryParser` parses query strings and `application/x-www-form-urlencoded` bodies into Ruby data structures without imposing any limit on the number of parameters, allowing attackers to send requests with extremely large numbers of parameters.\n\n## Details\n\nThe vulnerability arises because `Rack::QueryParser` iterates over each `&`-separated key-value pair and adds it to a Hash without enforcing an upper bound on the total number of parameters. This allows an attacker to send a single request containing hundreds of tho",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.2.14",
+          "3.0.16",
+          "3.1.14"
+        ],
+        "severity": "HIGH",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "Rack QueryParser unbounded-parameter DoS (no params_limit in 2.2.10): a request with hundreds of thousands of params to the unauthenticated webhook endpoint (routes.rb:99) is parsed without a count cap."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#73",
+      "facts": {
+        "package": "rack",
+        "version": "2.2.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-34785",
+            "GHSA-h2jq-g4cq-5ppq"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "advisory_summary": "Rack::Static prefix matching can expose unintended files under the static root \u2014 ## Summary\n\n`Rack::Static` determines whether a request should be served as a static file using a simple string prefix check. When configured with URL prefixes such as `\"/css\"`, it matches any request path that begins with that string, including unrelated paths such as `\"/css-config.env\"` or `\"/css-backup.sql\"`.\n\nAs a result, files under the static root whose names merely share the configured prefix may be served unintentionally, leading to information disclosure.\n\n## Details\n\n`Rack::Static#route_file` performs st",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.2.23",
+          "3.1.21",
+          "3.2.6"
+        ],
+        "severity": "HIGH",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Rack::Static prefix matching exposure needs Rack::Static configured with url prefixes. Not used; static serving disabled by default (production.rb:30)."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#74",
+      "facts": {
+        "package": "rack",
+        "version": "2.2.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-22860",
+            "GHSA-mxw3-3hh2-x2mh"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "advisory_summary": "Rack has a Directory Traversal via Rack:Directory \u2014 ## Summary\n\n`Rack::Directory`\u2019s path check used a string prefix match on the expanded path. A request like `/../root_example/` can escape the configured root if the target path starts with the root string, allowing directory listing outside the intended root.\n\n## Details\n\nIn `directory.rb`, `File.expand_path(File.join(root, path_info)).start_with?(root)` does not enforce a path boundary. If the server root is `/var/www/root`, a path like `/var/www/root_backup` passes the check because it shares the same prefix, so `Rack::Directory` will list ",
+        "vuln_symbols": [
+          "directory.rb",
+          "public2",
+          "www_backup"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.2.22",
+          "3.1.20",
+          "3.2.5"
+        ],
+        "severity": "HIGH",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Rack::Directory traversal needs Rack::Directory. Not mounted anywhere in the app."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#75",
+      "facts": {
+        "package": "rack",
+        "version": "2.2.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2025-61770",
+            "GHSA-p543-xpfm-54cp"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "advisory_summary": "Rack's unbounded multipart preamble buffering enables DoS (memory exhaustion) \u2014 ## Summary\n\n`Rack::Multipart::Parser` buffers the entire multipart **preamble** (bytes before the first boundary) in memory without any size limit. A client can send a large preamble followed by a valid boundary, causing significant memory use and potential process termination due to out-of-memory (OOM) conditions.\n\n## Details\n\nWhile searching for the first boundary, the parser appends incoming data into a shared buffer (`@sbuf.concat(content)`) and scans for the boundary pattern:\n\n```ruby\n@sbuf.scan_until(@body_re",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.2.19",
+          "3.1.17",
+          "3.2.2"
+        ],
+        "severity": "HIGH",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "Rack multipart preamble memory DoS: a multipart/form-data body with a huge preamble before the boundary sent to the unauthenticated webhook (web_requests_controller handle_request, routes.rb:99) is buffered unbounded during parsing."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#76",
+      "facts": {
+        "package": "rack",
+        "version": "2.2.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-34831",
+            "GHSA-q2ww-5357-x388"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "advisory_summary": "Rack has Content-Length mismatch in Rack::Files error responses \u2014 ## Summary\n\n`Rack::Files#fail` sets the `Content-Length` response header using `String#size` instead of `String#bytesize`. When the response body contains multibyte UTF-8 characters, the declared `Content-Length` is smaller than the number of bytes actually sent on the wire.\n\nBecause `Rack::Files` reflects the requested path in 404 responses, an attacker can trigger this mismatch by requesting a non-existent path containing percent-encoded UTF-8 characters.\n\nThis results in incorrect HTTP response framing and may cause response ",
+        "vuln_symbols": [
+          "body.size"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.2.23",
+          "3.1.21",
+          "3.2.6"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Rack::Files Content-Length mismatch needs Rack::Files serving responses. App serves via ActionDispatch, not Rack::Files; static serving disabled by default (production.rb:30)."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#77",
+      "facts": {
+        "package": "rack",
+        "version": "2.2.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-34786",
+            "GHSA-q4qf-9j86-f5mh"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "advisory_summary": "Rack:: Static header_rules bypass via URL-encoded paths \u2014 ## Summary\n\n`Rack::Static#applicable_rules` evaluates several `header_rules` types against the raw URL-encoded `PATH_INFO`, while the underlying file-serving path is decoded before the file is served. As a result, a request for a URL-encoded variant of a static path can serve the same file without the headers that `header_rules` were intended to apply.\n\nIn deployments that rely on `Rack::Static` to attach security-relevant response headers to static content, this can allow an attacker to bypass those headers by requesting an encoded for",
+        "vuln_symbols": [
+          "header_rules",
+          "PATH_INFO",
+          "Array",
+          "Regexp"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.2.23",
+          "3.1.21",
+          "3.2.6"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Rack::Static header_rules bypass needs Rack::Static with header_rules. Not used; no Rack::Static in the stack."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#78",
+      "facts": {
+        "package": "rack",
+        "version": "2.2.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-34830",
+            "GHSA-qv7j-4883-hwh7"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "advisory_summary": "Rack::Sendfile header-based X-Accel-Mapping regex injection enables unauthorized X-Accel-Redirect \u2014 ## Summary\n\n`Rack::Sendfile#map_accel_path` interpolates the value of the `X-Accel-Mapping` request header directly into a regular expression when rewriting file paths for `X-Accel-Redirect`. Because the header value is not escaped, an attacker who can supply `X-Accel-Mapping` to the backend can inject regex metacharacters and control the generated `X-Accel-Redirect` response header.\n\nIn deployments using `Rack::Sendfile` with `x-accel-redirect`, this can allow an attacker to cause nginx to serv",
+        "vuln_symbols": [
+          "internal",
+          "HTTP_X_ACCEL_MAPPING"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.2.23",
+          "3.1.21",
+          "3.2.6"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Rack::Sendfile X-Accel-Mapping regex injection needs active Rack::Sendfile with a proxy. x_sendfile_header is commented out (production.rb:53-54); the mapping path is never exercised."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#79",
+      "facts": {
+        "package": "rack",
+        "version": "2.2.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2025-61780",
+            "GHSA-r657-rxjc-j557"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "advisory_summary": "Rack has a Possible Information Disclosure Vulnerability \u2014 ## Summary\n\nA possible information disclosure vulnerability existed in `Rack::Sendfile` when running behind a proxy that supports `x-sendfile` headers (such as Nginx). Specially crafted headers could cause `Rack::Sendfile` to miscommunicate with the proxy and trigger unintended internal requests, potentially bypassing proxy-level access restrictions.\n\n## Details\n\nWhen `Rack::Sendfile` received untrusted `x-sendfile-type` or `x-accel-mapping` headers from a client, it would interpret them as proxy configuration directives. This could ca",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.2.20",
+          "3.1.18",
+          "3.2.3"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Rack::Sendfile info disclosure needs Rack::Sendfile honoring untrusted x-sendfile headers behind a proxy. x_sendfile_header is disabled by default (production.rb:53-54); no x-sendfile proxy configured."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#80",
+      "facts": {
+        "package": "rack",
+        "version": "2.2.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-34230",
+            "GHSA-v569-hp3g-36wr"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "advisory_summary": "Rack has quadratic complexity in Rack::Utils.select_best_encoding via wildcard Accept-Encoding header \u2014 ## Summary\n\n`Rack::Utils.select_best_encoding` processes `Accept-Encoding` values with quadratic time complexity when the header contains many wildcard (`*`) entries. Because this method is used by `Rack::Deflater` to choose a response encoding, an unauthenticated attacker can send a single request with a crafted `Accept-Encoding` header and cause disproportionate CPU consumption on the compression middleware path.\n\nThis results in a denial of service condition for applications using `Rack::",
+        "vuln_symbols": [
+          "N",
+          "expanded_accept_encoding",
+          "Accept"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.2.23",
+          "3.1.21",
+          "3.2.6"
+        ],
+        "severity": "HIGH",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Rack::Utils.select_best_encoding quadratic DoS is reached via Rack::Deflater. Rails does not include Rack::Deflater by default and Huginn does not add it to the middleware stack."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#81",
+      "facts": {
+        "package": "rack",
+        "version": "2.2.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-26961",
+            "GHSA-vgpv-f759-9wx3"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "advisory_summary": "Rack's greedy multipart boundary parsing can cause parser differentials and WAF bypass. \u2014 ## Summary\n\n`Rack::Multipart::Parser` extracts the `boundary` parameter from `multipart/form-data` using a greedy regular expression. When a `Content-Type` header contains multiple `boundary` parameters, Rack selects the last one rather than the first.\n\nIn deployments where an upstream proxy, WAF, or intermediary interprets the first `boundary` parameter, this mismatch can allow an attacker to smuggle multipart content past upstream inspection and have Rack parse a different body structure than the interm",
+        "vuln_symbols": [
+          "boundary",
+          "malicious",
+          "safe"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.2.23",
+          "3.1.21",
+          "3.2.6"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Rack multipart boundary parser-differential WAF bypass requires an upstream WAF/proxy interpreting boundaries differently. Default Huginn deployment has no such inspecting proxy, so the differential has no security effect."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#82",
+      "facts": {
+        "package": "rack",
+        "version": "2.2.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2025-32441",
+            "GHSA-vpfw-47h7-xj4g"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "advisory_summary": "Rack session gets restored after deletion \u2014 ### Summary\n\nWhen using the `Rack::Session::Pool` middleware, simultaneous rack requests can restore a deleted rack session, which allows the unauthenticated user to occupy that session.\n\n### Details\n\n[Rack session middleware](https://github.com/rack/rack/blob/v2.2.13/lib/rack/session/abstract/id.rb#L263-L270) prepares the session at the beginning of request, then saves is back to the store with possible changes applied by host rack application. This way the session becomes to be a subject of race conditions in general sense over concurrent rack requ",
+        "vuln_symbols": [
+          "logged_out"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.2.14"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Rack::Session::Pool restore-after-delete requires the Pool middleware. session_store.rb uses :cookie_store, not Rack::Session::Pool."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#83",
+      "facts": {
+        "package": "rack",
+        "version": "2.2.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2025-61771",
+            "GHSA-w9pc-fmgc-vxvw"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "advisory_summary": "Rack: Multipart parser buffers large non\u2011file fields entirely in memory, enabling DoS (memory exhaustion) \u2014 ## Summary\n\n`Rack::Multipart::Parser` stores non-file form fields (parts without a `filename`) entirely in memory as Ruby `String` objects. A single large text field in a multipart/form-data request (hundreds of megabytes or more) can consume equivalent process memory, potentially leading to out-of-memory (OOM) conditions and denial of service (DoS).\n\n## Details\n\nDuring multipart parsing, file parts are streamed to temporary files, but non-file parts are buffered into memory:\n\n```ruby\nbo",
+        "vuln_symbols": [
+          "filename",
+          "params",
+          "client_max_body_size"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.2.19",
+          "3.1.17",
+          "3.2.2"
+        ],
+        "severity": "HIGH",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "Rack multipart non-file-field memory DoS: a large text field in a multipart body to the unauthenticated webhook (web_requests_controller handle_request, routes.rb:99) is buffered entirely in memory as a String."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#84",
+      "facts": {
+        "package": "rack",
+        "version": "2.2.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-25500",
+            "GHSA-whrj-4476-wvmp"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "advisory_summary": "Stored XSS in Rack::Directory via javascript: filenames rendered into anchor href \u2014 ## Summary\n\n`Rack::Directory` generates an HTML directory index where each file entry is rendered as a clickable link. If a file exists on disk whose basename begins with the `javascript:` scheme (e.g. `javascript:alert(1)`), the generated index includes an anchor whose `href` attribute is exactly `javascript:alert(1)`. Clicking this entry executes arbitrary JavaScript in the context of the hosting application.\n\nThis results in a client-side XSS condition in directory listings generated by `Rack::Directory`.\n\n#",
+        "vuln_symbols": [
+          "href"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.2.22",
+          "3.1.20",
+          "3.2.5"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Rack::Directory javascript: href stored XSS needs Rack::Directory generating listings. Not used anywhere in the app."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#85",
+      "facts": {
+        "package": "rack",
+        "version": "2.2.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2025-61772",
+            "GHSA-wpv5-97wm-hp9c"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "advisory_summary": "Rack's multipart parser buffers unbounded per-part headers, enabling DoS (memory exhaustion) \u2014 ## Summary\n\n`Rack::Multipart::Parser` can accumulate unbounded data when a multipart part\u2019s header block never terminates with the required blank line (`CRLFCRLF`). The parser keeps appending incoming bytes to memory without a size cap, allowing a remote attacker to exhaust memory and cause a denial of service (DoS).\n\n## Details\n\nWhile reading multipart headers, the parser waits for `CRLFCRLF` using:\n\n```ruby\n@sbuf.scan_until(/(.*?\\r\\n)\\r\\n/m)\n```\n\nIf the terminator never appears, it continues append",
+        "vuln_symbols": [
+          "CRLFCRLF",
+          "client_max_body_size"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.2.19",
+          "3.1.17",
+          "3.2.2"
+        ],
+        "severity": "HIGH",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "Rack multipart unbounded per-part headers DoS: a multipart part whose header block never terminates (CRLFCRLF) sent to the unauthenticated webhook (routes.rb:99) is buffered without a cap during parsing."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#86",
+      "facts": {
+        "package": "rack",
+        "version": "2.2.10",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-34826",
+            "GHSA-x8cg-fq8g-mxfx"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "advisory_summary": "Rack's multipart byte range processing allows denial of service via excessive overlapping ranges \u2014 ## Summary\n\n`Rack::Utils.get_byte_ranges` parses the HTTP `Range` header without limiting the number of individual byte ranges. Although the existing fix for CVE-2024-26141 rejects ranges whose total byte coverage exceeds the file size, it does not restrict the count of ranges. An attacker can supply many small overlapping ranges such as `0-0,0-0,0-0,...` to trigger disproportionate CPU, memory, I/O, and bandwidth consumption per request.\n\nThis results in a denial of service condition in Rack fil",
+        "vuln_symbols": [
+          "Range"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "2.2.23",
+          "3.1.21",
+          "3.2.6"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Rack::Utils.get_byte_ranges overlapping-ranges DoS is reached when serving files honoring Range. Static/file serving is off by default (production.rb:30) and no controller serves files with Range support."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#87",
+      "facts": {
+        "package": "rails-html-sanitizer",
+        "version": "1.6.0",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2024-53987",
+            "GHSA-2x5m-9ch4-qgrr"
+          ],
+          [
+            "rails-html-sanitizer"
+          ]
+        ],
+        "advisory_summary": "rails-html-sanitizer has XSS vulnerability with certain configurations \u2014 ## Summary\n\nThere is a possible XSS vulnerability with certain configurations of Rails::HTML::Sanitizer 1.6.0 when used with Rails >= 7.1.0.\n\n* Versions affected: 1.6.0\n* Not affected: < 1.6.0\n* Fixed versions: 1.6.1\n\n## Impact\n\nA possible XSS vulnerability with certain configurations of Rails::HTML::Sanitizer may allow an attacker to inject content if HTML5 sanitization is enabled and the application developer has overridden the sanitizer's allowed tags in the following way:\n\n- the \"style\" element is explicitly allowed\n-",
+        "vuln_symbols": [
+          "config.action_view.sanitizer_vendor",
+          "config.action_text.sanitizer_vendor",
+          "sanitize",
+          "allowed_tags"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.6.1"
+        ],
+        "severity": "LOW",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "rails-html-sanitizer XSS is gated to 'Rails >= 7.1.0' with HTML5 sanitization + overridden allowed_tags. App is Rails 6.1.7.10 (no sanitizer_vendor/HTML5 sanitizer), so the vulnerable configuration cannot exist."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#88",
+      "facts": {
+        "package": "rails-html-sanitizer",
+        "version": "1.6.0",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2024-53986",
+            "GHSA-638j-pmjw-jq48"
+          ],
+          [
+            "rails-html-sanitizer"
+          ]
+        ],
+        "advisory_summary": "rails-html-sanitizer has XSS vulnerability with certain configurations \u2014 ## Summary\n\nThere is a possible XSS vulnerability with certain configurations of Rails::HTML::Sanitizer 1.6.0 when used with Rails >= 7.1.0.\n\n* Versions affected: 1.6.0\n* Not affected: < 1.6.0\n* Fixed versions: 1.6.1\n\n## Impact\n\nA possible XSS vulnerability with certain configurations of Rails::HTML::Sanitizer may allow an attacker to inject content if HTML5 sanitization is enabled and the application developer has overridden the sanitizer's allowed tags in the following way:\n\n- the \"math\" and \"style\" elements are both ex",
+        "vuln_symbols": [
+          "config.action_view.sanitizer_vendor",
+          "config.action_text.sanitizer_vendor",
+          "sanitize",
+          "allowed_tags"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.6.1"
+        ],
+        "severity": "LOW",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "rails-html-sanitizer math/style XSS requires Rails >= 7.1.0 HTML5 sanitization with overridden allowed_tags. App runs Rails 6.1.7.10; the HTML5 sanitizer and sanitizer_vendor config do not exist."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#89",
+      "facts": {
+        "package": "rails-html-sanitizer",
+        "version": "1.6.0",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2024-53988",
+            "GHSA-cfjx-w229-hgx5"
+          ],
+          [
+            "rails-html-sanitizer"
+          ]
+        ],
+        "advisory_summary": "rails-html-sanitizer has XSS vulnerability with certain configurations \u2014 ## Summary\n\nThere is a possible XSS vulnerability with certain configurations of Rails::HTML::Sanitizer 1.6.0 when used with Rails >= 7.1.0.\n\n* Versions affected: 1.6.0\n* Not affected: < 1.6.0\n* Fixed versions: 1.6.1\n\n## Impact\n\nA possible XSS vulnerability with certain configurations of Rails::HTML::Sanitizer may allow an attacker to inject content if HTML5 sanitization is enabled and the application developer has overridden the sanitizer's allowed tags in the following way:\n\n- the \"math\", \"mtext\", \"table\", and \"style\" e",
+        "vuln_symbols": [
+          "config.action_view.sanitizer_vendor",
+          "config.action_text.sanitizer_vendor",
+          "sanitize",
+          "allowed_tags"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.6.1"
+        ],
+        "severity": "LOW",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "rails-html-sanitizer XSS requires Rails >= 7.1.0 HTML5 sanitization with overridden allowed_tags. App is Rails 6.1.7.10; not applicable."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#90",
+      "facts": {
+        "package": "rails-html-sanitizer",
+        "version": "1.6.0",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-73648",
+            "GHSA-cj75-f6xr-r4g7"
+          ],
+          [
+            "rails-html-sanitizer"
+          ]
+        ],
+        "advisory_summary": "Rails HTML Sanitizers: Possible XSS vulnerability with certain configurations \u2014 ## Summary\n\nThere is a possible cross-site scripting vulnerability in rails-html-sanitizer when the sanitizer is configured to allow an SVG reference element such as `<use>`. See related [GHSA-9wjq-cp2p-hrgf](https://github.com/flavorjones/loofah/security/advisories/GHSA-9wjq-cp2p-hrgf) in Loofah, whose SVG local-reference logic rails-html-sanitizer mirrors.\n\n- Versions affected: `>= 1.0.3, < 1.7.1`\n- Not affected: `< 1.0.3`\n- Fixed versions: `1.7.1`\n\n## Impact\n\n`Rails::HTML::PermitScrubber` restricts SVG reference",
+        "vuln_symbols": [
+          "SVG_ALLOW_LOCAL_HREF",
+          "href",
+          "use",
+          "feImage"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.7.1"
+        ],
+        "severity": "MODERATE",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "rails-html-sanitizer SVG <use> XSS needs the Rails sanitizer configured to allow an SVG reference element. Default sanitize helper's allowlist excludes svg/use and the app never overrides allowed_tags to permit them."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#91",
+      "facts": {
+        "package": "rails-html-sanitizer",
+        "version": "1.6.0",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2024-53989",
+            "GHSA-rxv5-gxqc-xx8g"
+          ],
+          [
+            "rails-html-sanitizer"
+          ]
+        ],
+        "advisory_summary": "rails-html-sanitizer has XSS vulnerability with certain configurations \u2014 ## Summary\n\nThere is a possible XSS vulnerability with certain configurations of Rails::HTML::Sanitizer 1.6.0 when used with Rails >= 7.1.0.\n\n* Versions affected: 1.6.0\n* Not affected: < 1.6.0\n* Fixed versions: 1.6.1\n\n## Impact\n\nA possible XSS vulnerability with certain configurations of Rails::HTML::Sanitizer may allow an attacker to inject content if HTML5 sanitization is enabled and the application developer has overridden the sanitizer's allowed tags in the following way:\n\n- the \"noscript\" element is explicitly allowe",
+        "vuln_symbols": [
+          "config.action_view.sanitizer_vendor",
+          "config.action_text.sanitizer_vendor",
+          "sanitize",
+          "allowed_tags"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.6.1"
+        ],
+        "severity": "LOW",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "rails-html-sanitizer noscript XSS requires Rails >= 7.1.0 HTML5 sanitization with overridden allowed_tags. App is Rails 6.1.7.10; not applicable."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#92",
+      "facts": {
+        "package": "rails-html-sanitizer",
+        "version": "1.6.0",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2024-53985",
+            "GHSA-w8gc-x259-rc7x"
+          ],
+          [
+            "rails-html-sanitizer"
+          ]
+        ],
+        "advisory_summary": "rails-html-sanitize has XSS vulnerability with certain configurations \u2014 ## Summary\n\nThere is a possible XSS vulnerability with certain configurations of Rails::HTML::Sanitizer 1.6.0 when used with Rails >= 7.1.0 and Nokogiri < 1.15.7, or 1.16.x < 1.16.8.\n\n* Versions affected: 1.6.0\n* Not affected: < 1.6.0\n* Fixed versions: 1.6.1\n\nPlease note that the fix in v1.6.1 is to update the dependency on Nokogiri to 1.15.7 or >= 1.16.8.\n\n\n## Impact\n\nA possible XSS vulnerability with certain configurations of Rails::HTML::Sanitizer may allow an attacker to inject content if HTML5 sanitization is enabled ",
+        "vuln_symbols": [
+          "config.action_view.sanitizer_vendor",
+          "config.action_text.sanitizer_vendor",
+          "sanitize",
+          "allowed_tags"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "1.6.1"
+        ],
+        "severity": "LOW",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "rails-html-sanitizer XSS requires Rails >= 7.1.0 (and old Nokogiri). App is Rails 6.1.7.10, so the HTML5-sanitization configuration this CVE needs does not exist."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#93",
+      "facts": {
+        "package": "rexml",
+        "version": "3.3.9",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2025-58767",
+            "GHSA-c2f4-jgmc-q2r5"
+          ],
+          [
+            "rexml"
+          ]
+        ],
+        "advisory_summary": "REXML has DoS condition when parsing malformed XML file \u2014 ### Impact\n\nThe REXML gems from 3.3.3 to 3.4.1 have a DoS vulnerability when parsing XML containing multiple XML declarations.\nIf you need to parse untrusted XMLs, you may be impacted to these vulnerabilities.\n\n### Patches\n\nREXML gems 3.4.2 or later include the patches to fix these vulnerabilities.\n\n### Workarounds\n\nDon't parse untrusted XMLs.\n\n### References\n\n* https://www.ruby-lang.org/en/news/2025/09/18/dos-rexml-cve-2025-58767/ : An announcement on www.ruby-lang.org",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "3.4.2"
+        ],
+        "severity": "LOW",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "REXML multi-declaration DoS needs parsing untrusted XML via REXML. No REXML references in app/lib; XML is parsed by Nokogiri (website_agent) and multi_xml (Nokogiri backend), never REXML."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#94",
+      "facts": {
+        "package": "rubyzip",
+        "version": "2.3.2",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-85396",
+            "GHSA-47m2-wp7j-p9vc"
+          ],
+          [
+            "rubyzip"
+          ]
+        ],
+        "advisory_summary": "rubyzip path traversal vulnerability \u2014 rubyzip versions before 3.4.0 contain a path traversal vulnerability in `Zip::Entry#extract` that fails to properly validate extraction paths using prefix comparison without trailing separators. Attackers can craft archive entries with names like `../upload_backup/owned.sh` to write files outside the intended extraction directory into sibling paths sharing the destination prefix.",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "3.4.0"
+        ],
+        "severity": "HIGH",
+        "direct": false,
+        "dev": true,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "rubyzip Zip::Entry#extract path traversal: rubyzip is a dev/test-only transitive gem (facts dev=true) and not loaded in the production boot path; the app does not extract untrusted zips."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#95",
+      "facts": {
+        "package": "twitter-stream",
+        "version": "0.1.15",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2020-24392",
+            "GHSA-p6p8-q4pj-f74m"
+          ],
+          [
+            "twitter-stream"
+          ]
+        ],
+        "advisory_summary": "Improper Certificate Validation in twitter-stream \u2014 In voloko twitter-stream 0.1.16, missing TLS hostname validation allows an attacker to perform a man-in-the-middle attack against users of the library (because eventmachine is misused).",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [],
+        "severity": "MODERATE",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "twitter-stream missing TLS hostname validation (MITM) requires a running TwitterStreamAgent, which needs Twitter API credentials (ENV, off by default) plus an active network MITM. No default-config path."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#96",
+      "facts": {
+        "package": "websocket-driver",
+        "version": "0.7.6",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-61666",
+            "GHSA-2x63-gw47-w4mm"
+          ],
+          [
+            "websocket-driver"
+          ]
+        ],
+        "advisory_summary": "websocket-driver-ruby: Denial of service via malformed Host header \u2014 ### Impact\n\nIf this library is used to implement a WebSocket server on top of a TCP server, by using the `WebSocket::Driver.server()` method, then a client can cause the server to crash by sending a `Host` header that is not a valid `host[:port]` string. When this happens, a `URI::InvalidURIError` exception is raised which is not caught, and this can cause the server process to crash if the application does not catch the error from the `parse()` method itself.\n\n### Patches\n\nThe issue has been patched in version 0.8.2 by makin",
+        "vuln_symbols": [
+          "Host",
+          "parse"
+        ],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "0.8.2"
+        ],
+        "severity": "HIGH",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "websocket-driver malformed-Host DoS affects WebSocket servers built via WebSocket::Driver.server(). Huginn runs no WebSocket server; it only receives plain HTTP webhooks."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#97",
+      "facts": {
+        "package": "websocket-driver",
+        "version": "0.7.6",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-54464",
+            "GHSA-33ph-fccm-39pj"
+          ],
+          [
+            "websocket-driver"
+          ]
+        ],
+        "advisory_summary": "websocket-driver: Resource limit bypass via message compression \u2014 ### Impact\n\nIf this library is used in tandem with the `permessage-deflate` extension, a WebSocket server or client can be made to accept messages that are larger than the configured maximum message size. This is because this limit is checked against the message frames' length headers, which give the size of the compressed data, not the size after decompression. This can lead to applications accepting larger messages than expected and exceeding their intended resource usage.\n\n### Patches\n\nThe issue has been patched in version 0.",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "0.8.1"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "websocket-driver permessage-deflate limit bypass needs an active WebSocket client/server using the extension. Huginn has no WS server; client WS use only via twitter-stream (needs creds, off by default)."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#98",
+      "facts": {
+        "package": "websocket-driver",
+        "version": "0.7.6",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-54465",
+            "GHSA-8j3g-f24p-4mpw"
+          ],
+          [
+            "websocket-driver"
+          ]
+        ],
+        "advisory_summary": "websocket-driver: Memory exhaustion in HTTP header parser \u2014 ### Impact\n\nIf this library is used to implement a WebSocket server on top of a TCP server (rather than an HTTP server or framework) using the `WebSocket::Driver.server()` method, or, if it is used to complement a WebSocket client, then a peer can make a single connection consume an unbounded amount of memory by sending an HTTP request or response with a never-ending list of headers. This can lead to the receiving process running out of memory.\n\n### Patches\n\nThe issue has been patched in version 0.8.1, by limiting the total size of HT",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "0.8.1"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "websocket-driver HTTP-header memory exhaustion needs an active WS server or client. Huginn runs no WS server; any client WS path is via twitter-stream which requires ENV credentials (off by default)."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-huginn#99",
+      "facts": {
+        "package": "websocket-driver",
+        "version": "0.7.6",
+        "ecosystem": "rubygems",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-54463",
+            "GHSA-ghhp-3qvg-889p"
+          ],
+          [
+            "websocket-driver"
+          ]
+        ],
+        "advisory_summary": "websocket-driver: Memory exhaustion via abuse of protocol length headers \u2014 ### Impact\n\nThe frame format in draft versions of the WebSocket protocol includes a length header that allows an arbitrarily large integer to be encoded as a sequence of bytes with the high bit set. By sending an indefinite sequence of bytes with values `0x80` or above, a server or client can make the other peer parse these bytes into an ever-growing integer. Since Ruby integers are arbitrary precision, this can be used to make a WebSocket connection consume an unbounded amount of memory and lead to the host process run",
+        "vuln_symbols": [],
+        "vuln_symbols_source": "heuristic",
+        "fixed": [
+          "0.8.1"
+        ],
+        "severity": "MODERATE",
+        "direct": false,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": {
+          "verdict": "vulnerability",
+          "confidence": 1.0
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "websocket-driver length-header memory exhaustion needs an active WS peer. No WS server in Huginn; client WS only via credential-gated twitter-stream (off by default)."
+      }
+    }
+  ]
+}
