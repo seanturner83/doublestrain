@@ -210,3 +210,66 @@ prompt) lists each copy, the packages that require it, and which copy a bare imp
 the app loads. App import sites are evidence only for that copy. The 2026-10-18 label
 review found the models' commonest error was reasoning about the wrong copy. Only rows
 with a note (579 of 1,497 npm rows) get a new cache key.
+
+## RubyGems: four rounds to a lift
+
+RubyGems was held (`SSVC_NR_UNMEASURED`) until a fresh, blind-labelled set came back with no
+wrong `not_reachable` from the pair (`split` at 0.95, `claude` agreeing), the same discipline
+as Composer. Each round's misses were fixed generically, then measured on apps nobody had
+looked at:
+
+- rb1 (dev, five apps): 246 right, 0 wrong. The DOM/SAX distinction for REXML advisories
+  (tree-parser bugs need `REXML::Document`, not the SAX2 or pull parser) came from here.
+- rb2 (held-out): 206 / 1. The miss was an httparty SSRF advisory framed around `base_uri`;
+  both reads decided "no `base_uri`, nothing to bypass", but the harm the advisory names
+  (requests to internal hosts) needs only a user-supplied URL. Fix: an advisory note that
+  HTTP-client SSRF advisories are reachable whenever the app hands the client such a URL.
+- rb3 (held-out): 210 / 4, all one app's REXML tree-parser rows reached through ruby-oembed,
+  a production gem the app's own code never shows parsing XML. Fix: `rubyclients.py`, the
+  REXML-bridge detector, which lists production gems that parse through `REXML::Document` (in
+  their verified installed source) with the app's call sites.
+- rb4 (held-out): 202 / 0. RubyGems lifted as the pair only.
+
+### The connect guard in pair ecosystems
+
+Every pair measurement ran with its ecosystem held, and the hold fires before split's
+connect guard, so the guard never ran on the measured answers. After the Composer and
+RubyGems lifts it did, and turned measured answers unsure (the first judged RubyGems scans
+settled 7 and 13 rows on two apps where the measured pair settles about 39 and 56). Pair
+ecosystems now skip the connect guard, as they were measured; cached answers re-read with no
+model calls settle as measured, with no false `not_reachable`.
+
+## Earlier warning: vendor advisories and fix commits
+
+Most scanners read OSV, which imports the reviewed global GitHub Advisory Database, and
+that lags the vendor. Next.js 16.4.1 (2026-10-14) fixed two critical unauthenticated RCEs;
+the vendor's repository advisories were published four minutes after the release, and the
+global database listed them on 2026-10-22. The 2026-11-03 release (seven advisories with
+CVEs) was in no database a week later. Registries carry no security flag on a release.
+
+Tier 1 (`repoadv`): each dependency's repository advisories that cover the locked version
+and that OSV doesn't list. Reviewed data wins: an advisory OSV knows is never taken from the
+vendor copy, because old repository advisories carry sloppy maintainer ranges (`>= 10.0.0
+<= 15.5.27`, `< 16.3.?`). Ranges are read tolerantly; a placeholder bound is an interval, and
+an unreadable range counts as covering and is flagged.
+
+Tiers 2 and 3 (`patchadv`, `--patch-first`): for direct production dependencies, newer patch
+releases on the locked line, read when the release notes mention security (tier 2) or the
+package is on `SSVC_PATCH_WATCH` (tier 3). Each release is diffed from the previous one and
+skipped when OSV or the vendor already names it patched. Deterministic checks come first:
+version bumps, test-only and manifest-only commits are skipped, and a commit that raises a
+*runtime* dependency (read from the manifest at that commit) past a version with known
+advisories is a security bump with no model call. The rest go to a model as untrusted input.
+
+In a monorepo, a commit is dropped only when every file it touches is in a sibling package
+or never ships (root files, CI, tests, examples, docs). The first rule kept only commits
+inside the package's own directory; rescoring the Next.js replay showed it would have
+missed 16.2.6, whose middleware-bypass fix touched only `crates/` (Turbopack ships inside
+`next`).
+
+Replay over every Next.js 16 patch release, graded against the vendor's advisories naming
+each patched release: 15 of 15 security releases flagged from the diff alone (50
+advisories), 4 of 28 releases with no advisory. One of those is a dependency bump that takes
+sharp's own security fix, which Next.js filed no advisory for; the others read like
+undisclosed hardening. This is a development result: the prompt was written after looking at
+Next.js.

@@ -83,6 +83,8 @@ cached separately (`@src<id>` in the fingerprint).
 | `local` / LAN endpoints | source excerpts | stays on your network |
 | off-network endpoints (opt-in) | source excerpts | **yes** |
 | `claude -p` (Anthropic API) | whatever it reads in the checkout | **yes** |
+| vendor advisories (`repoadv`, GitHub API) | dependency repository names; registry lookups send package names and versions | no |
+| fix commits (`scan --patch-first`; GitHub API, then `claude -p`) | the dependency's release tags and commit ids to GitHub; the commit's message and diff (third-party code) to the model, its tools confined to an empty directory | no |
 
 So the default cascade does **not** keep first-party code on your own machines. The
 opt-in egress modes below do.
@@ -221,3 +223,22 @@ correctly than Sonnet (with fewer `unsure`), but it reports lower confidence (mo
 `reachable` label was below 0.8. Opus now has its own floor (floors.toml): 0.8 after the
 six-app run, raised to 0.85 after all10-r5 (at 0.80: 20 right, 2 wrong; at >= 0.85: 135
 right, 0 wrong).
+
+## Vendor advisories and fix commits
+
+Both read only third-party material. `repoadv` finds each dependency's GitHub repository
+from registry metadata (for Maven, the artifact's POM from Maven Central) and lists the
+repository's published security advisories: repository names go to api.github.com, and
+nothing about the app does. `patchadv` (`scan --patch-first`, off by default) probes the
+registry for newer patch versions of direct production dependencies, compares release tags
+on GitHub and reads each fix commit. Commits that are test-only, version bumps or manifest
+changes are decided without a model; for the rest, `claude -p` runs with its read-only
+tools confined (`--restricted`) to an empty temporary directory, so all it sees is the commit
+message and diff in the prompt, framed as untrusted input (`SSVC_PATCH_MODEL`, default sonnet). Its answers are cached per commit, and
+credential-shaped strings are redacted from every judge's output before it is stored.
+
+Both read text that anyone can write: an advisory's version range is the maintainer's,
+and a commit message can try to steer the model. Ranges are parsed tolerantly (an
+unreadable range counts as covering), and the reviewed record replaces the vendor's copy
+as soon as OSV has it. A manipulated commit can at worst stop a fix being flagged, or make
+it look less urgent; it cannot settle another advisory or lower one that OSV reports.

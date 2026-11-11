@@ -1,3 +1,5 @@
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/doublestrain-mark-dark.svg"><img src="assets/doublestrain-mark.svg" width="72" alt="doublestrain mark: two strands, two independent reads, meeting in one decision"></picture>
+
 # doublestrain
 
 *Double straining: pouring a cocktail through the Hawthorne strainer and a fine strainer at
@@ -16,8 +18,9 @@ held to the stricter standard throughout.
 What's in the box:
 
 - `src/doublestrain/ssvc.py`: the decision tree (`grade`, `grade_all`).
-- `src/doublestrain/osv.py`, `cargo.py`, `gomod.py`, `pylock.py`, `composer.py`: lockfiles (npm, pip,
-  Cargo, Go, Composer) to OSV advisories to candidates. `sweep.py`: sweep JSONL records to
+- `src/doublestrain/osv.py`, `npmlock.py`, `lockyaml.py`, `cargo.py`, `gomod.py`, `pylock.py`, `composer.py`,
+  `rubygems.py`: lockfiles (npm's package-lock, pnpm, Yarn v1 and Berry, Bun; pip; Cargo; Go;
+  Composer; Gemfile.lock) to OSV advisories to candidates. `sweep.py`: sweep JSONL records to
   candidates; the exposure map.
 - `src/doublestrain/imagedeps.py`, `approots.py`: what the app's Dockerfile installs and
   builds counts as production (Python groups and extras, local projects, `cargo build`
@@ -33,6 +36,24 @@ What's in the box:
   is visible to the judges.
 - `src/doublestrain/names.py`: one rule per ecosystem for "is this the same package?"
   (PEP 503, Cargo's `-`/`_`, Maven `group:artifact`, Composer `vendor/name`).
+- `src/doublestrain/repoadv.py`: the vendor's own advisories before the databases have them.
+  For each dependency, its GitHub repository (from registry metadata; for Maven, the POM's
+  `scm`) and the repository's published security advisories that cover the locked version but
+  that OSV doesn't list yet. Next.js's critical fixes of 2026-10-14 had vendor advisories four
+  minutes after the release and reached the global database eight days later. Once OSV lists an
+  advisory, the vendor copy is dropped.
+- `src/doublestrain/patchadv.py` (`scan --patch-first`): security fixes with no advisory at all.
+  Newer patch releases of direct production dependencies are read when their notes mention
+  security or the package is on `SSVC_PATCH_WATCH`: deterministic checks first (test-only,
+  version-bump and manifest-only commits skipped; a runtime dependency bump that takes a known
+  fix needs no model), then a sandboxed model reads the fix commit as untrusted input. Its
+  findings are graded as provisional advisories, badged as such.
+- `src/doublestrain/report.py` (`scan --report`): one self-contained HTML page per scan, with
+  the SSVC decision funnel and the evidence for every row; no external URLs.
+- `src/doublestrain/redact.py`: credential-shaped strings are removed from every judge's
+  output before it is stored or reported.
+- `src/doublestrain/judges/rubyclients.py`: production gems that parse untrusted XML through
+  REXML's tree parser (actionpack-xml_parser, ruby-oembed, crack, ...), with the app's call sites.
 - `src/doublestrain/judges/phpclients.py`: a framework default the app's code doesn't show:
   Laravel's HTTP client gives every Guzzle client it builds a cookie jar. For Guzzle rows the
   note cites the installed framework's source and lists the `Http::` call sites in the app
@@ -76,6 +97,8 @@ uv run doublestrain scan path/to/app --egress shape \
 # a JVM app: point it at the release it ships (its jars are the classpath)
 uv run doublestrain scan path/to/checkout --artifact path/to/app-1.2.3.tar.gz \
     --first-party org.example --judge cascade:workstation,split:workstation,claude
+# a shareable HTML report, plus vendor advisories and fix commits not yet in any database
+uv run doublestrain scan path/to/app --patch-first --report
 ```
 
 `doublestrain scan` writes `runs/scan-<ts>-<name>/` with a digest (Act first), every grade with
@@ -119,9 +142,13 @@ the `not_reachable`; coverage is the share of `not_reachable` labels it settles:
 | PHP held-out (php2, published cases), before the cookie-jar note | 2 / 94 | 42 / 1 | 0.532 |
 | PHP held-out (php3, published cases), cookie-jar note | 4 / 247 | 69 / 0 | 0.381 |
 | PHP held-out (php4, published cases), + package call sites | 2 / 119 | 40 / 0 | 0.426 |
+| RubyGems dev (rb1, all five apps) | 5 / 675 | 246 / 0 | 0.451 |
+| RubyGems held-out (rb2, all five), before the httparty SSRF note | 5 / 697 | 206 / 1 | 0.426 |
+| RubyGems held-out (rb3, all five), httparty note | 5 / 633 | 210 / 4 | 0.451 |
+| RubyGems held-out (rb4, all five), + REXML bridges | 5 / 533 | 202 / 0 | 0.454 |
 
-pip, Cargo, Maven and Composer now settle as that pair only (Maven with split at 0.90,
-Composer at 0.95). On Maven a
+pip, Cargo, Maven, Composer and RubyGems now settle as that pair only (Maven with split at
+0.90, Composer and RubyGems at 0.95). On Maven a
 `not_reachable` never settles for a Java deserialization gadget (the advisory's code is a
 `readObject`/`readResolve`/`readExternal`): the JDK calls those by class name, which no call
 graph sees. jv3's one miss was such a gadget; on jv4, the first fresh set for the rule, it
@@ -133,7 +160,20 @@ only the published ones. On PHP, every miss was a Guzzle cookie advisory behind 
 HTTP client, which always turns Guzzle's cookie jar on: php2's misses led to the
 cookie-jar note, php3's (an `Http::` call inside an installed package) to the package
 scan. On all five php4 apps, published or not, the pair was 118 right, 0 wrong. Seven PHP
-cases are not published yet, so the PHP rows count only the published ones. Every change and its measurement is in `docs/design.md`.
+cases are not published yet, so the PHP rows count only the published ones. On RubyGems,
+rb2's miss led to a note that an HTTP-client SSRF advisory is reachable whenever the app
+hands the client a user-supplied URL, and rb3's four (one app's rexml rows, reached through
+ruby-oembed) to the REXML-bridge detector; rb4 came back clean. The RubyGems rows count all
+five apps of each set; eight of those twenty apps are published so far.
+
+### Earlier warning
+
+Scanners read the reviewed advisory databases, which lag the vendor. On Next.js 16, from
+the diff alone and graded against the vendor's own advisories naming each patched release,
+`patchadv` flagged 15 of 15 security releases (50 advisories) on the day they shipped, and
+4 of 28 releases with no advisory (one a dependency bump that pulls in another package's
+security fix, others reading like undisclosed hardening). That is a development result:
+the classifier's prompt was written after looking at Next.js. Every change and its measurement is in `docs/design.md`.
 
 ## Labels and data
 
@@ -152,7 +192,9 @@ cases are not published yet, so the PHP rows count only the published ones. Ever
   registry / Go proxy / crates.io / PyPI / Maven Central get names and versions; a
   Composer package's source is fetched from the git host composer.lock names (GitHub,
   GitLab, Bitbucket, Codeberg: `SSVC_COMPOSER_GIT_HOSTS`) at the pinned commit (Maven
-  Central also serves the published `.pom` and `-sources.jar` for identified jars). What each judge tier sends is in
+  Central also serves the published `.pom` and `-sources.jar` for identified jars). Vendor
+  advisories and fix commits come from the GitHub API (repository names, release tags and
+  commit ids; read-only, cached), and RubyGems.org gets gem names and versions. What each judge tier sends is in
   `docs/data-handling.md`.
 
 ## Limitations
@@ -164,7 +206,7 @@ cases are not published yet, so the PHP rows count only the published ones. Ever
 - **AI-made labels** (see "Labels and data"): measured error rates are agreement with
   them.
 - **Ecosystems differ in how far they are measured.** npm: every tier. Go: govulncheck
-  and `split` measured. pip, Cargo, Maven and Composer: `split` with `claude` agreeing (see Results);
+  and `split` measured. pip, Cargo, Maven, Composer and RubyGems: `split` with `claude` agreeing (see Results);
   every other tier's `not_reachable` is held there (`SSVC_NR_UNMEASURED`).
 - **JVM inventory needs the release.** A checkout alone doesn't say which jars ship, so
   `--artifact` takes the distribution, fat jar or war the app releases. Jars are
@@ -183,6 +225,12 @@ cases are not published yet, so the PHP rows count only the published ones. Ever
 - **Prompt injection** in package source can try to steer a model's verdict. Tools are
   read-only and confined, clearances need checked evidence, and weak models need a second
   read, but a forced wrong `not_reachable` remains the residual risk.
+- **Vendor advisories and fix commits are unreviewed.** A vendor advisory's version range is
+  written by the maintainer (read tolerantly; an unreadable range counts as covering). A
+  provisional advisory from a fix commit is a model's reading of a diff, badged as such and
+  then graded like any other advisory; a manipulated commit can at worst hide a fix (no
+  provisional advisory) or make one look less urgent.
+  Only GitHub-hosted projects publish repository advisories.
 - **Exposure is an input.** Without `--exposure`, an app is `unknown`, which grades
   conservatively; the tool doesn't discover how an app is deployed.
 

@@ -1,7 +1,35 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-11-11)
 
+- **Vendor advisories before the databases:** each dependency's GitHub repository advisories
+  that cover the locked version but aren't in OSV yet, badged "vendor advisory, not in OSV
+  yet" and dropped once OSV lists them (npm, PyPI, RubyGems, crates.io, Packagist, Go, and
+  Maven via the POM's `scm`). The advisory list is cursor-paginated and now read in full past
+  100 advisories.
+- **Fix commits before any advisory (`scan --patch-first`):** newer patch releases of direct
+  production dependencies, read when their notes mention security or the package is on
+  `SSVC_PATCH_WATCH`. Deterministic checks first; a sandboxed model reads the rest of the fix
+  commits as untrusted input. Monorepo commits count unless they touch only sibling packages
+  or files that never ship. Next.js 16 replay: 15 of 15 security releases flagged from the
+  diff alone (development result; README, "Earlier warning").
+- **RubyGems:** `Gemfile.lock` to OSV advisories, the graph and verified gem source.
+  Settles `not_reachable` only as the `split` + `claude` pair at split 0.95 (held-out rb4:
+  202 right, 0 wrong). Two notes from the held-out misses: HTTP-client SSRF advisories are
+  reachable when the app hands the client a user-supplied URL; production gems that bridge
+  to REXML's tree parser are listed with their call sites.
+- **pnpm and Yarn:** `pnpm-lock.yaml` (v6, v9) and `yarn.lock` (v1, Berry), bounded against
+  hostile input.
+- **Shareable report (`scan --report`):** one self-contained HTML page per scan, opening with
+  the SSVC decision funnel; the dashboard serves any scan's report at `/report`.
+- **Redaction:** credential-shaped strings are removed from judge output before it is stored
+  or reported. Feed responses are size-capped.
+- **Fixes:** a weekly usage limit is waited out like the five-hour one; pair-settled
+  ecosystems skip the single-model connect guard, as they were measured (it had been
+  turning measured answers unsure).
+- **Cases:** eight Rails apps from the RubyGems sets and two Next.js apps (the patch-first
+  demo), blind-labelled.
+- **The doublestrain mark** in the README, reports and dashboard.
 - **PHP (Composer):** `composer.lock` (every lock up to three directories deep) to OSV
   advisories, the dependency graph and `--no-dev` production split, and verified package
   source at the commit the lock pins (fetched from its git host, never installed; nothing
