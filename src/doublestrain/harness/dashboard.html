@@ -222,7 +222,8 @@ function renderPipeline() {
       h("a", {href: "#runs", class: "mono", title: c.settled_by, onclick: () => { selRun = c.last_run; show("runs"); }}, c.last_run)) : "–"},
   ], cs);
   table($("#scan-table"), [
-    {t: "scan", mono: true, f: (s) => s.name}, {t: "repo", f: (s) => s.cases.join(", ")}, {t: "judge", mono: true, f: (s) => s.judge},
+    {t: "scan", mono: true, f: (s) => h("a", {href: "/report?name=" + encodeURIComponent(s.name), target: "_blank", class: "mono", title: "open the shareable scan report"}, s.name)},
+    {t: "repo", f: (s) => s.cases.join(", ")}, {t: "judge", mono: true, f: (s) => s.judge},
     {t: "rows", num: true, f: (s) => s.rows}, {t: "decisions", f: (s) => Object.entries(s.decisions || {}).map(([k, v]) => `${k} ${v}`).join(" · ")},
     {t: "cost", num: true, f: (s) => usd(s.cost_usd)}, {t: "updated", f: (s) => s.updated},
   ], pipe.scans.slice(0, 40), {empty: "no scans"});

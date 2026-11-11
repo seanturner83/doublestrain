@@ -133,6 +133,76 @@ def _card(r: dict) -> str:
             f'</details>')
 
 
+_DCOL = {"Act": "var(--bad)", "Attend": "var(--warn)", "Track": "var(--ok)"}
+
+
+def _ssvc_funnel(rows: list[dict], prov: dict) -> str:
+    """A self-contained SVG Sankey: reachability state -> SSVC decision. Shows directly why an
+    unjudged public-internet scan piles into Attend (reachability unavailable, exposure fail-safe),
+    and how settled not_reachable/unreachable rows flow to Track once a judge runs."""
+    from collections import Counter
+    total = len(rows)
+    if not total:
+        return ""
+    _STD = {"reachable", "unscanned", "unavailable", "unreachable"}
+
+    def bucket(r):                                  # scan rows use "unreachable"; dashboard rows "not_reachable"
+        v = r.get("reachability") or "unavailable"
+        v = "unreachable" if v == "not_reachable" else v
+        return v if v in _STD else "unavailable"    # never drop a row from the funnel
+    scount, dcount = Counter(bucket(r) for r in rows), Counter(r.get("decision") for r in rows)
+    srcs = [s for s in ("reachable", "unscanned", "unavailable", "unreachable") if scount.get(s)]
+    dsts = [d for d in ("Act", "Attend", "Track") if dcount.get(d)]
+    flow = Counter((bucket(r), r.get("decision")) for r in rows)
+    W, DH, bw, gap, pad = 860, 230, 12, 14, 16
+    x0, x1 = 210, W - 210
+
+    def layout(nodes, counts):
+        avail = DH - (len(nodes) - 1) * gap if len(nodes) > 1 else DH
+        sc = avail / total
+        ys, y = {}, pad
+        for nd in nodes:
+            h = max(3, counts[nd] * sc)
+            ys[nd] = (y, h); y += h + gap
+        return ys, sc
+
+    lys, lsc = layout(srcs, scount)
+    rys, rsc = layout(dsts, dcount)
+    loff = {s: lys[s][0] for s in srcs}
+    roff = {d: rys[d][0] for d in dsts}
+    parts, xm = [], (x0 + x1) / 2
+    for s in srcs:
+        for d in dsts:
+            c = flow.get((s, d), 0)
+            if not c:
+                continue
+            h0, h1 = max(1.0, c * lsc), max(1.0, c * rsc)
+            ya, yb = loff[s], roff[d]
+            loff[s] += h0; roff[d] += h1
+            parts.append(
+                f'<path d="M{x0},{ya:.1f} C{xm},{ya:.1f} {xm},{yb:.1f} {x1},{yb:.1f} L{x1},{yb + h1:.1f} '
+                f'C{xm},{yb + h1:.1f} {xm},{ya + h0:.1f} {x0},{ya + h0:.1f} Z" fill="{_DCOL[d]}" opacity="0.30">'
+                f'<title>{_e(s)} → {d}: {c}</title></path>')
+    for s in srcs:
+        y, h = lys[s]
+        parts.append(f'<rect x="{x0 - bw}" y="{y:.1f}" width="{bw}" height="{h:.1f}" rx="2" fill="var(--muted)"/>')
+        parts.append(f'<text x="{x0 - bw - 8}" y="{y + h / 2 + 4:.1f}" text-anchor="end" fill="var(--ink)" font-size="12.5">{_e(s)} {scount[s]}</text>')
+    for d in dsts:
+        y, h = rys[d]
+        parts.append(f'<rect x="{x1}" y="{y:.1f}" width="{bw}" height="{h:.1f}" rx="2" fill="{_DCOL[d]}"/>')
+        parts.append(f'<text x="{x1 + bw + 8}" y="{y + h / 2 + 4:.1f}" text-anchor="start" fill="var(--ink)" font-size="12.5">{d} {dcount[d]}</text>')
+    sig = sum(1 for r in rows if r.get("kev") or (isinstance(r.get("epss"), (int, float)) and r["epss"] >= 0.10))
+    mal = sum(1 for r in rows if r.get("malicious") or r.get("suspected_malicious"))
+    unjudged = not any(r.get("judge") for r in rows)
+    cap = (f'reachability → SSVC decision · exposure <b>{_e(prov.get("exposure", "unknown"))}</b> · '
+           f'exploit signal (KEV or EPSS≥0.10) on <b>{sig}</b>/{total}' + (f' · malware <b>{mal}</b>' if mal else ''))
+    note = ('<div class="fnote muted">No reachability judge ran: every exposed advisory is Attend by the fail-safe '
+            '(absence of a reachability signal is not safety). Run <code>--judge cascade</code> to settle '
+            'not_reachable rows down to Track.</div>') if unjudged else ""
+    svg = f'<svg viewBox="0 0 {W} {DH + pad * 2}" width="100%" role="img" aria-label="SSVC decision funnel">{"".join(parts)}</svg>'
+    return f'<section class="funnel"><div class="fcap muted">{cap}</div>{svg}{note}</section>'
+
+
 def render(rows: list[dict], prov: dict) -> str:
     osv = prov.get("osv", {})
     by = {t: [r for r in rows if r.get("decision") == t] for t in _TIERS}
@@ -158,6 +228,7 @@ def render(rows: list[dict], prov: dict) -> str:
         stat("advisories", osv.get("advisories", len(rows))),
         stat("vuln packages", osv.get("vulnerable_packages", "—")),
     ])
+    funnel = _ssvc_funnel(rows, prov)
     meta = (f'exposure <b>{_e(prov.get("exposure","unknown"))}</b> · judge <b>{_e(prov.get("judge","—"))}</b> · '
             f'{prov.get("judge_wall_s","?")}s · ${total_cost:.2f} · generated {gen}')
     down = prov.get("tiers_down")
@@ -187,6 +258,10 @@ body {{ margin:0; background:var(--bg); color:var(--ink);
 h1 {{ font-size: 20px; margin: 0 0 2px; }}
 .meta {{ color: var(--muted); font-size: 13px; margin-bottom: 16px; }}
 .stats {{ display:flex; flex-wrap:wrap; gap:10px; margin-bottom:18px; }}
+.funnel {{ border:1px solid var(--line); border-radius:8px; padding:12px 14px; margin-bottom:18px; background:var(--panel); }}
+.funnel .fcap {{ font-size:12.5px; margin-bottom:4px; }}
+.funnel .fnote {{ font-size:12px; margin-top:4px; }}
+.funnel svg {{ display:block; }} .funnel code {{ font-size:12px; }}
 .stat {{ background:var(--panel); border:1px solid var(--line); border-radius:8px;
   padding:10px 14px; min-width:92px; flex:1; }}
 .stat .v {{ font-size:22px; font-weight:700; }}
@@ -233,6 +308,7 @@ ul.trail li {{ padding:1px 0; }}
 <div class="meta">{meta}</div>
 {warn}
 <div class="stats">{stats}</div>
+{funnel}
 <div class="controls">
   <button data-f="all" class="on">All</button>
   <button data-f="kev">KEV</button>

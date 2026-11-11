@@ -124,3 +124,24 @@ def test_runs_are_scored_against_the_current_labels(runs):
     cj.write_text(json.dumps(d))
     r = db.Store(runs / "runs", runs / "cases").run_detail("20261104-090000-cascade-php1")
     assert (r["nr_right"], r["nr_wrong"]) == (2, 0)
+
+
+def test_report_route_serves_scan_report_and_guards_name(runs):
+    """/report renders the shareable scan report (report.render, so no drift with the standalone
+    file) for a known run, and 404s on an unknown or traversal name."""
+    from http.server import ThreadingHTTPServer
+    store = db.Store(runs / "runs", runs / "cases")
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), None)
+    port = srv.server_address[1]
+    srv.RequestHandlerClass = type("H", (db.Handler,), {"store": store, "port": port})
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        html = urllib.request.urlopen(
+            f"http://127.0.0.1:{port}/report?name=20261104-090000-cascade-php1", timeout=10).read().decode()
+        assert html.startswith("<!doctype html>") and "SSVC scan" in html
+        for bad in ("nope", "../../etc/passwd"):
+            with pytest.raises(urllib.error.HTTPError) as e:
+                urllib.request.urlopen(f"http://127.0.0.1:{port}/report?name={bad}", timeout=10)
+            assert e.value.code == 404
+    finally:
+        srv.shutdown()

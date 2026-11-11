@@ -265,7 +265,7 @@ def models_used(out: dict) -> list[str]:
     return sorted((out.get("modelUsage") or {}).keys())
 
 
-_LIMIT = re.compile(r"hit your (?:session|usage) limit.*?resets\s+(\d{1,2})(?::(\d{2}))?\s*([ap]m)", re.I | re.S)
+_LIMIT = re.compile(r"hit your (?:session|usage|weekly) limit.*?resets\s+(\d{1,2})(?::(\d{2}))?\s*([ap]m)", re.I | re.S)
 
 
 def limit_reset(text: str, now: datetime.datetime | None = None) -> datetime.datetime | None:

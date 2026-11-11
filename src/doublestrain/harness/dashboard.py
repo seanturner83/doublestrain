@@ -562,7 +562,25 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"calls": ledger_lines(since, 400), "totals": ledger_totals()})
         if u.path == "/api/events":
             return self._events()
+        if u.path == "/report":
+            return self._report((q.get("name") or [""])[0])
         return self._send(404, b"not found", "text/plain")
+
+    def _report(self, name: str):
+        """The shareable scan report for a run, rendered live from results.jsonl + summary.json via the
+        same report.render the CLI uses — so the dashboard view never drifts from a stale saved report.html
+        (that file stays the offline artifact of `ssvc-scan --report`). summary.json carries the scan's prov."""
+        if name not in {r["name"] for r in self.store.runs_list()}:   # also guards against path traversal
+            return self._send(404, b"no such run", "text/plain")
+        d = self.store.runs / name
+        try:
+            from ..report import render as render_report
+            rows = self.store._rows(d)
+            prov = _json(d / "summary.json") or {}
+            prov.setdefault("name", next(iter(sorted({r.get("case", "") for r in rows} - {""})), d.name))
+            return self._send(200, render_report(rows, prov).encode(), "text/html; charset=utf-8")
+        except Exception as exc:  # noqa: BLE001 — a bad run shouldn't take the server down
+            return self._send(500, f"report render failed: {exc}".encode(), "text/plain")
 
     def _events(self):
         self.send_response(200)

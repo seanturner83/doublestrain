@@ -736,6 +736,8 @@ def recheck_not_reachable(judge, q: ReachQuery, r: JudgeResult) -> JudgeResult:
     """A cached not_reachable passed the connect guard as it was then. The guard only
     gets stricter (2026-10-19: clearances need evidence), so re-apply it on use instead of
     asking the model again; the matcher's answer stands, the row goes to unsure."""
+    if pair_ecosystem(q.ecosystem):
+        return restore_pair_not_reachable(q, r)
     if r.verdict != Verdict.NOT_REACHABLE or not connect_guard_on():
         return r
     sources, _refused = pkgsrc.for_query(q.repo_path, q.dependency, q.version, ecosystem=q.ecosystem,
@@ -754,6 +756,34 @@ def recheck_not_reachable(judge, q: ReachQuery, r: JudgeResult) -> JudgeResult:
 
 def connect_guard_on() -> bool:
     return os.environ.get("SSVC_SPLIT_CONNECT_GUARD", "1") not in ("0", "false", "no", "")
+
+
+def pair_ecosystem(ecosystem: str) -> bool:
+    """split's not_reachable here settles only with a second, code-reading judge agreeing
+    (floors.toml corroborate_ecosystems), and the pair was measured with split's NR reaching
+    that judge unguarded: the ecosystem hold came first during every measurement (php1-php4,
+    rb1-rb4: 0 connect-guard downgrades), so the connect guard never fired there. Production
+    matches the measured configuration: the guard is skipped and the second read stands in
+    for it, as maven's open-world guard is skipped (usage.guard_not_reachable, jv4)."""
+    from .usage import corroborated_for, nr_held
+    return ecosystem in corroborated_for("split") and not nr_held(ecosystem, "split")
+
+
+# split rationale notes left by guards the pair was measured without (a cached answer from
+# before a lift, or from before this rule, keeps its downgraded verdict otherwise)
+# (split's only "not_reachable downgraded" notes come from the open-world and connect guards)
+_PAIR_RESTORE = ("not_reachable held: no measured floor", "not_reachable downgraded")
+
+
+def restore_pair_not_reachable(q: ReachQuery, r: JudgeResult) -> JudgeResult:
+    """A cached split answer in a pair ecosystem that one of those guards turned to unsure:
+    the matcher's not_reachable stands (the cascade still needs the second judge to agree)."""
+    rat = r.rationale or ""
+    if r.verdict != Verdict.UNSURE or not any(m in rat for m in _PAIR_RESTORE):
+        return r
+    return JudgeResult(Verdict.NOT_REACHABLE, r.confidence, r.source, model=r.model, cached=r.cached,
+                       rationale=f"{rat}; restored on recheck: {q.ecosystem} pair, measured without that guard"[:1500],
+                       evidence=r.evidence, latency_s=r.latency_s, cost_usd=r.cost_usd)
 
 
 class SplitJudge:
@@ -835,7 +865,7 @@ class SplitJudge:
         except (KeyError, ValueError):
             return None
         verdict, note = guard_not_reachable(verdict, u, role="split")
-        if verdict == Verdict.NOT_REACHABLE and connect_guard_on():
+        if verdict == Verdict.NOT_REACHABLE and connect_guard_on() and not pair_ecosystem(q.ecosystem):
             why, more = connects(q, spec, sources, self.spec_model, self.timeout, self.spec_fallback)
             cost = (cost or 0.0) + more
             if why:

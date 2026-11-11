@@ -50,3 +50,15 @@ def test_report_filter_data_attributes_present():
     # client-side filters key off these
     assert 'data-kev="1"' in h and 'data-direct="1"' in h and 'data-fix="1"' in h
     assert 'data-direct="0"' in h  # the transitive row
+
+
+def test_report_has_ssvc_decision_funnel():
+    h = render(ROWS, PROV)
+    assert 'class="funnel"' in h and "SSVC decision funnel" in h
+    # reachability source nodes and decision sink nodes, with counts, both present
+    assert ">reachable 1<" in h or "reachable 1" in h
+    assert "Act 1" in h and "Track 1" in h
+    # the not_reachable row is bucketed as unreachable, not dropped
+    assert "unreachable 1" in h
+    # still one self-contained document, funnel included (SVG, no external refs)
+    assert "<svg" in h and "http://" not in h and "https://" not in h and "src=" not in h

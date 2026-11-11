@@ -1021,6 +1021,8 @@ def test_usage_limit_reset_time_and_wait(monkeypatch, tmp_path):
     assert cc.limit_reset("You've hit your session limit · resets 1:50pm (Europe/London)", now).hour == 13
     assert cc.limit_reset("resets 3am", dt.datetime(2026, 10, 17, 23, 0)) is None          # not a limit message
     assert cc.limit_reset("hit your usage limit · resets 3am", dt.datetime(2026, 10, 17, 23, 0)).day == 18
+    # the weekly cap reads differently; it is a limit too, not a failed answer (rb judged re-runs)
+    assert cc.limit_reset("You've hit your weekly limit · resets 6pm (Europe/London)", now).hour == 18
     calls, slept = [], []
     answers = [("limit", now), ("ok", {"verdict": "unsure"}, {"total_cost_usd": 0}, 1.0)]
     monkeypatch.setattr(cc, "_invoke", lambda *a, **k: (calls.append(1), answers[len(calls) - 1])[1])
@@ -1262,3 +1264,26 @@ def test_open_world_guard_skipped_where_the_pair_corroborates(monkeypatch):
     u = Usage(ecosystem="npm", dynamic_sites=["src/a.js:3: require(x)"])
     v, note = guard_not_reachable(Verdict.NOT_REACHABLE, u, role="split")
     assert v == Verdict.UNSURE and "open world" in note
+
+
+def test_pair_ecosystems_skip_the_connect_guard_and_restore_stale_cache(monkeypatch):
+    """The pair (split NR + a second code-reading judge) was measured with the hold firing before
+    the connect guard, so the guard never ran there (php1-php4, rb1-rb4). Production matches:
+    pair ecosystems skip it, and cached split answers a since-lifted hold or that guard turned
+    unsure are restored on recheck. Elsewhere (npm) the guard still applies."""
+    from doublestrain.judges import split as sp
+    monkeypatch.delenv("SSVC_NR_UNMEASURED", raising=False)
+    assert sp.pair_ecosystem("rubygems") and sp.pair_ecosystem("composer")
+    assert not sp.pair_ecosystem("npm")                 # no corroborate rule: the guard stays on
+    q = ReachQuery("/nonexistent", "rubygems", "rexml", "CVE-1")
+    for note in ("not_reachable held: no measured floor for rubygems yet (kept for calibration)",
+                 "not_reachable downgraded: the spec clears govspeak without checked evidence",
+                 "not_reachable downgraded on recheck: the app imports x, which the spec never saw"):
+        r = sp.recheck_not_reachable(None, q, JudgeResult(Verdict.UNSURE, 0.95, "split:workstation",
+                                                          rationale="model text; " + note, cached=True))
+        assert r.verdict == Verdict.NOT_REACHABLE and r.confidence == 0.95 and "restored on recheck" in r.rationale
+    # a genuine unsure (no guard note) and a cached not_reachable both pass through untouched
+    plain = JudgeResult(Verdict.UNSURE, 0.6, "split:workstation", rationale="model unsure")
+    assert sp.recheck_not_reachable(None, q, plain) is plain
+    nr = JudgeResult(Verdict.NOT_REACHABLE, 0.95, "split:workstation", rationale="ok")
+    assert sp.recheck_not_reachable(None, q, nr) is nr
