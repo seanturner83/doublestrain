@@ -12,7 +12,8 @@
   `SSVC_PATCH_WATCH`. Deterministic checks first; a sandboxed model reads the rest of the fix
   commits as untrusted input. Monorepo commits count unless they touch only sibling packages
   or files that never ship. Next.js 16 replay: 15 of 15 security releases flagged from the
-  diff alone (development result; README, "Earlier warning").
+  diff alone (development result); held out on Vite, 20 of 22, with 12 of 53 releases
+  without an advisory flagged (README, "Earlier warning").
 - **RubyGems:** `Gemfile.lock` to OSV advisories, the graph and verified gem source.
   Settles `not_reachable` only as the `split` + `claude` pair at split 0.95 (held-out rb4:
   202 right, 0 wrong). Two notes from the held-out misses: HTTP-client SSRF advisories are

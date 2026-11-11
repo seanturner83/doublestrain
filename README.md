@@ -173,7 +173,17 @@ the diff alone and graded against the vendor's own advisories naming each patche
 `patchadv` flagged 15 of 15 security releases (50 advisories) on the day they shipped, and
 4 of 28 releases with no advisory (one a dependency bump that pulls in another package's
 security fix, others reading like undisclosed hardening). That is a development result:
-the classifier's prompt was written after looking at Next.js. Every change and its measurement is in `docs/design.md`.
+the classifier's prompt was written after looking at Next.js.
+
+Held out: Vite, chosen in advance by a fixed rule (of ten npm frameworks, the one whose own
+advisories name the most patched releases), with the classifier frozen. Over its 75 patch
+releases since May 2025: 20 of 22 security releases flagged (36 advisories) and 12 of 53
+releases with no advisory. Both misses are one RCE whose fix arrived as a bump of a bundled
+dependency (Rolldown) that has no advisory of its own, which a fix-commit reader can't see.
+Of the 12 flags, 3 are false alarms (dependency bumps in `playground/` test apps, which
+never ship), 3 are bumps of shipped dependencies that take a known CVE fix Vite filed no
+advisory for, and 6 are dev-server hardening the model read as security fixes (not
+independently verified). $9.52 for the replay. Every change and its measurement is in `docs/design.md`.
 
 ## Labels and data
 

@@ -273,3 +273,19 @@ advisories), 4 of 28 releases with no advisory. One of those is a dependency bum
 sharp's own security fix, which Next.js filed no advisory for; the others read like
 undisclosed hardening. This is a development result: the prompt was written after looking at
 Next.js.
+
+Held-out replay: Vite, chosen before any of its diffs were read (of ten npm frameworks, the
+one whose repository advisories name the most patched releases since 2025-05-01), classifier
+frozen at the code above. 75 patch releases, 22 named patched by an advisory. With the scoping
+rule the scan had when the run started (commits inside `packages/vite` only): 20 / 22 security
+releases, 9 / 53 others. Rescored from cache with the sibling rule (written before the Vite
+results were seen): 20 / 22, 12 / 53. The rule gained no recall here, and its three extra
+flags are dependency bumps in `playground/`, Vite's test apps: a bump should count only in the
+shipped package's own manifest, and `playground/` belongs with the directories that never
+ship. That fix comes after the held-out result, so it needs another held-out project to be
+measured. The two misses are one advisory (RCE through the `__vite-browser-external` virtual
+module) fixed by bumping Rolldown, which carries no advisory of its own: the fix is in another
+package, so no Vite commit shows it. Of the other flags, three are shipped-dependency bumps
+that take a known CVE fix and six are dev-server hardening (files outside `server.fs.allow`,
+reflected XSS on the base-redirect page, ReDoS in transform filters, terminal escapes in
+forwarded logs) that the model read as security fixes; none has a Vite advisory.
