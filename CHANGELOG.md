@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **Dashboard Showcase tab:** curated highlights from a local `runs/showcase.json` (title, what
+  it shows, links to runs or scan reports), and a reachability-tiers table: what each tier
+  does, what it sends off the machine, its `not_reachable` status per ecosystem from
+  `floors.toml`, and its newest measurement run.
+- **Fix:** the dashboard funnel now counts a `not_reachable` hold appended after the model's
+  rationale; stage runs had shown none.
+
 ## 0.3.0 (2026-11-11)
 
 - **Vendor advisories before the databases:** each dependency's GitHub repository advisories

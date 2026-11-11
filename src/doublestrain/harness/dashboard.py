@@ -364,10 +364,12 @@ def _funnel(rows: list[dict], judge: str) -> list[dict]:
              for t in tiers]
     for r in rows:
         j = r.get("judge") or {}
-        # a hold or open-world downgrade on the final answer is in its rationale, not the trail
+        # a hold or open-world downgrade on the final answer is in its rationale (appended after the
+        # model's own text: "...; not_reachable held: ..."), not the trail
         why = j.get("rationale") or ""
+        at = min((i for i in (why.find("not_reachable held"), why.find("not_reachable downgraded")) if i >= 0), default=-1)
         final = {**{k: j.get(k) for k in ("source", "verdict", "confidence", "cost_usd")},
-                 "note": why[:120] if why.startswith(("not_reachable held", "not_reachable downgraded")) else ""}
+                 "note": why[at:at + 120] if at >= 0 else ""}
         trail = list(j.get("trail") or []) + [final]
         v_set, by = _settled(r)
         seen = set()
@@ -500,6 +502,113 @@ def config(store: Store) -> dict:
             "composer_git_hosts": sorted(pkgsrc.composer_git_hosts())}
 
 
+# --- tiers and showcase -------------------------------------------------------------------
+
+# The reachability tiers: what each does, where it can run, and what it sends off the machine.
+# Status per ecosystem comes from floors.toml (tiers() below), never from this table.
+TIERS = [
+    {"tier": "govulncheck", "role": "govulncheck", "ecosystems": ["go"],
+     "what": "Go call graph from the app to the vulnerable symbol (type-checks, never builds or runs)",
+     "sends": "nothing"},
+    {"tier": "jelly", "role": "jelly", "ecosystems": ["npm"],
+     "what": "static analysis: which npm packages the app can load at all", "sends": "nothing"},
+    {"tier": "pyimports", "role": "pyimports", "ecosystems": ["pypi"],
+     "what": "which installed Python distributions import the vulnerable package", "sends": "nothing"},
+    {"tier": "cargofeat", "role": "cargofeat", "ecosystems": ["cargo"],
+     "what": "Cargo feature and target resolution: is the crate compiled into the binary at all",
+     "sends": "nothing"},
+    {"tier": "workstation", "role": "endpoint", "ecosystems": list(ECOSYSTEMS),
+     "what": "a local or LAN model reads a grep summary and source excerpts, no tools",
+     "sends": "app excerpts to your own endpoint"},
+    {"tier": "split", "role": "split", "ecosystems": ["npm", "cargo", "go", "pypi", "maven", "composer", "rubygems"],
+     "what": "Claude writes a trigger spec from the dependency's source only; a local model matches it to the app",
+     "sends": "dependency source only (app code stays local)"},
+    {"tier": "shape", "role": "shape", "ecosystems": ["npm"],
+     "what": "Claude sees the dependency source plus abstracted call shapes extracted from the app's JS",
+     "sends": "dependency source and call shapes"},
+    {"tier": "claude", "role": "claude", "ecosystems": list(ECOSYSTEMS),
+     "what": "claude -p in the checkout with read-only, confined tools", "sends": "whatever it reads in the app"},
+    {"tier": "jev", "role": "jev", "ecosystems": ["npm"],
+     "what": "an optional hosted classifier (TypeSafe's Jev); malware screening", "sends": "a grep summary of app source"},
+]
+
+
+def _tier_of(name: str) -> str:
+    """A cascade element -> its TIERS entry name (split:workstation -> split; any named endpoint -> workstation)."""
+    base = name.partition(":")[0]
+    known = {t["tier"] for t in TIERS}
+    return base if base in known else "workstation"
+
+
+def tiers(store: Store) -> list[dict]:
+    from ..judges import base
+    from ..judges.usage import corroborated_for, measured_for, unmeasured_ecosystems
+    roles, _ = base._table(os.environ.get("SSVC_FLOORS_FILE") or str(base._FLOORS_FILE))
+    held = unmeasured_ecosystems()
+    runs = store.runs_list()                       # newest first
+    out = []
+    for t in TIERS:
+        role, rp = t["role"], roles.get(t["role"]) or {}
+        status = {}
+        for e in t["ecosystems"]:
+            second = sorted(r for r, p in roles.items() if role in (p.get("corroborate_by") or []) and e in corroborated_for(r))
+            if t["tier"] == "govulncheck":
+                status[e] = "settles alone"
+            elif rp.get("not_reachable") == float("inf"):
+                status[e] = "never settles not_reachable"
+            elif e in corroborated_for(role):
+                status[e] = "settles as a pair with " + "/".join(rp.get("corroborate_by") or ["?"])
+            elif e in held and e not in measured_for(role):
+                status[e] = ("second read for " + "/".join(second)) if second else "held (not measured)"
+            elif rp.get("corroborate"):
+                status[e] = "needs a second read (" + ", ".join(rp.get("corroborate_by") or []) + ")"
+            else:
+                status[e] = "settles alone"
+        mine = [r for r in runs if any(_tier_of(x) == t["tier"] for x in _tiers(r["judge"]))]
+        last = None
+        measured = [r for r in mine if r["kind"] == "run"]       # scans have no labels to score against
+        if measured:
+            r = measured[0]
+            full = store._run_full(r["name"]) or {}
+            st = next((f for f in full.get("funnel") or [] if _tier_of(f["tier"]) == t["tier"]), {})
+            last = {"name": r["name"], "judge": r["judge"], "updated": r["updated"],
+                    "entered": st.get("entered", 0), "settled_not_reachable": st.get("settled_not_reachable", 0),
+                    "said_not_reachable": st.get("not_reachable", 0) + st.get("held", 0),   # a hold turns the answer unsure "settled_reachable": st.get("settled_reachable", 0),
+                    "wrong_nr": st.get("wrong_nr", 0)}
+        scan = next((r for r in mine if r["kind"] == "scan"), None)
+        out.append({**{k: t[k] for k in ("tier", "what", "ecosystems", "sends")}, "role": role,
+                    "last_scan": {"name": scan["name"], "updated": scan["updated"]} if scan else None,
+                    "floors": {k: (str(v) if v == float("inf") else v) for k, v in rp.items()
+                               if k in ("reachable", "not_reachable")},
+                    "status": status, "runs": len(mine), "last": last})
+    return out
+
+
+def showcase(store: Store) -> dict:
+    """Curated highlights from <runs>/showcase.json (local, not shipped: run names are yours).
+    Each item: {"title", "why", "links": [{"label", "run" | "report"}], "public": bool}. Links
+    resolve only to listed run directories; a missing one is marked, never guessed."""
+    p = store.runs / "showcase.json"
+    data = _json(p) if p.is_file() else None
+    if not isinstance(data, dict):
+        return {"file": str(p), "items": []}
+    names = {d.name for d in store.run_dirs()}
+    items = []
+    for it in data.get("items") or []:
+        if not isinstance(it, dict):
+            continue
+        links = []
+        for ln in it.get("links") or []:
+            if not isinstance(ln, dict):
+                continue
+            target = ln.get("report") or ln.get("run") or ""
+            links.append({"label": str(ln.get("label") or target)[:80], "kind": "report" if ln.get("report") else "run",
+                          "name": target, "ok": target in names})
+        items.append({"title": str(it.get("title") or "")[:120], "why": str(it.get("why") or "")[:600],
+                      "public": bool(it.get("public", True)), "links": links})
+    return {"file": str(p), "items": items}
+
+
 # --- server ---------------------------------------------------------------------------
 
 def _watch_state(store: Store) -> tuple:
@@ -549,6 +658,10 @@ class Handler(BaseHTTPRequestHandler):
         q = parse_qs(u.query)
         if u.path == "/":
             return self._send(200, PAGE.encode(), "text/html; charset=utf-8")
+        if u.path == "/api/tiers":
+            return self._json(tiers(self.store))
+        if u.path == "/api/showcase":
+            return self._json(showcase(self.store))
         if u.path == "/api/config":
             return self._json(config(self.store))
         if u.path == "/api/pipeline":

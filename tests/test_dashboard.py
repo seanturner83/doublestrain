@@ -158,3 +158,31 @@ def test_scan_rows_count_their_decisions(tmp_path):
     (d / "summary.json").write_text(json.dumps({"name": "real-next-umami", "judge": "cascade"}))
     s = db.Store(tmp_path / "runs", tmp_path / "cases")
     assert s.scans()[0]["decisions"] == {"Attend": 2, "Track": 1}
+
+
+def test_funnel_counts_a_hold_appended_to_the_rationale(tmp_path):
+    """Stage runs hold an unmeasured ecosystem: the model's text comes first, the hold is appended."""
+    row = _row("a", "not_reachable", [], {"source": "split:workstation", "verdict": "unsure", "confidence": 0.97,
+               "rationale": "The app never calls it; not_reachable held: no measured floor for rubygems yet"})
+    f = db._funnel([row], "split:workstation")
+    assert f[0]["held"] == 1 and f[0]["settled_not_reachable"] == 0
+
+
+def test_showcase_links_only_listed_runs(runs):
+    (runs / "runs" / "showcase.json").write_text(json.dumps({"items": [
+        {"title": "php1", "why": "w", "links": [{"label": "run", "run": "20261104-090000-cascade-php1"},
+                                                {"label": "gone", "report": "scan-nope"},
+                                                {"label": "escape", "run": "../../etc/passwd"}]}]}))
+    sc = db.showcase(db.Store(runs / "runs", runs / "cases"))
+    assert [(ln["label"], ln["kind"], ln["ok"]) for ln in sc["items"][0]["links"]] == [
+        ("run", "run", True), ("gone", "report", False), ("escape", "run", False)]
+    assert db.showcase(db.Store(runs / "nothing", runs / "cases"))["items"] == []
+
+
+def test_tiers_status_comes_from_the_floors(runs):
+    t = {x["tier"]: x for x in db.tiers(db.Store(runs / "runs", runs / "cases"))}
+    assert t["govulncheck"]["status"] == {"go": "settles alone"}
+    assert t["split"]["status"]["rubygems"] == "settles as a pair with claude"
+    assert t["claude"]["status"]["rubygems"] == "second read for split"
+    assert t["shape"]["ecosystems"] == ["npm"]
+    assert t["jelly"]["last"]["name"] == "20261104-090000-cascade-php1" and t["jelly"]["last"]["entered"] == 3

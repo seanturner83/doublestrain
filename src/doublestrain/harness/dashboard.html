@@ -55,6 +55,17 @@ tr.click { cursor: pointer; } tr.click:hover td { background: var(--bg); } tr.se
 .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin: 6px 0 10px; flex-wrap: wrap; }
 .legend b { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
 .funnel { display: grid; gap: 8px; }
+.shows { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+.show { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; background: var(--bg); display: flex; flex-direction: column; gap: 6px; }
+.show h3 { margin: 0; font-size: 14px; } .show p { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.show .links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.show .links a { font-size: 12px; text-decoration: none; padding: 2px 9px; border-radius: 10px; border: 1px solid var(--accent); color: var(--accent); }
+.show .links a.missing { border-color: var(--line); color: var(--muted); pointer-events: none; }
+.eco { display: inline-block; margin: 1px 4px 1px 0; white-space: nowrap; }
+#tier-table td { white-space: normal; vertical-align: top; }
+#tier-table td:nth-child(2) { min-width: 220px; } #tier-table td:nth-child(3) { min-width: 150px; }
+#tier-table td:nth-child(4) { min-width: 300px; } #tier-table td:nth-child(6) { min-width: 260px; }
+#tier-table td:nth-child(6) a { word-break: break-all; color: var(--accent); }
 .tier { display: grid; grid-template-columns: 200px 1fr 470px; gap: 12px; align-items: center; }
 .tier .name { font-family: var(--mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
 .tier .stats { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -76,7 +87,8 @@ select, input { font: inherit; color: var(--ink); background: var(--panel); bord
 <header>
   <h1><!--MARK-->doublestrain funnel</h1>
   <nav>
-    <button data-tab="pipeline" class="on">Pipeline</button>
+    <button data-tab="showcase" class="on">Showcase</button>
+    <button data-tab="pipeline">Pipeline</button>
     <button data-tab="runs">Runs</button>
     <button data-tab="inference">Inference</button>
     <button data-tab="config">Config</button>
@@ -84,7 +96,14 @@ select, input { font: inherit; color: var(--ink); background: var(--panel); bord
   <div id="live"><span id="dot"></span><span id="livetext">connecting</span></div>
 </header>
 <main>
-<section id="pipeline" class="on">
+<section id="showcase" class="on">
+  <div class="panel"><h2>Highlights</h2><p class="note" id="show-note">Curated runs and reports, each with what it shows.</p><div class="shows" id="show-items"></div></div>
+  <div class="panel"><h2>Reachability tiers</h2>
+    <p class="note">What each tier does, where it runs, what it sends off the machine, and whether its not_reachable may settle a row on its own (from floors.toml). Numbers are from its newest measurement run; stage runs hold their ecosystem, so there they show what the tier said rather than what settled.</p>
+    <table id="tier-table"></table></div>
+</section>
+
+<section id="pipeline">
   <div class="cards" id="pipe-cards"></div>
   <div class="panel"><h2 id="pipe-funnel-title">Funnel</h2><p class="note">Advisory rows narrowing to the not_reachable answers that settled. Widths are row counts; side flows are where rows left.</p><div id="pipe-funnel"></div></div>
   <div class="panel">
@@ -163,7 +182,7 @@ function stage(frac, label, done) {
 }
 
 /* ---------------- tabs ---------------- */
-let tab = location.hash.slice(1) || "pipeline";
+let tab = location.hash.slice(1) || "showcase";
 function show(t) {
   tab = t; location.hash = t;
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.tab === t));
@@ -409,11 +428,37 @@ async function loadConfig() {
   table($("#env-table"), [{t: "variable", mono: true, f: ([k]) => k}, {t: "value", mono: true, f: ([, v]) => v}], Object.entries(c.env), {empty: "no SSVC_* variables set"});
 }
 
+/* ---------------- showcase ---------------- */
+async function loadShowcase() {
+  const [sc, tiers] = await Promise.all([getJSON("/api/showcase"), getJSON("/api/tiers")]);
+  $("#show-note").textContent = sc.items.length ? "Curated runs and reports, each with what it shows. From " + sc.file + "."
+    : "No highlights yet: add items to " + sc.file + " ({\"items\": [{\"title\", \"why\", \"links\": [{\"label\", \"run\" | \"report\"}]}]}).";
+  $("#show-items").replaceChildren(...sc.items.map((it) => h("div", {class: "show"},
+    h("h3", {}, it.title, it.public ? "" : h("span", {class: "pill held", style: "margin-left:6px"}, "private case")),
+    h("p", {}, it.why),
+    it.links.length ? h("div", {class: "links"}, ...it.links.map((l) => l.kind === "report"
+      ? h("a", {href: "/report?name=" + encodeURIComponent(l.name), target: "_blank", class: l.ok ? "" : "missing", title: l.name}, l.label + " ↗")
+      : h("a", {href: "#runs", class: l.ok ? "" : "missing", title: l.name, onclick: (ev) => { ev.preventDefault(); selRun = l.name; show("runs"); }}, l.label))) : "")));
+  const st = (v) => h("span", {class: "pill " + (v.startsWith("settles alone") ? "ok" : v.startsWith("held") ? "held" : v.startsWith("never") ? "" : "warn")}, v);
+  table($("#tier-table"), [
+    {t: "tier", mono: true, f: (t) => t.tier},
+    {t: "what it does", f: (t) => h("span", {style: "font-size:12px"}, t.what)},
+    {t: "sends off the machine", f: (t) => h("span", {style: "font-size:12px"}, t.sends)},
+    {t: "not_reachable, by ecosystem", f: (t) => h("div", {}, ...Object.entries(t.status).map(([e, v]) => h("div", {class: "eco"}, h("span", {class: "mono"}, e + " "), st(v))))},
+    {t: "floors (R / NR)", mono: true, f: (t) => `${t.floors.reachable ?? "–"} / ${t.floors.not_reachable ?? "–"}`},
+    {t: "newest measurement run", f: (t) => t.last ? h("div", {},
+      h("a", {href: "#runs", class: "mono", title: t.last.judge, onclick: (ev) => { ev.preventDefault(); selRun = t.last.name; show("runs"); }}, t.last.name),
+      h("div", {class: "note", style: "font-size:11.5px"}, `${t.last.updated.slice(0, 10)} · in ${fmt(t.last.entered)} · said NR ${fmt(t.last.said_not_reachable)} · settled NR ${fmt(t.last.settled_not_reachable)}`
+        + (t.last.wrong_nr ? ` (${t.last.wrong_nr} wrong)` : "") + (t.last_scan ? ` · last scan ${t.last_scan.updated.slice(0, 10)}` : ""))) : "never run"},
+    {t: "runs", num: true, f: (t) => t.runs},
+  ], tiers);
+}
+
 /* ---------------- live updates ---------------- */
 const loaded = {};
 function refresh(t) {
-  const f = {pipeline: loadPipeline, runs: loadRuns, inference: loadInference, config: loadConfig}[t];
-  if (f) f().catch(() => {}).finally(() => { loaded[t] = Date.now(); });
+  const f = {showcase: loadShowcase, pipeline: loadPipeline, runs: loadRuns, inference: loadInference, config: loadConfig}[t];
+  if (f) f().catch((e) => console.error("dashboard: loading " + t + " failed:", e)).finally(() => { loaded[t] = Date.now(); });
 }
 let pending = null;
 function soon(fn, ms = 1200) { clearTimeout(pending); pending = setTimeout(fn, ms); }
