@@ -121,7 +121,7 @@ class JevJudge:
         if _base_url() == _DEFAULT_BASE_URL and not _api_key():
             return None   # hosted Jev without a key: unavailable, no claim
         u = usage_summary(q.repo_path, q.ecosystem, q.dependency, q.vuln_symbols, q.import_name,
-                          version=q.version)
+                          version=q.version, advisory=q.advisory)
         state = {
             "dependency": q.dependency[:120],
             "vulnerable_symbol": ", ".join(q.vuln_symbols)[:200] or "(unspecified)",

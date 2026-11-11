@@ -426,7 +426,7 @@ def for_query(repo: str | Path, dependency: str, version: str = "", limit: int =
         return [], []
     target = cs[0][-1]
     get = {"cargo": fetch_crate, "go": fetch_gomodule, "pypi": fetch_pypi, "maven": fetch_maven,
-           "composer": fetch_composer}.get(ecosystem, fetch)
+           "composer": fetch_composer, "rubygems": fetch_rubygems}.get(ecosystem, fetch)
     dependents = sorted((p for p, kids in g.edges.items() if p and target in kids),
                         key=lambda p: (p.count("node_modules/"), g.nodes[p]["name"]))
     got, notes, seen = [], [], set()
@@ -1121,4 +1121,209 @@ def _fetch_composer(name: str, version: str, integrity: str) -> Path:
                                     "keep": list(COMPOSER_KEEP),
                                     "fetched": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), **stats}, indent=1))
     logger.info("pkgsrc: composer %s@%s -> %s (%d files)", name, version, final, stats["written"])
+    return final
+
+
+# --- RubyGems --------------------------------------------------------------------------
+# A Gemfile.lock pins each gem to a version but carries no hash unless a CHECKSUMS section
+# (Bundler >= 2.5) is present. Integrity therefore rests on rubygems.org's published
+# SHA-256 of the `.gem` file: the lock's `sha256=` when it has one, otherwise the compact
+# index's `checksum:` for that exact version (SSVC_RUBYGEMS_REGISTRY_INTEGRITY, default on;
+# "0" refuses gems with no lock hash, as for npm/PyPI). Either proves the bytes are what
+# rubygems.org publishes for the version; a published version's `.gem` cannot be replaced
+# (yanking removes it), which narrows the gap. The pure-Ruby `<name>-<version>.gem` is
+# always fetched (platform gems ship the same lib/*.rb); its source is read from the inner
+# data.tar.gz. Only the gem name and version are sent. A git-sourced gem is fetched by
+# commit like Composer (allowlisted hosts, redirects off, nothing checked out).
+
+RUBY_EXT = (".rb",)
+RUBYGEMS_KEEP = (".rb", ".rake", ".ru")
+MAX_GEM = 60 * 2**20
+_RUBYGEMS_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")
+_RUBYVER = re.compile(r"^[0-9][0-9A-Za-z.]{0,63}$")
+
+
+def rubygems_dl() -> str:
+    r = os.environ.get("SSVC_RUBYGEMS_URL", "https://rubygems.org").rstrip("/")
+    if not r.startswith("https://"):
+        raise Rejected(f"RubyGems host must be https: {r}")
+    return r
+
+
+def rubygems_index() -> str:
+    r = os.environ.get("SSVC_RUBYGEMS_INDEX", "https://index.rubygems.org").rstrip("/")
+    if not r.startswith("https://"):
+        raise Rejected(f"RubyGems compact index must be https: {r}")
+    return r
+
+
+def rubygems_registry_integrity_on() -> bool:
+    return os.environ.get("SSVC_RUBYGEMS_REGISTRY_INTEGRITY", "1") not in ("0", "false", "no", "")
+
+
+def rubygems_checksum(name: str, version: str) -> str:
+    """rubygems.org's compact-index SHA-256 (hex) of the pure-Ruby `<name>-<version>.gem`,
+    or "" if the version has no unplatformed line. Cached; only name is sent."""
+    if not _RUBYGEMS_NAME.fullmatch(name) or not _RUBYVER.fullmatch(version):
+        return ""
+    cf = cache_root() / "rubygems-info" / f"{name}.txt"
+    try:
+        body = cf.read_bytes() if cf.is_file() else _get(f"{rubygems_index()}/info/{name}", MAX_META, timeout=30)
+    except Rejected:
+        return ""
+    if not cf.is_file():
+        cf.parent.mkdir(parents=True, exist_ok=True)
+        cf.write_bytes(body)
+    for ln in body.decode("utf-8", "replace").splitlines():
+        token = ln.split(" ", 1)[0]
+        if token == version:                 # unplatformed line only (no `-<platform>`)
+            m = re.search(r"checksum:([0-9a-f]{64})", ln)
+            return m.group(1).lower() if m else ""
+    return ""
+
+
+def _extract_gem(gem: bytes, dest: Path, keep: tuple[str, ...]) -> dict:
+    """Write the kept source files of a VERIFIED `.gem` (an outer tar holding
+    data.tar.gz) under `dest`. The inner tar's members are `lib/...` with no wrapper
+    directory, so paths are kept as they are (strip=0). Same caps and refusals as `extract`."""
+    try:
+        outer = tarfile.open(fileobj=io.BytesIO(gem), mode="r:")
+    except tarfile.TarError as exc:
+        raise Rejected(f"bad gem (outer tar): {exc}") from exc
+    data_gz = b""
+    with outer:
+        for m in outer:
+            if m.isreg() and m.name.lstrip("./") == "data.tar.gz":
+                fh = outer.extractfile(m)
+                data_gz = fh.read(MAX_TGZ + 1) if fh else b""
+                if len(data_gz) > MAX_TGZ:
+                    raise Rejected("gem data.tar.gz exceeds cap")
+                break
+    if not data_gz:
+        raise Rejected("gem has no data.tar.gz")
+    raw = _inflate(data_gz)
+    stats = {"written": 0, "bytes": 0, "skipped_type": 0, "skipped_ext": 0, "skipped_size": 0, "skipped_dup": 0}
+    seen: set[str] = set()
+    dest.mkdir(mode=0o755)
+    try:
+        tf = tarfile.open(fileobj=io.BytesIO(raw), mode="r:")
+    except tarfile.TarError as exc:
+        raise Rejected(f"bad gem (data tar): {exc}") from exc
+    with tf:
+        for i, m in enumerate(tf):
+            if i >= MAX_MEMBERS:
+                raise Rejected("too many tar members")
+            parts = _safe_parts(m.name, strip=0)
+            if m.isdir():
+                continue
+            if not m.isreg():
+                stats["skipped_type"] += 1
+                continue
+            if not parts or not parts[-1].lower().endswith(keep):
+                stats["skipped_ext"] += 1
+                continue
+            if m.size > MAX_FILE or stats["bytes"] + m.size > MAX_WRITTEN:
+                stats["skipped_size"] += 1
+                continue
+            key = "/".join(parts).casefold()
+            if key in seen:
+                stats["skipped_dup"] += 1
+                continue
+            seen.add(key)
+            fh = tf.extractfile(m)
+            body = fh.read(MAX_FILE + 1) if fh else b""
+            target = dest.joinpath(*parts)
+            try:
+                target.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+                fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+            except (FileExistsError, NotADirectoryError):
+                stats["skipped_dup"] += 1
+                continue
+            with os.fdopen(fd, "wb") as out:
+                out.write(body[:MAX_FILE])
+            os.chmod(target, 0o444)
+            stats["written"] += 1
+            stats["bytes"] += len(body)
+    return stats
+
+
+def fetch_rubygems(name: str, version: str, integrity: str) -> Path:
+    with keylock(("pkgsrc", "rubygems", name, version, integrity)):
+        return _fetch_rubygems(name, version, integrity)
+
+
+def _fetch_rubygems(name: str, version: str, integrity: str) -> Path:
+    """Directory holding a gem's Ruby source (.rb/.rake/.ru). `integrity` is
+    depgraph.rubygems_integrity's `sha256:<hex>` (the lock's CHECKSUMS value), `git+<url>#<sha>`
+    (a GIT-sourced gem), or "" (verify against the compact index). Raises Rejected."""
+    if not _RUBYGEMS_NAME.fullmatch(name) or len(version) > 64 or not _RUBYVER.fullmatch(version):
+        raise Rejected(f"invalid gem {name!r}@{version!r}")
+    root = cache_root()
+    if integrity.startswith("git+"):
+        url, _, sha = integrity[4:].rpartition("#")
+        sha = sha.lower()
+        m = _GIT_URL.fullmatch(url)
+        if not m or not _SHA1.fullmatch(sha) or any(p in (".", "..") for p in m.group(2).split("/")):
+            raise Rejected(f"{name}@{version}: unusable git source {url!r}")
+        if m.group(1).lower() not in composer_git_hosts():
+            raise Rejected(f"{name}@{version}: git host {m.group(1)} not in SSVC_COMPOSER_GIT_HOSTS")
+        repo_url = f"https://{m.group(1)}/{m.group(2).removesuffix('.git')}"
+        final = root / f"rubygems+{name}@{version}-{sha[:12]}"
+        manifest = final.with_name(final.name + ".json")
+        if final.is_dir() and manifest.is_file():
+            return final
+        root.mkdir(parents=True, exist_ok=True)
+        staging = Path(tempfile.mkdtemp(prefix=".staging-", dir=root))
+        try:
+            gitdir = staging / "g.git"
+            gitdir.mkdir()
+            _git(["init", "-q", "--bare", "."], gitdir, 30)
+            _git(["fetch", "-q", "--depth", "1", "--no-tags", "--no-write-fetch-head",
+                  repo_url + ".git", sha], gitdir, 300)
+            if _dir_bytes(gitdir) > MAX_GIT_REPO:
+                raise Rejected(f"{name}@{version}: repository too large")
+            stats = _git_extract(gitdir, sha, staging / "src", RUBYGEMS_KEEP)
+            if final.exists():
+                return final
+            os.rename(staging / "src", final)
+        finally:
+            shutil.rmtree(staging, ignore_errors=True)
+        verified = {"git_commit": sha, "repository": repo_url}
+    else:
+        lock_sha = integrity[7:].lower() if integrity.startswith("sha256:") else ""
+        if lock_sha and not _SHA256.fullmatch(lock_sha):
+            raise Rejected(f"{name}@{version}: unusable lock checksum {integrity!r}")
+        want = lock_sha
+        registry_only = False
+        if not want:
+            if not rubygems_registry_integrity_on():
+                raise Rejected(f"{name}@{version}: no lock checksum and registry integrity is off")
+            want = rubygems_checksum(name, version)
+            registry_only = True
+            if not want:
+                raise Rejected(f"{name}@{version}: no checksum on the compact index")
+        final = root / f"rubygems+{name}@{version}-{want[:12]}"
+        manifest = final.with_name(final.name + ".json")
+        if final.is_dir() and manifest.is_file():
+            return final
+        url = f"{rubygems_dl()}/gems/{name}-{version}.gem"
+        data = _get(url, MAX_GEM)
+        if hashlib.sha256(data).hexdigest() != want:
+            raise Rejected(f"{name}@{version}: .gem does not match the "
+                           f"{'compact index' if registry_only else 'lockfile'} sha256")
+        root.mkdir(parents=True, exist_ok=True)
+        staging = Path(tempfile.mkdtemp(prefix=".staging-", dir=root))
+        try:
+            stats = _extract_gem(data, staging / "src", RUBYGEMS_KEEP)
+            if final.exists():
+                return final
+            os.rename(staging / "src", final)
+        finally:
+            shutil.rmtree(staging, ignore_errors=True)
+        verified = {"lockfile": ["sha256"]} if lock_sha else {"lockfile": [], "registry": ["sha256"],
+                                                               "registry_only": True}
+    manifest.write_text(json.dumps({"name": name, "version": version, "ecosystem": "rubygems",
+                                    "verified": verified,
+                                    "fetched": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), **stats}, indent=1))
+    logger.info("pkgsrc: rubygems %s@%s -> %s (%d files)", name, version, final, stats["written"])
     return final

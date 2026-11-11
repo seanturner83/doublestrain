@@ -227,6 +227,35 @@ def composer_integrity(p) -> str:
     return ""
 
 
+def rubygems_integrity(p) -> str:
+    """How pkgsrc verifies a gem's source: a GIT-sourced gem by its pinned commit
+    (`git+<url>#<sha>`), a GEM gem by the lock's CHECKSUMS sha256 (`sha256:<hex>`), else ""
+    (pkgsrc falls back to rubygems.org's compact-index checksum)."""
+    if p.git_url and p.git_ref:
+        return f"git+{p.git_url}#{p.git_ref}"
+    if p.sha256:
+        return f"sha256:{p.sha256}"
+    return ""
+
+
+def _from_rubygems(repo: Path) -> Graph | None:
+    """Gemfile.lock as a graph: nodes are `name@version`, edges each gem's runtime
+    dependencies; `dev` = reached only from a development/test-group root (Gemfile groups)."""
+    from .. import rubygems
+    lock = rubygems.load(repo)
+    if lock is None:
+        return None
+    runtime = lock.runtime()
+    nodes = {i: {"name": p.name, "version": p.version, "dev": i not in runtime,
+                 "integrity": rubygems_integrity(p), "local": p.local} for i, p in lock.pkgs.items()}
+    edges = {i: tuple(c for c in lock.edges.get(i, ()) if c in nodes) for i in nodes}
+    roots = (lock.prod_roots | lock.dev_roots) or set(nodes)
+    edges[ROOT] = tuple(sorted(r for r in roots if r in nodes))
+    prod = {lock.pkgs[i].name for i in lock.prod_roots if i in lock.pkgs}
+    dev = {lock.pkgs[i].name for i in lock.dev_roots if i in lock.pkgs}
+    return Graph(nodes, edges, frozenset(prod), frozenset(dev - prod))
+
+
 def _from_composer(repo: Path) -> Graph | None:
     """composer.lock(s) as a graph: nodes are `name@version`, edges each package's own
     `require` (resolved within its lock, `replace`/`provide` included); `dev` = only in
@@ -257,6 +286,8 @@ def load(repo: Path, ecosystem: str = "npm") -> Graph | None:
         return _from_maven(Path(repo))
     if ecosystem == "composer":
         return _from_composer(Path(repo))
+    if ecosystem == "rubygems":
+        return _from_rubygems(Path(repo))
     from .. import npmlock
     lock = npmlock.find(Path(repo))
     return _load(str(lock), lock.stat().st_mtime) if lock is not None else None

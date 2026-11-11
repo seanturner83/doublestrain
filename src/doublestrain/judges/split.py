@@ -191,20 +191,39 @@ _PHP_SPEC_SYSTEM = SPEC_SYSTEM.replace("third-party npm package's", "third-party
 _PHP_SPEC_ID = hashlib.sha256((SPEC_ID + _PHP_SPEC_SYSTEM).encode()).hexdigest()[:8]
 
 
+# Ruby gems: the same prompt. Rails and other frameworks wire library code by convention
+# (railties/engines, initializers, Rack middleware, autoloaded constants), so a condition
+# is often a registration or a loaded constant rather than an explicit call.
+_RUBY_SPEC_NOTE = """
+Ruby gems: each listed directory is a gem's source (`<gem>@<version>`); code uses it by
+`require` (the require path can differ from the gem name: activesupport -> 'active_support')
+and by the constants it defines (`Nokogiri::HTML`, `RestClient.get`). Entry points are
+public classes and methods an application calls, and the framework pieces a gem registers:
+a Railtie or engine, an initializer, Rack middleware, an ActiveSupport concern or
+monkey-patch, a Sidekiq worker. A condition can be a configuration setting
+(`config/*.yml`, an initializer, `ENV`), a Ruby version or C-extension build, or an option
+passed to the entry point. Rails autoloads constants, so a gem can run without an explicit
+`require`.
+"""
+_RUBY_SPEC_SYSTEM = SPEC_SYSTEM.replace("third-party npm package's", "third-party Ruby gem's") + _RUBY_SPEC_NOTE
+_RUBY_SPEC_ID = hashlib.sha256((SPEC_ID + _RUBY_SPEC_SYSTEM).encode()).hexdigest()[:8]
+
+
 def spec_system(ecosystem: str) -> tuple[str, str]:
     """(system prompt, id) for the trigger spec in this ecosystem."""
     return {"cargo": (_CARGO_SPEC_SYSTEM, _CARGO_SPEC_ID),
             "go": (_GO_SPEC_SYSTEM, _GO_SPEC_ID),
             "pypi": (_PY_SPEC_SYSTEM, _PY_SPEC_ID),
             "maven": (_JVM_SPEC_SYSTEM, _JVM_SPEC_ID),
-            "composer": (_PHP_SPEC_SYSTEM, _PHP_SPEC_ID)}.get(ecosystem, (SPEC_SYSTEM, SPEC_ID))
+            "composer": (_PHP_SPEC_SYSTEM, _PHP_SPEC_ID),
+            "rubygems": (_RUBY_SPEC_SYSTEM, _RUBY_SPEC_ID)}.get(ecosystem, (SPEC_SYSTEM, SPEC_ID))
 
 
 # ecosystems split has a spec and match prompt for (and dependency source to derive specs from)
-ECOSYSTEMS = ("npm", "cargo", "go", "pypi", "maven", "composer")
+ECOSYSTEMS = ("npm", "cargo", "go", "pypi", "maven", "composer", "rubygems")
 
 _WHAT = {"cargo": "Rust crate", "go": "Go module", "pypi": "Python distribution", "maven": "Maven artifact",
-         "composer": "PHP Composer package"}
+         "composer": "PHP Composer package", "rubygems": "Ruby gem"}
 
 
 MATCH_SYSTEM = """\
@@ -288,6 +307,16 @@ arrays. When a framework could route attacker input to a trigger through code yo
 see, answer unsure, not not_reachable.
 """
 _PHP_MATCH_SYSTEM = MATCH_SYSTEM + _PHP_MATCH_NOTE
+_RUBY_MATCH_NOTE = """
+Ruby: an app uses a gem through `require` and the constants it exposes, and through the
+framework that wires it: a Rails Railtie or engine loads code at boot, initializers run
+on startup, Rack middleware sees every request, and Rails autoloads constants, so gem code
+can run without an explicit require in the excerpts. Request input (Rails `params`, the
+request body, query and form fields, headers, cookies, uploaded files) is
+attacker-influenced; Rails turns `a[b]=1` into a hash. When a framework could route
+attacker input to a trigger through code you cannot see, answer unsure, not not_reachable.
+"""
+_RUBY_MATCH_SYSTEM = MATCH_SYSTEM + _RUBY_MATCH_NOTE
 # Per-ecosystem prompt ids for the answer cache (`query_salt`): npm's answers stay keyed
 # as before; Rust and Go answers change key when their spec or match prompt changes.
 _SALT = {eco: "-" + hashlib.sha256((sid + mat).encode()).hexdigest()[:8]
@@ -295,7 +324,8 @@ _SALT = {eco: "-" + hashlib.sha256((sid + mat).encode()).hexdigest()[:8]
                                ("go", _GO_SPEC_ID, _GO_MATCH_SYSTEM),
                                ("pypi", _PY_SPEC_ID, _PY_MATCH_SYSTEM),
                                ("maven", _JVM_SPEC_ID + "jc1", _JVM_MATCH_SYSTEM),
-                               ("composer", _PHP_SPEC_ID, _PHP_MATCH_SYSTEM))}
+                               ("composer", _PHP_SPEC_ID, _PHP_MATCH_SYSTEM),
+                               ("rubygems", _RUBY_SPEC_ID, _RUBY_MATCH_SYSTEM))}
 
 
 def _spec_cache() -> Path:
@@ -773,7 +803,7 @@ class SplitJudge:
             return None
         u = usage_summary(q.repo_path, q.ecosystem, q.dependency,
                           tuple(q.vuln_symbols) + tuple(_entry_tokens(spec["triggers"])),
-                          q.import_name, version=q.version, callers_symbols=q.vuln_symbols)
+                          q.import_name, version=q.version, callers_symbols=q.vuln_symbols, advisory=q.advisory)
         lines = [f"- {t['entry']} [{t['package']}] condition: {t['condition']}; input: {t['input']}"
                  for t in spec["triggers"]]
         spec_text = ("\n".join(lines) if lines else
@@ -795,7 +825,7 @@ class SplitJudge:
                 "Does the application reach the vulnerable code as the spec describes?")
         d, err = self.matcher.complete({"cargo": _CARGO_MATCH_SYSTEM, "go": _GO_MATCH_SYSTEM,
                                         "pypi": _PY_MATCH_SYSTEM, "maven": _JVM_MATCH_SYSTEM,
-                                        "composer": _PHP_MATCH_SYSTEM}.get(q.ecosystem, MATCH_SYSTEM),
+                                        "composer": _PHP_MATCH_SYSTEM, "rubygems": _RUBY_MATCH_SYSTEM}.get(q.ecosystem, MATCH_SYSTEM),
                                        user, VERDICT_SCHEMA, purpose="match")
         if d is None:
             logger.warning("split: matcher %s failed (%s)", self.matcher.name, err)

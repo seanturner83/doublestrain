@@ -75,3 +75,26 @@ evidence = [
 ]
 verified = "2026-10-20, read in the aiohttp 3.9.5 source"
 upstream = ""
+
+[[advisory]]
+id = "CVE-2025-68696"
+package = "httparty"
+ecosystem = "rubygems"
+versions = "<0.24.0"
+kind = "widens"
+note = """The advisory frames the SSRF as an absolute-URL path bypassing a configured
+base_uri, but the request to a caller-supplied host also happens with no base_uri set. In
+HTTParty::Request#uri, an absolute-URL path is taken as the request URI as-is (new_uri =
+path.clone); base_uri is prepended for a relative path. A string passed to get/post is
+parsed straight into that path. So any app that passes a user-controlled URL to
+HTTParty.get (or any HTTParty verb / an included HTTParty class) reaches the SSRF whether
+or not base_uri is configured; a domain blocklist is a different control from the base_uri
+boundary the text describes."""
+evidence = [
+  { path = "httparty@0.21.0/lib/httparty/request.rb", line = 85, quote = "uri_adapter.parse(uri).normalize" },
+  { path = "httparty@0.21.0/lib/httparty/request.rb", line = 110, quote = "elsif path.relative?" },
+  { path = "httparty@0.21.0/lib/httparty/request.rb", line = 111, quote = "new_uri = options[:uri_adapter].parse(\"#{base_uri}#{path}\").normalize" },
+  { path = "httparty@0.21.0/lib/httparty/request.rb", line = 113, quote = "new_uri = path.clone" },
+]
+verified = "2026-11-07, read in the httparty 0.21.0 gem"
+upstream = ""

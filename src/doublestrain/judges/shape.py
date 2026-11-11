@@ -1215,7 +1215,7 @@ class ShapeJudge:
         tokens = _entry_tokens(spec["triggers"])
         sh = extract_shapes(q.repo_path, packages, tokens, target=q.dependency)
         u = usage_summary(q.repo_path, q.ecosystem, q.dependency, tuple(q.vuln_symbols) + tuple(tokens),
-                          q.import_name, version=q.version)
+                          q.import_name, version=q.version, advisory=q.advisory)
         target = next(d for s, d in sources if s.rsplit("@", 1)[0] == q.dependency)
         spec_text = ("\n".join(f"- {t['entry']} [{t['package']}] condition: {t['condition']}; input: {t['input']}"
                                for t in spec["triggers"])

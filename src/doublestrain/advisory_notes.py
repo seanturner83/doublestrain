@@ -125,9 +125,10 @@ def check(notes=None) -> list[str]:
             by_spec.setdefault(s["path"].split("/", 1)[0], []).append(s)
         for spec, steps in by_spec.items():
             name, _, version = spec.rpartition("@")
+            fetcher = {"pypi": pkgsrc.fetch_pypi, "composer": pkgsrc.fetch_composer,
+                       "rubygems": pkgsrc.fetch_rubygems, "cargo": pkgsrc.fetch_crate}.get(n.ecosystem, pkgsrc.fetch)
             try:
-                src = (pkgsrc.fetch_pypi(name, version, "") if n.ecosystem == "pypi"
-                       else pkgsrc.fetch(name, version, ""))
+                src = fetcher(name, version, "")
             except pkgsrc.Rejected as exc:
                 problems.append(f"{n.id}: {spec}: {exc}")
                 continue

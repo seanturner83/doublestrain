@@ -29,6 +29,7 @@ _EXTS = {
     "cargo": (".rs",),
     "maven": (".java", ".kt", ".kts", ".scala", ".groovy"),
     "composer": (".php", ".phtml", ".inc"),
+    "rubygems": (".rb", ".rake", ".ru"),
 }
 _SKIP_DIRS = {".git", "node_modules", "vendor", "dist", "build", ".venv", "venv",
               "__pycache__", ".tox", "coverage", ".next"}
@@ -38,7 +39,8 @@ _MAX_FILE_BYTES = 512 * 1024
 PREPASS_VERSION = 8
 
 _TEST_DIRS = {"test", "tests", "__tests__", "spec", "specs", "testing", "e2e"}
-_TEST_FILE = re.compile(r"(\.(test|spec)\.[cm]?[jt]sx?$|^test_.*\.py$|_test\.(py|go)$|^conftest\.py$|Test\.php$)")
+_TEST_FILE = re.compile(r"(\.(test|spec)\.[cm]?[jt]sx?$|^test_.*\.py$|_test\.(py|go|rb)$|_spec\.rb$|"
+                        r"^conftest\.py$|Test\.php$)")
 
 
 @dataclass
@@ -68,8 +70,8 @@ def is_test_path(rel: Path) -> bool:
 
 def _bindings(ecosystem: str, line: str, import_name: str, dep: str) -> list[str]:
     """Local names an import line binds the dependency to (for dynamic-access checks)."""
-    if ecosystem in ("cargo", "go", "maven", "composer"):
-        return []       # no runtime name lookup to bind (JVM reflection, PHP `new $class`: _dynamic_res)
+    if ecosystem in ("cargo", "go", "maven", "composer", "rubygems"):
+        return []       # no runtime name lookup to bind (JVM reflection, PHP `new $class`, Ruby const_get: _dynamic_res)
     if ecosystem == "pypi":
         for mod in _py_modules(dep, import_name):
             m = re.match(rf"\s*import\s+{re.escape(mod)}(?:\s+as\s+(\w+))?", line)
@@ -137,7 +139,7 @@ def _is_comment(ecosystem: str, ln: str) -> bool:
     t = ln.lstrip()
     if ecosystem == "composer":                # `#` comments, but `#[Attribute]` is code
         return t.startswith(("//", "/*", "*")) or (t.startswith("#") and not t.startswith("#["))
-    return t.startswith("#") if ecosystem == "pypi" else t.startswith(("//", "/*", "*"))
+    return t.startswith("#") if ecosystem in ("pypi", "rubygems") else t.startswith(("//", "/*", "*"))
 
 
 def _dynamic_res(ecosystem: str, names: list[str]) -> list[re.Pattern[str]]:
@@ -152,6 +154,11 @@ def _dynamic_res(ecosystem: str, names: list[str]) -> list[re.Pattern[str]]:
     elif ecosystem == "composer":
         # classes named at run time: `new $class`, `$class::make()`, call_user_func, reflection
         pats.append(re.compile(r"\bnew\s+\$|\$\w+\s*::\s*\w|\bcall_user_func(?:_array)?\(|\bnew\s+\\?ReflectionClass\(\s*\$"))
+    elif ecosystem == "rubygems":
+        # code and constants named at run time: const_get, a non-literal require, send/public_send,
+        # Rails' String#constantize
+        pats.append(re.compile(r"\b(?:Object\.)?const_get\(|\bconstantize\b|\b(?:public_)?send\(|"
+                               r"\brequire(?:_relative)?\s+(?!['\"])"))
     elif ecosystem not in ("go", "cargo"):
         pats.append(re.compile(r"""\b(?:require|import)\(\s*(?!['"`]|\))"""))   # non-literal require()/import()
         if names:
@@ -189,6 +196,19 @@ def _import_re(ecosystem: str, dep: str, import_name: str, root: Path | None = N
             return re.compile(r"(?!x)x")                         # classmap/files autoload: no import sites claimed
         alt = "|".join(re.escape(n) for n in ns) + "|" + "|".join(re.escape(n.replace("\\", "\\\\")) for n in ns)
         return re.compile(rf"(?<![\w\\])\\?(?:{alt})\\")
+    if ecosystem == "rubygems":
+        # a gem is named by a `require 'name'` (the require path often differs from the gem
+        # name: activesupport -> 'active_support') and by the top-level constant(s) it defines
+        # (`Nokogiri::HTML`, `RestClient.get`). require_relative loads app files, not gems.
+        from .. import rubygems
+        reqs = [import_name] if import_name else rubygems.require_names(dep, root)
+        cons = [] if import_name else rubygems.constants(dep, root)
+        ralt = "|".join(re.escape(r) for r in reqs)
+        pat = rf"""(?:^|[^\w])require\s*\(?\s*['"](?:{ralt})(?:/[^'"]*)?['"]"""
+        if cons:
+            calt = "|".join(re.escape(c) for c in sorted(cons, key=len, reverse=True))
+            pat += rf"""|(?<![\w:])(?:{calt})(?![\w])"""
+        return re.compile(pat)
     if ecosystem == "pypi":
         # `import yaml`, `import os, yaml as y`, `import yaml.constructor`, `from yaml import x`,
         # `from yaml.loader import x`; a distribution may provide several modules
@@ -238,9 +258,10 @@ def _chain_section(u: Usage, root: Path, ecosystem: str, dependency: str, versio
                    exts, max_sites: int) -> list[str]:
     """Lockfile dependency chains + where the app imports each chain's top-level package."""
     from . import depgraph
-    if ecosystem not in ("npm", "cargo", "go", "pypi", "maven", "composer"):
+    if ecosystem not in ("npm", "cargo", "go", "pypi", "maven", "composer", "rubygems"):
         return []
     lockname = {"cargo": "Cargo.lock", "go": "go.mod", "pypi": "the Python lock", "composer": "composer.lock",
+                "rubygems": "Gemfile.lock",
                 "maven": "the release classpath (each jar's embedded pom.xml)"}.get(ecosystem, "package-lock.json")
     g = depgraph.load(root, ecosystem)
     if g is None:
@@ -273,7 +294,7 @@ def _chain_section(u: Usage, root: Path, ecosystem: str, dependency: str, versio
                 flines = f.read_text(errors="replace").splitlines()
                 tl = rust_test_lines(flines) if ecosystem == "cargo" else set()
                 for i, ln in enumerate(flines, 1):
-                    if imp.search(ln) and not (ecosystem in ("cargo", "composer") and _is_comment(ecosystem, ln)):
+                    if imp.search(ln) and not (ecosystem in ("cargo", "composer", "rubygems") and _is_comment(ecosystem, ln)):
                         tag = " (test code)" if is_test_path(rel) or i in tl else ""
                         sites.append(f"{rel}:{i}: {ln.strip()[:160]}{tag}")
             except OSError:
@@ -295,7 +316,7 @@ def copies_note(repo_path: str, ecosystem: str, dependency: str, version: str) -
     copy those imports resolve to. "" when only one version is installed. No app source:
     lockfile paths, names and versions only (it goes to the shape tier too)."""
     from . import depgraph
-    if not version or ecosystem not in ("npm", "cargo", "go", "pypi", "composer"):
+    if not version or ecosystem not in ("npm", "cargo", "go", "pypi", "composer", "rubygems"):
         return ""
     g = depgraph.load(Path(repo_path).expanduser(), ecosystem)
     if g is None:
@@ -337,7 +358,7 @@ def copies_note(repo_path: str, ecosystem: str, dependency: str, version: str) -
 
 def usage_summary(repo_path: str, ecosystem: str, dependency: str, vuln_symbols=(),
                   import_name: str = "", max_sites: int = 25, *, version: str = "",
-                  callers_symbols=None) -> Usage:
+                  callers_symbols=None, advisory: str = "") -> Usage:
     """`callers_symbols`: the advisory's own symbols for the pycallers note when
     `vuln_symbols` carries extra tokens (split's spec entries), so the note matches the one
     CachedJudge keys on."""
@@ -361,7 +382,7 @@ def usage_summary(repo_path: str, ecosystem: str, dependency: str, vuln_symbols=
         tl = rust_test_lines(lines) if ecosystem == "cargo" and not tag else set()
         site = lambda i, ln: f"{rel}:{i}: {ln.strip()[:160]}{tag or (' (test code)' if i in tl else '')}"  # noqa: E731
         imports = [(i, ln) for i, ln in enumerate(lines, 1) if imp.search(ln)
-                   and not (ecosystem in ("cargo", "composer") and _is_comment(ecosystem, ln))]   # `///` docs name paths
+                   and not (ecosystem in ("cargo", "composer", "rubygems") and _is_comment(ecosystem, ln))]   # `///` docs name paths
         u.import_sites += [site(i, ln) for i, ln in imports]
         names = [n for _, ln in imports for n in _bindings(ecosystem, ln, import_name, dependency)]
         dyn = _dynamic_res(ecosystem, names) if imports or ecosystem != "pypi" else []
@@ -373,7 +394,7 @@ def usage_summary(repo_path: str, ecosystem: str, dependency: str, vuln_symbols=
                 continue
             # JVM reflection loads by name from any file, whatever it imports
             if any(d.search(ln) for d in dyn) and (imports or "require" in ln or "import" in ln
-                                                   or ecosystem in ("maven", "composer")):
+                                                   or ecosystem in ("maven", "composer", "rubygems")):
                 if (_LOCAL_LOAD.search(ln) or (local_fn and local_fn.search(ln))) and not any(
                         d.search(ln) for d in dyn[1:]):     # path-built local file load only
                     continue
@@ -431,6 +452,13 @@ def usage_summary(repo_path: str, ecosystem: str, dependency: str, vuln_symbols=
         u.framework = http_client_note(repo_path, ecosystem, dependency, version)
         if u.framework:
             parts.append(u.framework)
+    if ecosystem == "rubygems":
+        # a production gem that reaches REXML's tree parser on untrusted XML (rb3: ruby-oembed
+        # parses attacker oembed XML via REXML::Document; the app's own code never names REXML)
+        from .rubyclients import rexml_bridge_note
+        u.framework = rexml_bridge_note(repo_path, ecosystem, dependency, advisory, version)
+        if u.framework:
+            parts.append(u.framework)
     parts += _chain_section(u, root, ecosystem, dependency, version, exts, max_sites)
     if u.dynamic_sites:
         parts.append(f"DYNAMIC ACCESS ({len(u.dynamic_sites)} site(s)) — computed member access or "
@@ -447,7 +475,8 @@ def unmeasured_ecosystems() -> set[str]:
     held from 2026-10-19: three small fixtures were its only labels). Override
     with SSVC_NR_UNMEASURED (comma-separated; empty = none). govulncheck isn't held: it is
     a call graph, not a model judging from excerpts (`reach.resolve_reachability`)."""
-    return {e.strip() for e in os.environ.get("SSVC_NR_UNMEASURED", "cargo,go,pypi,maven,composer").split(",") if e.strip()}
+    return {e.strip() for e in os.environ.get("SSVC_NR_UNMEASURED",
+                                              "cargo,go,pypi,maven,composer,rubygems").split(",") if e.strip()}
 
 
 def _role_set(role: str, key: str) -> set[str]:

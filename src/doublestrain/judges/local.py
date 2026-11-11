@@ -414,7 +414,7 @@ class OpenAIJudge:
             logger.warning("%s judge: no model at %s; no claim", self.name, self.base_url)
             return None
         u = usage_summary(q.repo_path, q.ecosystem, q.dependency, q.vuln_symbols, q.import_name,
-                          version=q.version)
+                          version=q.version, advisory=q.advisory)
         user = (
             f"Advisory: {q.cve} in {q.ecosystem} package `{q.dependency}`"
             + (f" (imported as `{q.import_name}`)" if q.import_name else "") + "\n"

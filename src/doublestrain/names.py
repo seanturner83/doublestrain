@@ -13,6 +13,7 @@ model cited `jackson-databind@2.17.1/...` for `com.fasterxml.jackson.core:jackso
 - maven: `group:artifact`, exact; a bare `artifact` names it when the group is left out
          (models and file names drop it), never the other way round.
 - npm, go: exact (`@scope/name`; a Go module path).
+- rubygems: exact (gem names are case-sensitive: `ActiveSupport` is not `activesupport`).
 
 `spec` strings are `name@version`; npm scopes start with `@`, so the version is after the
 LAST `@`.

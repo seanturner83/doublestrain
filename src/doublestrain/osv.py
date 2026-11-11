@@ -38,7 +38,7 @@ _BATCH = 500
 class Dep:
     name: str
     version: str
-    ecosystem: str          # OSV ecosystem name: npm | PyPI | crates.io | Go | Maven | Packagist
+    ecosystem: str          # OSV ecosystem name: npm | PyPI | crates.io | Go | Maven | Packagist | RubyGems
     direct: bool = False
     dev: bool = False
 
@@ -161,6 +161,21 @@ def parse_composer(repo: Path) -> list[Dep]:
                   key=lambda d: (d.name, d.version))
 
 
+def parse_rubygems(repo: Path) -> list[Dep]:
+    """RubyGems packages in the app's Gemfile.lock (`RubyGems`); `dev` = reached only from a
+    development/test group (Gemfile groups); `direct` = a gem in the lock's DEPENDENCIES. A
+    gem from a PATH source is the app's own code, so it isn't queried."""
+    from . import rubygems
+    lock = rubygems.load(repo)
+    if lock is None:
+        return []
+    runtime = lock.runtime()
+    roots = lock.prod_roots | lock.dev_roots
+    return sorted((Dep(p.name, p.version, "RubyGems", direct=i in roots, dev=i not in runtime)
+                   for i, p in lock.pkgs.items() if not p.local),
+                  key=lambda d: (d.name, d.version))
+
+
 def parse_artifact(artifact: dict) -> list[Dep]:
     """A JVM release's deployed classpath (`jvmjars`): `artifact` = {"paths": [...] (an image's
     layers in order), "include"/"exclude": globs on archive paths, "first_party": group
@@ -195,6 +210,9 @@ def find_deps(repo: Path, artifact: dict | None = None) -> tuple[list[Dep], list
     if (locks := composer.lock_files(repo)):
         deps += parse_composer(repo)
         used += [f.relative_to(repo).as_posix() for f in locks]
+    if (repo / "Gemfile.lock").is_file():
+        deps += parse_rubygems(repo)
+        used.append("Gemfile.lock")
     from . import pylock
     lock = pylock.load(repo)
     if lock is not None:
@@ -374,7 +392,7 @@ def guess_symbols(adv: Advisory, limit: int = 6) -> list[str]:
 
 def _eco(osv_eco: str) -> str:
     return {"npm": "npm", "PyPI": "pypi", "crates.io": "cargo", "Go": "go",
-            "Packagist": "composer"}.get(osv_eco, osv_eco.lower())
+            "Packagist": "composer", "RubyGems": "rubygems"}.get(osv_eco, osv_eco.lower())
 
 
 # RustSec informational advisories that are not vulnerabilities in the locked code.

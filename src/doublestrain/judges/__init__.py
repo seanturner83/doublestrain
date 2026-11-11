@@ -187,6 +187,11 @@ class CachedJudge:
                 from .phpclients import http_client_note
                 fw = http_client_note(q.repo_path, q.ecosystem, q.dependency, q.version)
                 salt += "-l" + hashlib.sha256(fw.encode()).hexdigest()[:8] if fw else ""
+            if q.ecosystem == "rubygems":
+                # and a rexml row whose tree parser a production gem reaches (rubyclients: ruby-oembed)
+                from .rubyclients import rexml_bridge_note
+                rx = rexml_bridge_note(q.repo_path, q.ecosystem, q.dependency, q.advisory, q.version)
+                salt += "-r" + hashlib.sha256(rx.encode()).hexdigest()[:8] if rx else ""
         # an app whose Dockerfile installs local projects from outside its root (approots:
         # Baserow's premium/) is searched and read with them: only those apps' rows are asked again
         if extra := approots.extra_roots(q.repo_path):

@@ -69,7 +69,7 @@ def digest(rows: list[dict], name: str, prov: dict) -> str:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("repo", help="checkout with a lockfile: package-lock.json, bun.lock, Cargo.lock, go.mod, composer.lock, or a Python lock")
+    ap.add_argument("repo", help="checkout with a lockfile: package-lock.json, bun.lock, Cargo.lock, go.mod, composer.lock, Gemfile.lock, or a Python lock")
     ap.add_argument("--name", help="repo name for the report (default: directory name)")
     ap.add_argument("--judge", default="cascade", help="null|jev|local|claude|cascade[:a,b] (default cascade)")
     ap.add_argument("--enrich", default="live", choices=("live", "cache-only"))
@@ -87,6 +87,8 @@ def main(argv=None) -> int:
     ap.add_argument("--offline", action="store_true", help="OSV + feeds from cache only")
     ap.add_argument("--out", default="runs")
     ap.add_argument("--emit-case", metavar="DIR", help="also write a harness case skeleton here")
+    ap.add_argument("--report", metavar="PATH", help="also write the shareable HTML scan report here "
+                    "(a report.html always lands in the run dir)")
     ap.add_argument("--claude-budget", type=float, default=5.0, metavar="USD",
                     help="stop calling claude after this much spend (default 5; unresolved grades like reachable)")
     ap.add_argument("--require-tiers", action="store_true", help="refuse to run if any judge tier is down")
@@ -192,17 +194,26 @@ def main(argv=None) -> int:
     (run_dir / "summary.json").write_text(json.dumps(prov, indent=2))
     text = digest(rows, name, prov)
     (run_dir / "digest.txt").write_text(text + "\n")
+    from .report import render as render_report
+    (run_dir / "report.html").write_text(render_report(rows, prov))
+    if args.report:
+        Path(args.report).write_text(render_report(rows, prov))
     print("\n" + text + f"\n\nrun dir: {run_dir}")
+    print(f"report: {args.report or run_dir / 'report.html'}")
 
     if args.emit_case:
         d = Path(args.emit_case)
         d.mkdir(parents=True, exist_ok=True)
-        case = {"id": d.name, "description": f"{name} (OSV-generated; label each `expect`)",
-                "repo": str(repo), "exposure": args.exposure,
+        case_id = d.resolve().name  # `--emit-case .` has d.name == ""; the dir's real name is the case id
+        # portable cases record the checkout relative to the case dir (fetch.sh clones into `repo/`)
+        rp = repo.resolve()
+        repo_field = os.path.relpath(rp, d.resolve()) if rp.is_relative_to(d.resolve()) else str(repo)
+        case = {"id": case_id, "description": f"{case_id} (OSV-generated; label each `expect`)",
+                "repo": repo_field, "exposure": args.exposure,
                 **({"artifact": artifact} if artifact else {}),
                 "_note": "enrichment empty: run the harness with --enrich live",
                 "enrichment": {},
-                "candidates": [{**rec, "pr": f"local/{d.name}#{rec['pr'].rsplit('#', 1)[1]}",
+                "candidates": [{**rec, "pr": f"local/{case_id}#{rec['pr'].rsplit('#', 1)[1]}",
                                 "expect": {}} for rec in records]}
         (d / "case.json").write_text(json.dumps(case, indent=2) + "\n")
         print(f"case skeleton: {d / 'case.json'} ({len(records)} candidates to label)")

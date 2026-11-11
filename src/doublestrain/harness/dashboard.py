@@ -37,7 +37,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-ECOSYSTEMS = ("npm", "go", "pypi", "cargo", "maven", "composer")
+ECOSYSTEMS = ("npm", "go", "pypi", "cargo", "maven", "composer", "rubygems")
 _SECRET = re.compile(r"KEY|TOKEN|SECRET|PASSWORD|HEADERS|AUTH", re.I)
 _LEDGER_FIELDS = ("ts", "kind", "purpose", "tool", "run", "case", "cve", "package", "outcome", "model", "models",
                   "endpoint", "dest", "latency_s", "cost_usd", "input_tokens", "output_tokens", "cache_read_tokens",
@@ -250,7 +250,7 @@ def _json(p: Path):
 
 
 _PKGSRC_PREFIX = {"npm": "", "go": "go+", "pypi": "pypi+", "cargo": "crates+", "maven": "maven+",
-                  "composer": "composer+"}
+                  "composer": "composer+", "rubygems": "rubygems+"}
 
 
 _SRC_INDEX: tuple[float, set[str]] = (0.0, set())

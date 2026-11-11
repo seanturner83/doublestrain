@@ -114,8 +114,54 @@ not_reachable = 0.95
 # 118 / 0 at >= 0.95 (0.449), 171 / 0 at >= 0.90 (0.650). composer is lifted only as the pair, at split's
 # default 0.95 (php2 and php3 at 0.90 had 3 and 5 wrong before the cookie-jar note and package scan; 0.90 waits
 # for a replay of them on the current notes).
-measured_ecosystems = ["go", "pypi", "cargo", "maven", "composer"]
-corroborate_ecosystems = ["pypi", "cargo", "maven", "composer"]
+# rubygems stays held. Dev rb1 (2026-11-06, five Rails apps, 675 blind labels; Wafer's Qwen3.8-27B matcher, opus
+# corroborator): pair 246 / 0 at split >= 0.95 (coverage 0.451), 329 / 4 at >= 0.90 (0.604). Re-review flipped two
+# openproject rexml rows the pair settled NR (both source-verified: CVE-2024-41946 is SAX2/pull-only while the app's
+# actionpack-xml_parser -> XmlMini_REXML path is REXML::Document/DOM; CVE-2024-49761 ReDoS is Ruby-3.1-only and the app
+# pins 3.2.3). The 0.90 band's 4 wrong are genuine misses (activestorage, httparty, rack and actionpack
+# If-None-Match rows), so 0.90 is unsafe here too. opus caught split's three DOM-reachable rexml NRs (#124-#126), the pair's
+# whole point. Held-out rb2 decides the lift.
+# Held-out rb2 (2026-11-07, five Rails apps, 697 blind labels, 484 rubygems NR; Loomio/Lobsters/Huginn/Danbooru/OFN;
+# Wafer's Qwen3.8-27B matcher, opus corroborator): rubygems pair 206 / 1 at split >= 0.95 (coverage 0.426), 294 / 1
+# at >= 0.90 (0.607); npm (control) 89 / 0. The one wrong is a genuine miss: an httparty CVE-2025-68696 SSRF row
+# where the app passes a user-supplied URL to HTTParty.get. Both split and opus read the
+# advisory's base_uri-bypass mechanism too narrowly ("no base_uri configured, so nothing to bypass") and missed that
+# the SSRF harm needs only an attacker-controlled URL, not a base_uri boundary. Same class as an rb1 httparty
+# SSRF row (a 0.90-band miss there); now at 0.95 on held-out. composer-style discipline (php2/php3 held at 1-3 wrong):
+# rubygems STAYS HELD. Fix idea for rb3: a note that HTTP-client SSRF advisories are reachable when the app passes a
+# user-controlled URL to the client regardless of base_uri. opus did catch split's danbooru rexml tree-parser NRs,
+# so the DOM/SAX split generalised; only the SSRF class remains.
+# Held-out rb3 (2026-11-07, five fresh Rails apps, 633 blind labels, 466 rubygems NR; Zammad/Chaskiq/Sharetribe/
+# Greenlight/Postal; httparty SSRF note active): rubygems pair 210 / 4 at split >= 0.95 (coverage 0.451), 291 / 4 at
+# >= 0.90; npm control 62 / 1. STILL HELD. The 4 wrong are all one app's rexml tree-parser DoS rows (CVE-2024-39908/41123/
+# 35176/43398) reached through ruby-oembed 0.16.1, a PRODUCTION gem that parses oembed XML via
+# REXML::Document (xml/backends/rexml.rb:18) when the app resolves oembed providers. opus wrongly called REXML test-only (missed the ruby-oembed
+# production path) and the split matcher agreed: a transitive-reachability blind spot, distinct from rb2's httparty
+# SSRF. The DOM/SAX and Ruby-gating rules did generalise again (opus kept that app's SAX2/pull and hex-charref rexml
+# rows NR correctly). Re-review flipped two over-labels to not_reachable (source/advisory-verified, runs/
+# rb3-rereview-audit.json): crass #25 (no sanitizer allows the style attr, so scrub_css/Crass never sees input) and
+# nokogiri #56 (CVE-2025-71346 is libxml2 Python-bindings 'No impact' + XSD validation, neither used). The httparty
+# note was inert here (that set's httparty is dev-only), so it stays a source-verified correctness fix not yet measured
+# on a reachable case. Fix idea for rb4: trace production gems that reach REXML (ruby-oembed, crack, etc.), the
+# rubygems analogue of phpclients.py; then a held-out rb4 decides.
+# Held-out rb4 (2026-11-07, five fresh Rails apps, 533 blind labels, 445 rubygems NR; OSM/Catarse/Whitehall/
+# FatFreeCRM/Tracks; rubyclients REXML-bridge detector active): rubygems pair 202 / 0 at split >= 0.95 (coverage
+# 0.454), 280 / 1 at >= 0.90. The ruby-oembed/REXML class did NOT recur: the detector's neutral note kept OSM's and
+# Whitehall's trusted-backend REXML paths not_reachable and the pair handled Tracks' actionpack-xml_parser row. The
+# one 0.95 contradiction was catarse nokogiri CVE-2021-3518, a libxml2 XInclude (xmlXIncludeDoProcess) use-after-free
+# that the app's HTML-only Nokogiri use cannot reach — a verified over-conservative label, flipped (runs/
+# rb4-rereview-audit.json; also catarse CVE-2019-5418, which needs an absent `render file:`). So rubygems lifts ONLY
+# as the pair, at split's default 0.95, exactly like composer — added to measured_ecosystems and
+# corroborate_ecosystems above. The arc: rb1 dev 246/0 -> rb2 held-out 1 httparty-SSRF miss (note) -> rb3 held-out 4
+# ruby-oembed-REXML misses (rubyclients detector) -> rb4 held-out 0. 0.90 stays unchosen (catarse #74 nokogiri
+# encoding ReDoS, not re-reviewed). Post-lift refinement (2026-11-07, after rb4): rubyclients now also fires for
+# actionpack-xml_parser (it registers an application/xml request-body parser, Hash.from_xml -> XmlMini REXML, so
+# untrusted request XML reaches the tree parser with no app call site; silent when the app sets a non-REXML XmlMini
+# backend), and the activesupport entry matches only Hash.from_xml (a bare from_xml is a custom method, e.g. OSM's
+# libxml-ruby Node.from_xml). Unit-tested and checked on the rb4 apps (Tracks fires, OSM/Whitehall clean); the lift
+# measurement itself stands on the pre-refinement detector.
+measured_ecosystems = ["go", "pypi", "cargo", "maven", "composer", "rubygems"]
+corroborate_ecosystems = ["pypi", "cargo", "maven", "composer", "rubygems"]
 not_reachable_by_ecosystem = { maven = 0.90 }
 corroborate_by = ["claude"]
 

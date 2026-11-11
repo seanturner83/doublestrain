@@ -1172,7 +1172,8 @@ def test_maven_settles_only_split_090_then_claude_and_never_a_gadget(app):
 
 def test_cargo_and_pypi_default_to_opus(monkeypatch):
     from doublestrain.judges.claude_code import MODEL_BY_ECOSYSTEM
-    assert MODEL_BY_ECOSYSTEM == {"pypi": "opus", "cargo": "opus", "maven": "opus", "composer": "opus"}
+    assert MODEL_BY_ECOSYSTEM == {"pypi": "opus", "cargo": "opus", "maven": "opus", "composer": "opus",
+                                  "rubygems": "opus"}
 
 
 def test_cache_fills_in_the_answering_model(app, tmp_path, monkeypatch):

@@ -425,7 +425,8 @@ def refusal_note(out: dict) -> str:
 # 0-4 points of coverage. npm and go settle mostly on static tools and stay on the default.
 # cargo and maven: every Rust (rs1-rs3) and JVM (jv1-jv3) measurement corroborated split with opus.
 # composer: php1-php4 corroborated split with opus.
-MODEL_BY_ECOSYSTEM = {"pypi": "opus", "cargo": "opus", "maven": "opus", "composer": "opus"}
+# rubygems: starts on opus like the other code-reading ecosystems, pending its first measurement.
+MODEL_BY_ECOSYSTEM = {"pypi": "opus", "cargo": "opus", "maven": "opus", "composer": "opus", "rubygems": "opus"}
 
 
 class ClaudeCodeJudge:
@@ -439,7 +440,7 @@ class ClaudeCodeJudge:
         # an explicit model (argument or SSVC_CLAUDE_MODEL) applies everywhere unless
         # SSVC_CLAUDE_MODEL_<ECOSYSTEM> names one for that ecosystem
         self.by_ecosystem = {} if explicit else dict(MODEL_BY_ECOSYSTEM)
-        for eco in ("pypi", "npm", "go", "cargo", "maven", "composer"):
+        for eco in ("pypi", "npm", "go", "cargo", "maven", "composer", "rubygems"):
             if v := os.environ.get(f"SSVC_CLAUDE_MODEL_{eco.upper()}"):
                 self.by_ecosystem[eco] = v
         self.timeout = timeout or float(os.environ.get("SSVC_CLAUDE_TIMEOUT", "300"))
@@ -468,7 +469,7 @@ class ClaudeCodeJudge:
     def _sources(self, q: ReachQuery) -> tuple[list[tuple[str, Path]], list[str]]:
         # maven (jv1): JVM rows turn on library internals (codecs, parsers, framework wiring),
         # so claude reads the verified -sources.jars; cargo stays as measured (rs1-rs3), without
-        if not self.pkgsrc or q.ecosystem not in ("npm", "pypi", "maven", "composer"):
+        if not self.pkgsrc or q.ecosystem not in ("npm", "pypi", "maven", "composer", "rubygems"):
             return [], []
         # pypi: room for the notes' libraries (importers, callers, up to four dependents) after
         # the package itself; they're directories claude may open, not prompt text
@@ -482,7 +483,7 @@ class ClaudeCodeJudge:
 
     def _prompt(self, q: ReachQuery, sources=(), refused=()) -> str:
         u = usage_summary(q.repo_path, q.ecosystem, q.dependency, q.vuln_symbols, q.import_name,
-                          version=q.version)
+                          version=q.version, advisory=q.advisory)
         dev = devserver_note(q.repo_path, q.ecosystem, q.dependency, q.advisory)
         extra = approots.extra_roots(q.repo_path)
         return (
