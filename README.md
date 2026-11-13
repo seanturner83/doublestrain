@@ -255,6 +255,10 @@ read. Details: `docs/data-handling.md`, `docs/design.md`. Reporting: `SECURITY.m
 
 ## Docs
 
+- `docs/talks/2026-11-12-csa-uk-agm.pdf`: "Triage that knows what's reachable", the slides from the Cloud
+  Security Alliance UK Chapter AGM (12 November 2026). The opening and funnel figures come from five apps, four
+  of whose cases aren't published yet, so they can't all be reproduced from `cases/`. Updated 13 November with the
+  held-out result for a Sonnet second read (it made two wrong `not_reachable` calls; the second read stays Opus).
 - `docs/design.md`: acceptance floors, cascade toggles, the jelly tier, the connect guard.
 - `docs/data-handling.md`: dependency source, egress modes, call shapes.
 - `docs/running.md`: backends, exploit signals, the harness, tests.

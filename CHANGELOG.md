@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Talk:** the slides from the CSA UK Chapter AGM, 12 November 2026 (`docs/talks/`).
 - **Dashboard Showcase tab:** curated highlights from a local `runs/showcase.json` (title, what
   it shows, links to runs or scan reports), and a reachability-tiers table: what each tier
   does, what it sends off the machine, its `not_reachable` status per ecosystem from
