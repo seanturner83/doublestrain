@@ -1287,3 +1287,25 @@ def test_pair_ecosystems_skip_the_connect_guard_and_restore_stale_cache(monkeypa
     assert sp.recheck_not_reachable(None, q, plain) is plain
     nr = JudgeResult(Verdict.NOT_REACHABLE, 0.95, "split:workstation", rationale="ok")
     assert sp.recheck_not_reachable(None, q, nr) is nr
+
+
+def test_idle_second_read_is_skipped_in_pair_ecosystems(app, monkeypatch):
+    """OSM's scan asked Claude on all 95 rows; in a pair ecosystem only a waiting split not_reachable needs it."""
+    q = lambda eco: ReachQuery(repo_path=str(app), ecosystem=eco, dependency="rack", cve="CVE-1", vuln_symbols=())  # noqa: E731
+    split_r = JudgeResult(Verdict.REACHABLE, 0.9, "split:workstation")
+    split_nr = JudgeResult(Verdict.NOT_REACHABLE, 0.97, "split:workstation")
+    cl = lambda: _Fixed("claude", JudgeResult(Verdict.NOT_REACHABLE, 0.9, "claude"))  # noqa: E731
+    # split says reachable on a RubyGems row: Claude is not asked, the row stays unresolved
+    c = cl(); r = CascadeJudge([_Fixed("split:workstation", split_r), c]).judge(q("rubygems"))
+    assert c.calls == 0 and not accept(r, "rubygems")
+    assert any("skipped: a pair's second read" in (e.get("note") or "") for e in r.trail)
+    # split's not_reachable is waiting: Claude is asked, and the pair settles
+    c = cl(); r = CascadeJudge([_Fixed("split:workstation", split_nr), c]).judge(q("rubygems"))
+    assert c.calls == 1 and r.verdict == Verdict.NOT_REACHABLE and r.corroborates == "split:workstation"
+    # npm is not a pair ecosystem (Claude settles alone there): always asked
+    c = cl(); CascadeJudge([_Fixed("split:workstation", split_r), c]).judge(q("npm"))
+    assert c.calls == 1
+    # the switch turns it off
+    monkeypatch.setenv("SSVC_SKIP_IDLE_SECOND_READ", "0")
+    c = cl(); CascadeJudge([_Fixed("split:workstation", split_r), c]).judge(q("rubygems"))
+    assert c.calls == 1

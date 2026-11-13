@@ -191,3 +191,15 @@ def test_bump_counts_only_runtime_dependencies_of_the_manifest(monkeypatch):
     manifest = {"name": "bson", "dependencies": {"uuid": "^14.0.2"}}
     f = patchadv.bump_finding(c, owner_repo=("mongodb", "js-bson"))
     assert f and f.paths == ["package.json"] and "uuid 13.0.0 -> 14.0.2" in f.title
+
+
+def test_a_bump_counts_only_in_the_shipped_manifest():
+    """vite 7.1.6 / 8.0.4 / 8.1.5 (held-out replay): axios, lodash, phoenix bumped in playground/ test apps."""
+    bump = lambda *p: patchadv.Finding("e" * 40, "bump", True, 0.95, paths=list(p), kind="bump")  # noqa: E731
+    assert not patchadv.in_package(bump("playground/optimize-deps/package.json"), "packages/vite")
+    assert patchadv.in_package(bump("packages/vite/package.json"), "packages/vite")           # vite 8.0.3 picomatch
+    assert patchadv.in_package(bump("package.json"), "")                                        # layout unknown: kept
+    assert patchadv.in_package(bump("python/pkg/pyproject.toml"), "")                           # ... even in a subdir
+    assert not patchadv.in_package(bump("examples/app/package.json"), "")                       # never ships
+    code = patchadv.Finding("f" * 40, "fix", True, 0.9, paths=["playground/x/main.ts"])
+    assert not patchadv.in_package(code, "packages/vite")                                       # playground never ships

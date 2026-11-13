@@ -59,6 +59,27 @@ def corroborate_on() -> bool:
     return os.environ.get("SSVC_CORROBORATE", "1") not in ("0", "false", "no", "")
 
 
+def skip_idle_second_read_on() -> bool:
+    return os.environ.get("SSVC_SKIP_IDLE_SECOND_READ", "1") not in ("0", "false", "no", "")
+
+
+def idle_second_read(tier_name: str, ecosystem: str, earlier: list[str]) -> bool:
+    """Would asking this tier change nothing? In an ecosystem where an earlier tier's
+    not_reachable settles only as a pair (floors.toml `corroborate_ecosystems`), the pair's
+    second read matters only when that not_reachable is waiting for it. With none waiting,
+    its not_reachable can't settle (the ecosystem is held for it alone), and its reachable
+    grades the same as no answer (unresolved grades as reachable; Go is never a pair
+    ecosystem). Measured on the shipped scans: Claude was asked on every row (OSM 95 of 95)."""
+    if not skip_idle_second_read_on() or ecosystem == "go":
+        return False
+    from .base import _FLOORS_FILE, _table
+    from .usage import corroborated_for, nr_held
+    roles, _ = _table(os.environ.get("SSVC_FLOORS_FILE") or str(_FLOORS_FILE))
+    me = role(tier_name)
+    pairs = [r for r in earlier if ecosystem in corroborated_for(r) and me in ((roles.get(r) or {}).get("corroborate_by") or ())]
+    return bool(pairs) and nr_held(ecosystem, me)
+
+
 def _strip(r: JudgeResult, note: str = "") -> dict:
     d = {k: v for k, v in r.to_dict().items() if k != "trail"}
     if note:
@@ -96,6 +117,10 @@ class CascadeJudge:
         trail, last = [], None
         held: list[JudgeResult] = []          # not_reachables waiting for their second read
         for i, t in enumerate(self.tiers):
+            if not held and idle_second_read(t.name, q.ecosystem, [role(x.name) for x in self.tiers[:i]]):
+                trail.append({"source": t.name, "verdict": None,
+                              "note": "skipped: a pair's second read with no not_reachable to corroborate"})
+                continue
             r = t.judge(q)
             if r is None:
                 trail.append({"source": t.name, "verdict": None, "note": "unavailable"})

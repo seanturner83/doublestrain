@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Cascade:** in pair ecosystems (pip, Cargo, Maven, Composer, RubyGems) the second read is asked only
+  when split holds a `not_reachable` waiting for it; elsewhere its answer cannot change the decision.
+  Re-run from cache on three Rails apps: 0 decisions changed, Claude calls 349 -> 140
+  (`SSVC_SKIP_IDLE_SECOND_READ=0` turns it off).
+- **Fix commits:** a dependency bump counts only in the shipped package's own manifest, and `playground/`
+  never ships (Vite's three false alarms). Held out on Hono: 23 of 23 security releases flagged.
+- **Measured, not adopted:** Sonnet as the pair's second read made two wrong `not_reachable` calls on
+  the held-out sets where Opus made none (docs/design.md); the second read stays Opus.
 - **Talk:** the slides from the CSA UK Chapter AGM, 12 November 2026 (`docs/talks/`).
 - **Dashboard Showcase tab:** curated highlights from a local `runs/showcase.json` (title, what
   it shows, links to runs or scan reports), and a reachability-tiers table: what each tier

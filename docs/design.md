@@ -289,3 +289,26 @@ package, so no Vite commit shows it. Of the other flags, three are shipped-depen
 that take a known CVE fix and six are dev-server hardening (files outside `server.fs.allow`,
 reflected XSS on the base-redirect page, ReDoS in transform filters, terminal escapes in
 forwarded logs) that the model read as security fixes; none has a Vite advisory.
+
+The bump-rule fix that followed (a dependency bump counts only in the shipped package's own manifest;
+`playground/` joins the never-ship directories) took Vite to 9 / 53, unchanged at 20 / 22; Vite is a development set
+for it. Its held-out check was the next project by the same selection rule, Hono, code frozen: 97 patch releases,
+23 / 23 security releases flagged (56 advisories), 9 / 74 releases without an advisory (most read as undisclosed
+hardening: SSE CR/LF injection, prototype pollution, an Accept-header ReDoS, JSX attribute XSS; about five at the
+0.60 floor read as plain bug fixes), $6.18.
+
+## The second read: why it stays Opus, and when it is asked
+
+On a development set Sonnet gave the same answers as Opus as the pair's second read, for about a third of the cost,
+so it was measured on the five final held-out sets (2,153 advisories; the same rows, flags and prompts as the Opus
+runs). Opus: 948 set aside, 0 wrong. Sonnet: 949, 2 wrong, at 28% of the cost: a rustls denial of service reached
+through sqlx's TLS socket (`complete_io` on every poll), and a URI host-validation advisory reached through the
+PSR-7 factory Laravel's HTTP stack discovers; Opus caught both. With Sonnet held to 0.9 (a floor chosen after seeing
+these results) it made no wrong calls but set aside 436. Cascading Sonnet into Opus doesn't pay either: Sonnet as a
+filter in front of Opus cost more than Opus alone (it agrees with split on nearly every row Opus would settle).
+
+The same measurement showed the shipped cascade asking the second read on every row, though in a pair ecosystem
+its answer only matters when split holds a not_reachable at its floor: its own not_reachable can't settle there
+alone, and its reachable grades the same as no answer. The cascade now skips it otherwise. Re-run from cache on
+three Rails apps (349 rows in both runs): no decision changed, the same 131 rows set aside, second-read calls
+349 to 140; the only loss is the second read's "reachable" explanation on rows that grade the same without it.

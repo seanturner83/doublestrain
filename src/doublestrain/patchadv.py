@@ -111,6 +111,7 @@ class Finding:
     cost_usd: float = 0.0
     skipped: str = ""           # why the commit was not read ("version bump", "tests only")
     paths: list[str] = field(default_factory=list)   # files the commit changes (monorepo scoping)
+    kind: str = ""              # "bump": decided from advisory data by bump_finding, no model
 
 
 def _cache_path(owner: str, repo: str, sha: str) -> Path:
@@ -234,7 +235,8 @@ def bump_finding(c: dict, *, offline: bool = False, owner_repo: tuple[str, str] 
                    component=name, vulnerable_symbols=[name],
                    conditions=(f"Whatever reaches {name} through this library: "
                                + "; ".join(github.safe_text(x.summary, 160) for x in fixed[:3])),
-                   impact="; ".join(sorted({x.severity for x in fixed if x.severity})) or "see the dependency's advisories")
+                   impact="; ".join(sorted({x.severity for x in fixed if x.severity})) or "see the dependency's advisories",
+                   kind="bump")
 
 
 def classify(owner: str, repo: str, sha: str, *, model: str | None = None, offline: bool = False) -> Finding | None:
@@ -338,18 +340,25 @@ def watchlist() -> set[str]:
 # top-level directories that never ship in a package: CI and workspace config, tests, examples,
 # docs, benchmarks (scripts/ can feed the build, so it counts)
 _WORKSPACE_META = re.compile(r"^(?:\.github|\.changeset|\.husky|\.vscode|tests?|__tests__|e2e|examples?|"
-                             r"docs?|bench(?:marks?)?|fixtures)/")
+                             r"docs?|bench(?:marks?)?|fixtures|playground)/")
 
 
 def in_package(f: Finding, pkg_dir: str) -> bool:
     """Could this commit change what the dependency ships? In a monorepo a commit is dropped only
     when every file it touches is in a SIBLING package's directory (packages/adapter-mariadb when the
     dependency is packages/client) or is root-level workspace housekeeping (root files such as the
-    lockfile, .github/, .changeset/, top-level test/, examples/, docs/). Code elsewhere counts: Next.js's Turbopack lives in crates/ and
-    ships inside the next package (16.2.6's middleware-bypass fix touched only crates/). With no
-    recorded directory, every commit counts."""
+    lockfile, .github/, .changeset/, top-level test/, examples/, docs/, playground/), and a dependency
+    bump counts only in the package's own manifest. Code elsewhere counts: Next.js's Turbopack lives
+    in crates/ and ships inside the next package (16.2.6's middleware-bypass fix touched only
+    crates/). With no recorded directory, only commits confined to never-ship directories drop."""
     if not pkg_dir:
-        return True
+        # layout unknown: drop only what sits entirely in directories that never ship
+        return not f.paths or not all(_WORKSPACE_META.match(path) for path in f.paths)
+    if f.kind == "bump":
+        # a dependency bump ships only in the package's own manifest: vite 7.1.6's axios bump was
+        # in playground/optimize-deps/package.json, a test app (held-out replay, 3 of its 12 flags)
+        own = pkg_dir.strip("/")
+        return any(path.rpartition("/")[0] == own for path in f.paths)
     pre = pkg_dir.rstrip("/") + "/"
     parent = pre.rstrip("/").rpartition("/")[0]
     sib = parent + "/" if parent else ""

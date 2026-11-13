@@ -183,7 +183,10 @@ dependency (Rolldown) that has no advisory of its own, which a fix-commit reader
 Of the 12 flags, 3 are false alarms (dependency bumps in `playground/` test apps, which
 never ship), 3 are bumps of shipped dependencies that take a known CVE fix Vite filed no
 advisory for, and 6 are dev-server hardening the model read as security fixes (not
-independently verified). $9.52 for the replay. Every change and its measurement is in `docs/design.md`.
+independently verified). $9.52 for the replay. The bump rule was then fixed (a bump counts only
+in the shipped package's own manifest; `playground/` never ships) and checked on the next project by the same
+rule, Hono, code frozen: 23 of 23 security releases flagged (56 advisories), 9 of 74 releases with no advisory,
+$6.18. Every change and its measurement is in `docs/design.md`.
 
 ## Labels and data
 
