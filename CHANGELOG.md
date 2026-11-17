@@ -7,8 +7,11 @@
   `not_reachable` calls in 2,153 held-out rows at 0.7) and is asked only when split holds a `not_reachable`
   waiting for it. As the pair's second read it matched the harness `claude`: 954 / 0 against 948 / 0 on the
   five held-out sets, 409 / 1 against 408 / 2 on a fresh Python set (py9), at about half the cost per read
-  (5.8c against 10.2c). Recommended: `cascade:jelly,workstation,split:workstation,claudebare`. It runs Opus on
-  every ecosystem (`SSVC_CLAUDEBARE_MODEL`); `SSVC_CLAUDE_MODEL` stays split's spec model.
+  (5.8c against 10.2c). Recommended: `cascade:jelly,workstation,split:workstation,claudebare,claude`. The
+  harness `claude` after it sees the few split `not_reachable` rows `claudebare` won't confirm (py9: 412 / 1
+  against 409 / 1 without it) and, on npm, where split settles alone and `claudebare` is never asked, the rows
+  split left open (held-out npm: 146 / 2 against 42 / 1 with `claudebare` last). It runs Opus on every
+  ecosystem (`SSVC_CLAUDEBARE_MODEL`); `SSVC_CLAUDE_MODEL` stays split's spec model.
 - **`cargofeat` as split's second read on Cargo:** a crate that isn't compiled into the binary confirms
   split's `not_reachable` without a Claude call (rs2/rs3 replay: 48 rows, 0 wrong, ~14% of Cargo's Opus calls).
 - **Template exposure note:** where an app renders template source that isn't a literal (stored user

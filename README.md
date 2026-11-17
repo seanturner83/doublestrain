@@ -126,8 +126,8 @@ Five Go apps (145 labels): govulncheck alone 0 false not_reachable at 0.959 cove
 
 Python, Rust and JVM apps, labelled blind (each set's disputed labels re-read and decided
 2 of 3). The pair is `split` (Claude spec, local matcher) with `claude` (Opus) agreeing on
-the `not_reachable`; coverage is the share of `not_reachable` labels it settles. The last row
-is the second read now recommended, Opus alone (`claudebare`):
+the `not_reachable`; coverage is the share of `not_reachable` labels it settles. The last two rows
+use the second read now recommended, Opus alone (`claudebare`), the last with `claude` after it:
 
 | Set | Apps / rows | Pair right / wrong | Coverage |
 |---|---|---|---|
@@ -151,6 +151,7 @@ is the second read now recommended, Opus alone (`claudebare`):
 | RubyGems held-out (rb4, all five), + REXML bridges | 5 / 533 | 202 / 0 | 0.454 |
 | Python held-out (py9, not published yet), `claude` second read | 4 / 833 | 408 / 2 | 0.583 |
 | the same, `claudebare` second read | 4 / 833 | 409 / 1 | 0.584 |
+| the same, `claudebare` then `claude` | 4 / 833 | 412 / 1 | 0.589 |
 
 pip, Cargo, Maven, Composer and RubyGems now settle as that pair only (Maven with split at
 0.90, Composer and RubyGems at 0.95). On Maven a
@@ -176,11 +177,14 @@ miss with either second read is an aiohttp row whose client shares the server's 
 spec named only the server route, and both second reads agreed. Opus alone as the second read
 matched the harness `claude` on the five earlier held-out sets too (954 / 0 against 948 / 0) at
 about half the cost per read, so it is the recommended second read. Alone it is not safe (19
-wrong in 2,153 rows at 0.7), so it settles only as split's partner. On npm, where split settles
-alone, the harness `claude` as the last tier also settled rows split left open; `claudebare`
-leaves them unresolved. On held-out npm apps, Opus reading the app directly settled more rows
-than `shape` (131 against 45, both with 0 wrong), so `shape` belongs in the cascade only under
-`--egress shape`.
+wrong in 2,153 rows at 0.7), so it settles only as split's partner. The harness `claude`
+stays as the last tier: on pypi it sees only the split `not_reachable` rows `claudebare` won't
+confirm (6 on py9, 3 settled right, none wrong), and on npm, where split settles alone and
+`claudebare` is never asked, it settles the rows split left open (held-out npm: 104 / 1 by
+`claude`, 146 / 2 for the cascade, against 42 / 1 with `claudebare` last). The recommended
+cascade is `jelly,workstation,split:workstation,claudebare,claude`. On held-out npm apps, Opus reading the
+app directly settled more rows than `shape` (131 against 45, both with 0 wrong), so `shape`
+belongs in the cascade only under `--egress shape`.
 
 ### Earlier warning
 
