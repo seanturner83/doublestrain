@@ -120,3 +120,11 @@ def test_cargo_builds_across_stages_with_cross_wrappers(tmp_path):
         "FROM debian\nCOPY --from=builder /qdrant/target/release/qdrant /qdrant/qdrant\n")
     (b,) = imagedeps.cargo_builds(tmp_path)
     assert b.bins == ("qdrant",) and b.features == ("stacktrace",) and not b.packages
+
+
+def test_requirements_devel_is_dev(tmp_path):
+    # Taiga: requirements-devel.txt (pyasn1, ecdsa, pytest) is not installed by the Dockerfile
+    (tmp_path / "requirements.txt").write_text("django==4.2.0\n")
+    (tmp_path / "requirements-contribs.txt").write_text("taiga-contrib==1.0\n")
+    (tmp_path / "requirements-devel.txt").write_text("pyasn1==0.4.8\necdsa==0.18.0\n")
+    assert _runtime(tmp_path) == {"django", "taiga-contrib"}

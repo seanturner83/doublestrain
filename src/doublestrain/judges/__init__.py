@@ -23,7 +23,7 @@ from .. import approots
 from .._locks import keylock
 from .base import Judge, JudgeResult, ReachQuery, Verdict, accept, needs_corroboration, policy, role
 from .cargofeat import CargoFeatJudge
-from .claude_code import ClaudeCodeJudge
+from .claude_code import ClaudeBareJudge, ClaudeCodeJudge
 from .govulncheck import GovulncheckJudge
 from .jelly import JellyJudge
 from .pyimports import PyImportsJudge
@@ -63,19 +63,25 @@ def skip_idle_second_read_on() -> bool:
     return os.environ.get("SSVC_SKIP_IDLE_SECOND_READ", "1") not in ("0", "false", "no", "")
 
 
-def idle_second_read(tier_name: str, ecosystem: str, earlier: list[str]) -> bool:
+def idle_second_read(tier_name: str, ecosystem: str, earlier: list[str], held=()) -> bool:
     """Would asking this tier change nothing? In an ecosystem where an earlier tier's
     not_reachable settles only as a pair (floors.toml `corroborate_ecosystems`), the pair's
     second read matters only when that not_reachable is waiting for it. With none waiting,
     its not_reachable can't settle (the ecosystem is held for it alone), and its reachable
     grades the same as no answer (unresolved grades as reachable; Go is never a pair
-    ecosystem). Measured on the shipped scans: Claude was asked on every row (OSM 95 of 95)."""
-    if not skip_idle_second_read_on() or ecosystem == "go":
-        return False
+    ecosystem). Measured on the shipped scans: Claude was asked on every row (OSM 95 of 95).
+    A `second_read_only` role (claudebare) is idle whenever nothing it can confirm is waiting,
+    in every ecosystem and with the toggle off: its not_reachable never settles alone."""
+    if any(role(tier_name) in policy(h)["corroborate_by"] for h in held):
+        return False                       # a not_reachable is waiting that this tier can confirm
     from .base import _FLOORS_FILE, _table
     from .usage import corroborated_for, nr_held
     roles, _ = _table(os.environ.get("SSVC_FLOORS_FILE") or str(_FLOORS_FILE))
     me = role(tier_name)
+    if (roles.get(me) or {}).get("second_read_only"):
+        return True
+    if not skip_idle_second_read_on() or ecosystem == "go":
+        return False
     pairs = [r for r in earlier if ecosystem in corroborated_for(r) and me in ((roles.get(r) or {}).get("corroborate_by") or ())]
     return bool(pairs) and nr_held(ecosystem, me)
 
@@ -117,7 +123,7 @@ class CascadeJudge:
         trail, last = [], None
         held: list[JudgeResult] = []          # not_reachables waiting for their second read
         for i, t in enumerate(self.tiers):
-            if not held and idle_second_read(t.name, q.ecosystem, [role(x.name) for x in self.tiers[:i]]):
+            if idle_second_read(t.name, q.ecosystem, [role(x.name) for x in self.tiers[:i]], held):
                 trail.append({"source": t.name, "verdict": None,
                               "note": "skipped: a pair's second read with no not_reachable to corroborate"})
                 continue
@@ -217,6 +223,11 @@ class CachedJudge:
                 from .rubyclients import rexml_bridge_note
                 rx = rexml_bridge_note(q.repo_path, q.ecosystem, q.dependency, q.advisory, q.version)
                 salt += "-r" + hashlib.sha256(rx.encode()).hexdigest()[:8] if rx else ""
+            # and a row whose package is callable from templates rendered from non-literal source
+            # (templates: an app's user Jinja templates reach Django's filters)
+            from .templates import template_exposure_note
+            tpl = template_exposure_note(q.repo_path, q.ecosystem, q.dependency, q.advisory, q.version, q.import_name)
+            salt += "-t" + hashlib.sha256(tpl.encode()).hexdigest()[:8] if tpl else ""
         # an app whose Dockerfile installs local projects from outside its root (approots:
         # Baserow's premium/) is searched and read with them: only those apps' rows are asked again
         if extra := approots.extra_roots(q.repo_path):
@@ -309,6 +320,8 @@ def _build(spec: str, *, cache: bool = True):
         j = LocalJudge()
     elif spec == "claude":
         j = ClaudeCodeJudge()
+    elif spec == "claudebare":
+        j = ClaudeBareJudge()
     elif spec.startswith("cascade"):
         names = spec.split(":", 1)[1].split(",") if ":" in spec else ["jev", "claude"]
         # cache each tier separately, so a cascade reuses single-judge runs' answers
@@ -316,7 +329,7 @@ def _build(spec: str, *, cache: bool = True):
     elif configured(spec):
         j = OpenAIJudge(spec)
     else:
-        raise ValueError(f"unknown judge spec {spec!r} (null|jev|local|claude|govulncheck|jelly|pyimports|cargofeat|split[:endpoint]|shape|<endpoint>|cascade[:a,b]; "
+        raise ValueError(f"unknown judge spec {spec!r} (null|jev|local|claude|claudebare|govulncheck|jelly|pyimports|cargofeat|split[:endpoint]|shape|<endpoint>|cascade[:a,b]; "
                          "an endpoint tier needs SSVC_<NAME>_BASE_URL)")
     return CachedJudge(j) if cache else j
 

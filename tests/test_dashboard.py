@@ -182,7 +182,10 @@ def test_showcase_links_only_listed_runs(runs):
 def test_tiers_status_comes_from_the_floors(runs):
     t = {x["tier"]: x for x in db.tiers(db.Store(runs / "runs", runs / "cases"))}
     assert t["govulncheck"]["status"] == {"go": "settles alone"}
-    assert t["split"]["status"]["rubygems"] == "settles as a pair with claude"
+    assert t["split"]["status"]["rubygems"] == "settles as a pair with claude/claudebare"
+    assert t["split"]["status"]["cargo"] == "settles as a pair with claude/claudebare/cargofeat"
     assert t["claude"]["status"]["rubygems"] == "second read for split"
+    assert t["claudebare"]["status"]["rubygems"] == "second read for split"
+    assert t["claudebare"]["status"]["npm"] == "not asked (no pair here)"
     assert t["shape"]["ecosystems"] == ["npm"]
     assert t["jelly"]["last"]["name"] == "20261104-090000-cascade-php1" and t["jelly"]["last"]["entered"] == 3

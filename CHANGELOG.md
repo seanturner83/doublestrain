@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+- **Opus alone as split's second read (`claudebare`):** the same confined `claude -p` call given only the
+  app and the advisory, with none of the harness's context. It settles nothing alone (Opus alone made 19 wrong
+  `not_reachable` calls in 2,153 held-out rows at 0.7) and is asked only when split holds a `not_reachable`
+  waiting for it. As the pair's second read it matched the harness `claude`: 954 / 0 against 948 / 0 on the
+  five held-out sets, 409 / 1 against 408 / 2 on a fresh Python set (py9), at about half the cost per read
+  (5.8c against 10.2c). Recommended: `cascade:jelly,workstation,split:workstation,claudebare`. It runs Opus on
+  every ecosystem (`SSVC_CLAUDEBARE_MODEL`); `SSVC_CLAUDE_MODEL` stays split's spec model.
+- **`cargofeat` as split's second read on Cargo:** a crate that isn't compiled into the binary confirms
+  split's `not_reachable` without a Claude call (rs2/rs3 replay: 48 rows, 0 wrong, ~14% of Cargo's Opus calls).
+- **Template exposure note:** where an app renders template source that isn't a literal (stored user
+  templates, custom links, export templates), the judges are told which library code those templates can
+  call: the template engine itself, Django's built-in filters through django_jinja's defaults, or packages
+  imported by the app's filter registrations. A grep of the app never sees those calls.
+- **Spec carry-over (off by default, `SSVC_SPEC_CARRY=1`):** a trigger spec is reused for another version of
+  the package when the code it depends on is byte-identical. Safe on the held-out sets (0 wrong) but it saved
+  only 3-4% of spec cost there, since apps rarely pin the same versions.
+- **Measured, not adopted:** Opus-written trigger specs (py9: pair 419 / 1 against 409 / 1, at about three
+  times the spec cost), and Opus only where the Sonnet spec looks weak (no gain); the spec model stays Sonnet.
+  Held-out npm: `shape` earns its place only under `--egress shape`.
+- **Fixes:** `requirements-devel.txt` counts as dev; Claude's weekly usage limit ("resets Nov 15 at 6pm") is
+  waited out rather than counted as a failed call.
 - **Cascade:** in pair ecosystems (pip, Cargo, Maven, Composer, RubyGems) the second read is asked only
   when split holds a `not_reachable` waiting for it; elsewhere its answer cannot change the decision.
   Re-run from cache on three Rails apps: 0 decisions changed, Claude calls 349 -> 140

@@ -528,6 +528,9 @@ TIERS = [
      "sends": "dependency source and call shapes"},
     {"tier": "claude", "role": "claude", "ecosystems": list(ECOSYSTEMS),
      "what": "claude -p in the checkout with read-only, confined tools", "sends": "whatever it reads in the app"},
+    {"tier": "claudebare", "role": "claudebare", "ecosystems": list(ECOSYSTEMS),
+     "what": "Opus alone in the checkout (app + advisory, no harness context): split's second read only",
+     "sends": "whatever it reads in the app"},
     {"tier": "jev", "role": "jev", "ecosystems": ["npm"],
      "what": "an optional hosted classifier (TypeSafe's Jev); malware screening", "sends": "a grep summary of app source"},
 ]
@@ -554,10 +557,14 @@ def tiers(store: Store) -> list[dict]:
             second = sorted(r for r, p in roles.items() if role in (p.get("corroborate_by") or []) and e in corroborated_for(r))
             if t["tier"] == "govulncheck":
                 status[e] = "settles alone"
+            elif rp.get("second_read_only"):
+                status[e] = ("second read for " + "/".join(second)) if second else "not asked (no pair here)"
             elif rp.get("not_reachable") == float("inf"):
                 status[e] = "never settles not_reachable"
             elif e in corroborated_for(role):
-                status[e] = "settles as a pair with " + "/".join(rp.get("corroborate_by") or ["?"])
+                eco_of = {x["role"]: x["ecosystems"] for x in TIERS}
+                partners = [p for p in rp.get("corroborate_by") or [] if e in eco_of.get(p, ())]
+                status[e] = "settles as a pair with " + ("/".join(partners) or "?")
             elif e in held and e not in measured_for(role):
                 status[e] = ("second read for " + "/".join(second)) if second else "held (not measured)"
             elif rp.get("corroborate"):

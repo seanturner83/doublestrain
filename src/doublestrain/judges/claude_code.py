@@ -265,18 +265,24 @@ def models_used(out: dict) -> list[str]:
     return sorted((out.get("modelUsage") or {}).keys())
 
 
-_LIMIT = re.compile(r"hit your (?:session|usage|weekly) limit.*?resets\s+(\d{1,2})(?::(\d{2}))?\s*([ap]m)", re.I | re.S)
+_LIMIT = re.compile(r"hit your (?:session|usage|weekly) limit.*?resets\s+(?:([A-Z][a-z]{2})\s+(\d{1,2})\s+at\s+)?"
+                    r"(\d{1,2})(?::(\d{2}))?\s*([ap]m)", re.I | re.S)
+_MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
 
 
 def limit_reset(text: str, now: datetime.datetime | None = None) -> datetime.datetime | None:
     """'You've hit your session limit · resets 1:50pm (Europe/London)' -> the next local
-    time it resets (the CLI prints the machine's local zone), else None."""
+    time it resets (the CLI prints the machine's local zone), else None. The weekly limit
+    names the day: 'resets Nov 15 at 6pm'."""
     m = _LIMIT.search(text or "")
     if not m:
         return None
-    h, mi, ap = int(m.group(1)) % 12, int(m.group(2) or 0), m.group(3).lower()
+    h, mi, ap = int(m.group(3)) % 12, int(m.group(4) or 0), m.group(5).lower()
     now = now or datetime.datetime.now()
     at = now.replace(hour=h + (12 if ap == "pm" else 0), minute=mi, second=0, microsecond=0)
+    if m.group(1) and m.group(1).lower() in _MONTHS:
+        at = at.replace(month=_MONTHS.index(m.group(1).lower()) + 1, day=int(m.group(2)))
+        return at if at > now else now                      # already past: retry now
     return at if at > now else at + datetime.timedelta(days=1)
 
 
@@ -564,3 +570,42 @@ class ClaudeCodeJudge:
                            source=self.name, rationale=(note + str(so.get("rationale", "")) + (" " + refused_note if refused_note else ""))[:1000],
                            evidence=([str(e) for e in so.get("evidence", [])] + [f"dep:{s}" for s in steps])[:20],
                            latency_s=latency, cost_usd=cost)
+
+
+class ClaudeBareJudge(ClaudeCodeJudge):
+    """The baseline: the same confined claude call (read-only tools, restricted to the checkout,
+    no project settings) given only the app and the advisory, with none of the harness's
+    context: no grep pre-pass or its notes, no verified dependency source, no extracted
+    vulnerable symbols. What "point a frontier model at the problem" costs and gets right,
+    measured on the same labelled rows as the pair. In production only as split's second
+    read (floors.toml [role.claudebare]: its not_reachable never settles alone). Opus on every
+    ecosystem unless SSVC_CLAUDEBARE_MODEL says otherwise; SSVC_CLAUDE_MODEL is split's spec
+    model and does not apply here."""
+    name = "claudebare"
+    devserver_notes = False
+
+    def __init__(self, model: str | None = None, timeout: float | None = None):
+        super().__init__(model=model or os.environ.get("SSVC_CLAUDEBARE_MODEL") or "opus",
+                         timeout=timeout or float(os.environ.get("SSVC_CLAUDE_TIMEOUT", "600")), pkgsrc=False)
+        self.by_ecosystem = {}           # measured on one model everywhere: no per-ecosystem default or override
+
+    def fingerprint(self, model: str | None = None) -> str:
+        # no "@prepass": CachedJudge adds none of the pre-pass notes' salts
+        return f"claudebare@{model or self.model}@p{PROMPT_ID}"
+
+    def _sources(self, q: ReachQuery):
+        return [], []
+
+    def query_salt(self, q: ReachQuery) -> str:
+        return ""
+
+    def _prompt(self, q: ReachQuery, sources=(), refused=()) -> str:
+        return (f"Advisory: {q.cve} in {q.ecosystem} package `{q.dependency}`"
+                + (f" version {q.version}" if q.version else "") + "\n"
+                f"Advisory summary: {q.advisory or '(none)'}\n\n"
+                "Is the vulnerable code reachable from this application?")
+
+    def _run(self, binary: str, q: ReachQuery, prompt: str, sources, schema):
+        return run_claude(binary, prompt, SYSTEM_PROMPT, schema, cwd=Path(q.repo_path).expanduser(),
+                          add_dirs=list(approots.extra_roots(q.repo_path)), model=(m := self.model_for(q)),
+                          timeout=self.timeout, fallback=fallbacks("SSVC_CLAUDE_FALLBACK", m), purpose="baseline")

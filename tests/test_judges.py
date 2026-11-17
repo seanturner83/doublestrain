@@ -1023,6 +1023,10 @@ def test_usage_limit_reset_time_and_wait(monkeypatch, tmp_path):
     assert cc.limit_reset("hit your usage limit · resets 3am", dt.datetime(2026, 10, 17, 23, 0)).day == 18
     # the weekly cap reads differently; it is a limit too, not a failed answer (rb judged re-runs)
     assert cc.limit_reset("You've hit your weekly limit · resets 6pm (Europe/London)", now).hour == 18
+    # ...and when days away it names the day (py9 opus specs: "resets Nov 15 at 6pm" was read as a failure)
+    wk = "You've hit your weekly limit · resets Nov 15 at 6pm (Europe/London)"
+    assert cc.limit_reset(wk, dt.datetime(2026, 11, 14, 10, 0)) == dt.datetime(2026, 11, 15, 18, 0)
+    assert cc.limit_reset(wk, dt.datetime(2026, 11, 16, 9, 0)) == dt.datetime(2026, 11, 16, 9, 0)   # past: retry now
     calls, slept = [], []
     answers = [("limit", now), ("ok", {"verdict": "unsure"}, {"total_cost_usd": 0}, 1.0)]
     monkeypatch.setattr(cc, "_invoke", lambda *a, **k: (calls.append(1), answers[len(calls) - 1])[1])
@@ -1309,3 +1313,63 @@ def test_idle_second_read_is_skipped_in_pair_ecosystems(app, monkeypatch):
     monkeypatch.setenv("SSVC_SKIP_IDLE_SECOND_READ", "0")
     c = cl(); CascadeJudge([_Fixed("split:workstation", split_r), c]).judge(q("rubygems"))
     assert c.calls == 1
+
+
+def test_cargofeat_is_splits_deterministic_second_read_on_cargo(app):
+    """rs2/rs3: split + cargofeat agree on 48 rows, 0 wrong; that pair settles without the Claude call."""
+    q = ReachQuery(repo_path=str(app), ecosystem="cargo", dependency="ring", cve="CVE-1", vuln_symbols=())
+    split_nr = JudgeResult(Verdict.NOT_REACHABLE, 0.97, "split:workstation")
+    cf_nr = JudgeResult(Verdict.NOT_REACHABLE, 1.0, "cargofeat")
+    cl = _Fixed("claude", JudgeResult(Verdict.NOT_REACHABLE, 0.9, "claude"))
+    r = CascadeJudge([_Fixed("split:workstation", split_nr), _Fixed("cargofeat", cf_nr), cl]).judge(q)
+    assert cl.calls == 0 and r.source == "cargofeat" and r.corroborates == "split:workstation" and accept(r, "cargo")
+    # cargofeat without split: held, and Claude (not its partner) isn't asked to rescue it
+    cl = _Fixed("claude", JudgeResult(Verdict.NOT_REACHABLE, 0.9, "claude"))
+    r = CascadeJudge([_Fixed("split:workstation", JudgeResult(Verdict.UNSURE, 0.5, "split:workstation")),
+                      _Fixed("cargofeat", cf_nr), cl]).judge(q)
+    assert cl.calls == 0 and not accept(r, "cargo")
+    # split's not_reachable with cargofeat unsure: Claude is still the second read
+    cl = _Fixed("claude", JudgeResult(Verdict.NOT_REACHABLE, 0.9, "claude"))
+    r = CascadeJudge([_Fixed("split:workstation", split_nr),
+                      _Fixed("cargofeat", JudgeResult(Verdict.UNSURE, 0.0, "cargofeat")), cl]).judge(q)
+    assert cl.calls == 1 and r.source == "claude" and r.corroborates == "split:workstation"
+
+
+def test_claudebare_is_splits_second_read_only(app, monkeypatch):
+    """Opus alone (claudebare) as the pair's second read: 954 / 0 on the five held-out sets, 409 / 1
+    on py9, at about half the harness read's cost. Alone it made 19 wrong at 0.7, so its
+    not_reachable settles only by corroborating split, and it is never asked otherwise."""
+    monkeypatch.delenv("SSVC_NR_UNMEASURED", raising=False)
+    q = lambda eco: ReachQuery(repo_path=str(app), ecosystem=eco, dependency="rack", cve="CVE-1", vuln_symbols=())  # noqa: E731
+    split_nr = JudgeResult(Verdict.NOT_REACHABLE, 0.97, "split:workstation")
+    split_un = JudgeResult(Verdict.UNSURE, 0.5, "split:workstation")
+    bare = lambda c=0.75: _Fixed("claudebare", JudgeResult(Verdict.NOT_REACHABLE, c, "claudebare"))  # noqa: E731
+    # pypi: split's not_reachable is waiting; Opus alone agrees at >= 0.7 and the pair settles
+    b = bare(); r = CascadeJudge([_Fixed("split:workstation", split_nr), b]).judge(q("pypi"))
+    assert b.calls == 1 and r.source == "claudebare" and r.corroborates == "split:workstation" and accept(r, "pypi")
+    c = _cand(bumped_package="rack", ecosystem="pypi", advisories=[(["CVE-1"], ["rack"])], vuln_symbols=[])
+    resolve_reachability(c, CascadeJudge([_Fixed("split:workstation", split_nr), bare()]), str(app), "CVE-1")
+    assert c.reachability == Reachability.UNREACHABLE and c.reach_source == "claudebare"
+    # below its floor: the row stays unresolved
+    r = CascadeJudge([_Fixed("split:workstation", split_nr), bare(0.6)]).judge(q("pypi"))
+    assert not accept(r, "pypi") or r.verdict != Verdict.NOT_REACHABLE
+    # nothing waiting (split unsure), in a pair ecosystem, on npm and on go, and with the
+    # idle-skip toggle off: not asked
+    monkeypatch.setenv("SSVC_SKIP_IDLE_SECOND_READ", "0")
+    for eco in ("pypi", "npm", "go"):
+        b = bare(0.95); r = CascadeJudge([_Fixed("split:workstation", split_un), b]).judge(q(eco))
+        assert b.calls == 0 and not (accept(r, eco) and r.verdict == Verdict.NOT_REACHABLE)
+    # split alone settles npm: the second read is not asked there either
+    b = bare(); r = CascadeJudge([_Fixed("split:workstation", split_nr), b]).judge(q("npm"))
+    assert b.calls == 0 and r.source == "split:workstation"
+
+
+def test_claudebare_model_is_opus_whatever_split_uses(monkeypatch):
+    from doublestrain.judges.claude_code import ClaudeBareJudge
+    monkeypatch.setenv("SSVC_CLAUDE_MODEL", "sonnet")             # split's spec model
+    monkeypatch.setenv("SSVC_CLAUDE_MODEL_PYPI", "sonnet")
+    monkeypatch.delenv("SSVC_CLAUDEBARE_MODEL", raising=False)
+    q = ReachQuery(repo_path="/x", ecosystem="pypi", dependency="django", cve="CVE-1")
+    assert ClaudeBareJudge().model_for(q) == "opus"
+    monkeypatch.setenv("SSVC_CLAUDEBARE_MODEL", "sonnet")
+    assert ClaudeBareJudge().model_for(q) == "sonnet"

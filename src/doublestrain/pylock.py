@@ -34,7 +34,7 @@ from pathlib import Path
 
 from . import imagedeps
 
-_DEV = re.compile(r"(^|[-_.])(dev|develop|development|test|tests|testing|lint|linting|docs?|typing|mypy|"
+_DEV = re.compile(r"(^|[-_.])(dev|devel|develop|development|test|tests|testing|lint|linting|docs?|typing|mypy|"
                   r"style|format|ci|bench|benchmarks?)($|[-_.])", re.I)
 _PIN = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[^\]]*\])?\s*===?\s*([^\s;#\\]+)")
 _HASH = re.compile(r"--hash[=\s]+sha256:([0-9a-fA-F]{64})")

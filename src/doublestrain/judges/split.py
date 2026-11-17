@@ -34,6 +34,7 @@ from pathlib import Path
 
 from .. import pkgsrc
 from .._locks import keylock
+from . import spec_carry
 from .base import JudgeResult, ReachQuery, Verdict
 from .. import names
 from .claude_code import SCHEMA as VERDICT_SCHEMA, _bin, check_trace, fallbacks, run_claude
@@ -377,20 +378,42 @@ def _steps_in(verified: list[str], name: str, ecosystem: str = "") -> bool:
     return names.steps_in(verified, name, ecosystem)
 
 
-def _spec_path(q: ReachQuery, sources, model: str) -> Path:
+def _spec_key(q: ReachQuery, sources, model: str) -> str:
     _system, sid = spec_system(q.ecosystem)
-    key = hashlib.sha256(json.dumps([sid, model, q.cve, q.dependency, q.version, sorted(s for s, _ in sources),
-                                     q.advisory, list(q.vuln_symbols)]).encode()).hexdigest()[:24]
+    return hashlib.sha256(json.dumps([sid, model, q.cve, q.dependency, q.version, sorted(s for s, _ in sources),
+                                      q.advisory, list(q.vuln_symbols)]).encode()).hexdigest()[:24]
+
+
+def _spec_path(q: ReachQuery, sources, model: str) -> Path:
+    key = _spec_key(q, sources, model)
+    ev = spec_carry.eval_dir()
+    if ev is not None and (ev / f"{key}.json").is_file():
+        return ev / f"{key}.json"          # measurement mode: the carried spec, never the row's own
     return _spec_cache() / f"{key}.json"
 
 
 def build_spec(q: ReachQuery, sources, model: str, timeout: float, fallback=()) -> tuple[dict | None, float | None]:
-    """(spec with verified triggers only, cost) — cached per advisory + package set."""
+    """(spec with verified triggers only, cost) — cached per advisory + package set; on a miss,
+    carried from another version of the package when its vulnerable region is identical
+    (spec_carry, SSVC_SPEC_CARRY=1)."""
     specs = sorted(s for s, _ in sources)
-    system, _sid = spec_system(q.ecosystem)
+    system, sid = spec_system(q.ecosystem)
+    key = _spec_key(q, sources, model)
     cp = _spec_path(q, sources, model)
-    with keylock(("spec", str(cp))):            # rows sharing an advisory build its spec once
+    with keylock(("spec", key)):                # rows sharing an advisory build its spec once
+        ev = spec_carry.eval_dir()
+        # measurement mode carries even where the row's own spec exists; otherwise only on a miss
+        want = (ev / f"{key}.json") if ev is not None else (_spec_cache() / f"{key}.json")
+        if spec_carry.carry_on() and not want.is_file():
+            carried, rec = spec_carry.carry(_spec_cache(), q, sources, model, sid, key)
+            spec_carry.log_decision(rec)
+            if carried is not None:
+                cp = (ev or _spec_cache()) / f"{key}.json"
+                cp.parent.mkdir(parents=True, exist_ok=True)
+                cp.write_text(json.dumps(carried, indent=1))
         spec, cost = _build_spec(q, sources, model, timeout, fallback, cp, specs, system)
+        if spec is not None and cp.parent == _spec_cache():
+            spec_carry.index_spec(_spec_cache(), key, sid, model, q, sources)
     return (with_parent_triggers(spec) if spec else spec), cost
 
 
@@ -814,7 +837,8 @@ class SplitJudge:
 
     def fingerprint(self) -> str:
         return (f"split@{self.model}@s{SPEC_ID}@m{MATCH_ID}@{self.matcher.fingerprint()}"
-                f"@prepass{PREPASS_VERSION}" + ("@cg3" if connect_guard_on() else ""))
+                f"@prepass{PREPASS_VERSION}" + ("@cg3" if connect_guard_on() else "")
+                + ("@carryeval" if spec_carry.eval_dir() else ""))
 
     def trigger_spec(self, q: ReachQuery, sources) -> tuple[dict | None, float | None]:
         return build_spec(q, sources, self.model, self.timeout, fallbacks("SSVC_CLAUDE_FALLBACK", self.model))

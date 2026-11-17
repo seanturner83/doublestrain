@@ -54,6 +54,7 @@ class Usage:
     callers: str = ""                                         # pypi: who calls the advisory's functions (pycallers)
     dependents: str = ""                                      # pypi: libraries the app uses that call the package
     framework: str = ""                                       # composer: framework defaults (phpclients)
+    templates: str = ""                                       # library code exposed to user-authored templates
     entry_sites: list[str] = field(default_factory=list)     # where the app imports chain tops
     files_scanned: int = 0
     text: str = ""
@@ -459,6 +460,12 @@ def usage_summary(repo_path: str, ecosystem: str, dependency: str, vuln_symbols=
         u.framework = rexml_bridge_note(repo_path, ecosystem, dependency, advisory, version)
         if u.framework:
             parts.append(u.framework)
+    # library code callable from inside templates the app renders from non-literal source
+    # (py8: an app's user-authored Jinja templates get Django's filters via django_jinja)
+    from .templates import template_exposure_note
+    u.templates = template_exposure_note(repo_path, ecosystem, dependency, advisory, version, import_name)
+    if u.templates:
+        parts.append(u.templates)
     parts += _chain_section(u, root, ecosystem, dependency, version, exts, max_sites)
     if u.dynamic_sites:
         parts.append(f"DYNAMIC ACCESS ({len(u.dynamic_sites)} site(s)) — computed member access or "

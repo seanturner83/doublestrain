@@ -4,7 +4,7 @@
 # direction: `not_reachable` hides a risk when wrong, so its floor is the strict one.
 # `inf` = never accepted (the tier escalates instead).
 #
-# Roles, from a verdict's source: jev, claude, split (claude spec + endpoint matcher),
+# Roles, from a verdict's source: jev, claude, claudebare, split (claude spec + endpoint matcher),
 # shape, and `endpoint` for every OpenAI-compatible tier (local, workstation, ...).
 # A [[model]] entry overrides its role's defaults for the model that actually answered
 # (the endpoint's model id, split's matcher model, shape's resolved claude model). A
@@ -75,12 +75,17 @@ corroborate_by = ["endpoint", "split", "shape", "claude"]
 # Cargo feature resolution over the manifests (doublestrain/cargofeat.py), crate level:
 # not_reachable 1.0 when the locked crate isn't compiled into the binary the image builds;
 # compiled -> `unsure`. rs1 (2026-10-26, built after reading those labels, so not a
-# measurement): 49 of 256 not_reachable labels, 0 of 27 reachable. Unmeasured, and cargo is
-# held: a second read must agree, mutually with an endpoint model, as for jelly.
+# measurement): 49 of 256 not_reachable labels, 0 of 27 reachable. Held-out alone: rs2 35 / 0,
+# rs3 22 / 0. As split's second read (2026-11-13, replayed from rs2/rs3 runs): agrees with
+# split's >= 0.95 not_reachable on 48 rows, 0 wrong (Opus agreed on all 48 too), so the pair
+# split + cargofeat settles those without the Claude call (~14% of cargo's Opus calls). Only
+# that pair: cargofeat never settles alone, and with no other partner (cargofeat + claude or
+# + an endpoint without split was never measured). Put it after split in the cascade.
 reachable = inf
 not_reachable = 0.9
 corroborate = true
-corroborate_by = ["endpoint", "split", "shape", "claude"]
+corroborate_by = ["split"]
+measured_ecosystems = ["cargo"]
 
 [role.split]
 # six-app run: matcher 0.90s 6 right / 1 wrong (goof dustjs) against 77 / 0 at >= 0.95
@@ -169,7 +174,25 @@ not_reachable = 0.95
 measured_ecosystems = ["go", "pypi", "cargo", "maven", "composer", "rubygems"]
 corroborate_ecosystems = ["pypi", "cargo", "maven", "composer", "rubygems"]
 not_reachable_by_ecosystem = { maven = 0.90 }
-corroborate_by = ["claude"]
+corroborate_by = ["claude", "claudebare", "cargofeat"]   # cargofeat: only on cargo (it answers nothing else)
+
+[role.claudebare]
+# Opus alone (judges/claude_code.ClaudeBareJudge): the app and the advisory, none of the
+# harness's context. ONLY as split's second read (second_read_only: idle unless a split
+# not_reachable is waiting; its own not_reachable never settles alone). Alone it is not a
+# zero-wrong judge: the five held-out sets' 2,153 rows (2026-11-13) >= 0.7 1494 / 19, >= 0.85
+# 1136 / 5 (8 composer Guzzle cookie-jar rows behind Laravel's Http::, a py8 app's Jinja-exposed
+# filter); held-out npm 144 / 2 at 0.7. As the pair's second read: split at its floor + this
+# >= 0.7 = 954 / 0 on those sets (split + harness claude 948 / 0), and on the fresh py9
+# (2026-11-14, four Python apps, 833 labels, re-reviewed) 409 / 1 against claude's 408 / 2, at
+# ~5.8c per second read against ~10.2c. The miss (an aiohttp row: its client shares the
+# server's parser) both second reads missed. Model: opus everywhere (SSVC_CLAUDEBARE_MODEL),
+# whatever SSVC_CLAUDE_MODEL says, so split's spec model and this one are set separately.
+reachable = 0.5
+not_reachable = 0.7
+corroborate = true
+corroborate_by = ["split"]
+second_read_only = true
 
 [role.shape]
 reachable = inf

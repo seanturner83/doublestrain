@@ -72,6 +72,8 @@ What's in the box:
     spec; a local endpoint matches it against the app. App code stays on your machine.
   - `shape`: claude sees the dependency source plus abstracted call shapes from the app.
   - `claude`: `claude -p` in the checkout, read-only tools, `--restricted`.
+  - `claudebare`: Opus alone, the same confined call given only the app and the advisory. Only
+    as split's second read: its `not_reachable` settles nothing alone.
   - `jev`: an optional hosted classifier (TypeSafe's Jev API; needs its own key).
 - `src/doublestrain/feeds/`: CISA KEV and FIRST EPSS, cached (`docs/running.md`, "Exploit signals").
 - `src/doublestrain/reach.py`: applies an accepted verdict to a candidate.
@@ -96,7 +98,7 @@ uv run doublestrain scan path/to/app --egress shape \
     --judge cascade:jelly,workstation,split:workstation,shape
 # a JVM app: point it at the release it ships (its jars are the classpath)
 uv run doublestrain scan path/to/checkout --artifact path/to/app-1.2.3.tar.gz \
-    --first-party org.example --judge cascade:workstation,split:workstation,claude
+    --first-party org.example --judge cascade:workstation,split:workstation,claudebare
 # a shareable HTML report, plus vendor advisories and fix commits not yet in any database
 uv run doublestrain scan path/to/app --patch-first --report
 ```
@@ -124,7 +126,8 @@ Five Go apps (145 labels): govulncheck alone 0 false not_reachable at 0.959 cove
 
 Python, Rust and JVM apps, labelled blind (each set's disputed labels re-read and decided
 2 of 3). The pair is `split` (Claude spec, local matcher) with `claude` (Opus) agreeing on
-the `not_reachable`; coverage is the share of `not_reachable` labels it settles:
+the `not_reachable`; coverage is the share of `not_reachable` labels it settles. The last row
+is the second read now recommended, Opus alone (`claudebare`):
 
 | Set | Apps / rows | Pair right / wrong | Coverage |
 |---|---|---|---|
@@ -146,6 +149,8 @@ the `not_reachable`; coverage is the share of `not_reachable` labels it settles:
 | RubyGems held-out (rb2, all five), before the httparty SSRF note | 5 / 697 | 206 / 1 | 0.426 |
 | RubyGems held-out (rb3, all five), httparty note | 5 / 633 | 210 / 4 | 0.451 |
 | RubyGems held-out (rb4, all five), + REXML bridges | 5 / 533 | 202 / 0 | 0.454 |
+| Python held-out (py9, not published yet), `claude` second read | 4 / 833 | 408 / 2 | 0.583 |
+| the same, `claudebare` second read | 4 / 833 | 409 / 1 | 0.584 |
 
 pip, Cargo, Maven, Composer and RubyGems now settle as that pair only (Maven with split at
 0.90, Composer and RubyGems at 0.95). On Maven a
@@ -165,6 +170,17 @@ rb2's miss led to a note that an HTTP-client SSRF advisory is reachable whenever
 hands the client a user-supplied URL, and rb3's four (one app's rexml rows, reached through
 ruby-oembed) to the REXML-bridge detector; rb4 came back clean. The RubyGems rows count all
 five apps of each set; eight of those twenty apps are published so far.
+
+py9 is a fresh Python set (four apps, 833 labels) run after every floor was fixed. Its one
+miss with either second read is an aiohttp row whose client shares the server's parser: the
+spec named only the server route, and both second reads agreed. Opus alone as the second read
+matched the harness `claude` on the five earlier held-out sets too (954 / 0 against 948 / 0) at
+about half the cost per read, so it is the recommended second read. Alone it is not safe (19
+wrong in 2,153 rows at 0.7), so it settles only as split's partner. On npm, where split settles
+alone, the harness `claude` as the last tier also settled rows split left open; `claudebare`
+leaves them unresolved. On held-out npm apps, Opus reading the app directly settled more rows
+than `shape` (131 against 45, both with 0 wrong), so `shape` belongs in the cascade only under
+`--egress shape`.
 
 ### Earlier warning
 
@@ -219,7 +235,7 @@ $6.18. Every change and its measurement is in `docs/design.md`.
 - **AI-made labels** (see "Labels and data"): measured error rates are agreement with
   them.
 - **Ecosystems differ in how far they are measured.** npm: every tier. Go: govulncheck
-  and `split` measured. pip, Cargo, Maven, Composer and RubyGems: `split` with `claude` agreeing (see Results);
+  and `split` measured. pip, Cargo, Maven, Composer and RubyGems: `split` with `claude` or `claudebare` agreeing (see Results);
   every other tier's `not_reachable` is held there (`SSVC_NR_UNMEASURED`).
 - **JVM inventory needs the release.** A checkout alone doesn't say which jars ship, so
   `--artifact` takes the distribution, fat jar or war the app releases. Jars are
