@@ -22,6 +22,13 @@ What's in the box:
   `rubygems.py`: lockfiles (npm's package-lock, pnpm, Yarn v1 and Berry, Bun; pip; Cargo; Go;
   Composer; Gemfile.lock) to OSV advisories to candidates. `sweep.py`: sweep JSONL records to
   candidates; the exposure map.
+- `src/doublestrain/drain.py` (`doublestrain drain`): an organisation's open Dependabot alerts,
+  read with a read-only token, as one record per repo, manifest, package and locked version,
+  joined to the open Dependabot pull request that fixes it. The records go through the same
+  judges, feeds, tree and report as a scan. The manifest path decides the app in a monorepo,
+  and an exposure map keyed by `repo` or `repo:subdir` gives each app its exposure. Alerts the
+  map doesn't cover, and alerts whose locked version can't be read, are listed. Labelling,
+  commenting on and closing pull requests are off unless asked for (`--apply`, `--dry-run`).
 - `src/doublestrain/imagedeps.py`, `approots.py`: what the app's Dockerfile installs and
   builds counts as production (Python groups and extras, local projects, `cargo build`
   lines), whatever the group or file is called.
@@ -101,12 +108,21 @@ uv run doublestrain scan path/to/checkout --artifact path/to/app-1.2.3.tar.gz \
     --first-party org.example --judge cascade:workstation,split:workstation,claudebare
 # a shareable HTML report, plus vendor advisories and fix commits not yet in any database
 uv run doublestrain scan path/to/app --patch-first --report
+# every open Dependabot alert in an organisation (a read-only token is enough), judged in
+# the local clones under ~/src and graded with each app's exposure
+export SSVC_GITHUB_TOKEN=...
+uv run doublestrain drain --org your-org --checkouts ~/src --exposure-map exposure.tsv \
+    --judge cascade:jelly,workstation,split:workstation,claudebare,claude
+# what it would label, comment on and close; add --apply labels (etc.) and drop --dry-run to do it
+uv run doublestrain drain --org your-org --checkouts ~/src --exposure-map exposure.tsv --dry-run
 ```
 
 `doublestrain scan` writes `runs/scan-<ts>-<name>/` with a digest (Act first), every grade with
 its reason and reachability source, and a summary. Unresolved reachability grades like
-`reachable`: no signal is never treated as safety. `docs/running.md` covers the backends
-each tier needs and the run harness.
+`reachable`: no signal is never treated as safety. `doublestrain drain` writes the same
+files to `runs/drain-<ts>-<name>/`, with the alert numbers, alert links and pull request on
+each row and a funnel per repo. `docs/running.md` covers the backends each tier needs, the
+drain and the run harness.
 
 ## Results
 

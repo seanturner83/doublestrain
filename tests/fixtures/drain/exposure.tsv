@@ -1,0 +1,4 @@
+# key	class	prod_scope
+shop:apps/web	public-internet
+shop:apps/docs	public-internet	prod_scope=all
+billing	mesh-only

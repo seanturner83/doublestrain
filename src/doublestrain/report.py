@@ -69,6 +69,8 @@ def _flags(r: dict) -> list[tuple[str, str]]:
         out.append(("held", "VENDOR ADVISORY · NOT IN OSV YET"))
     if r.get("origin") == "patch-provisional":
         out.append(("held", "PROVISIONAL · FROM FIX COMMIT, NO ADVISORY"))
+    if r.get("blind"):
+        out.append(("held", "BLIND · NO LOCKED VERSION"))
     if r.get("dev"):
         out.append(("muted", "dev"))
     if not r.get("direct") and str(r.get("direct")) == "False":
@@ -97,7 +99,7 @@ def _trail(judge: dict) -> str:
 def _card(r: dict) -> str:
     ids = r.get("ids") or []
     top = ids[0] if ids else "—"
-    pv = f'{r.get("package")}@{r.get("version")}'
+    pv = f'{r.get("package")}@{r.get("version") or "?"}'
     fixed = r.get("fixed") or []
     fix = f'fix {", ".join(map(str, fixed[:3]))}' if fixed else "no fix"
     judge = r.get("judge") if isinstance(r.get("judge"), dict) else None
@@ -110,9 +112,10 @@ def _card(r: dict) -> str:
             f'data-mal="{int(bool(r.get("malicious") or r.get("suspected_malicious")))}" '
             f'data-direct="{int(str(r.get("direct")) == "True")}" '
             f'data-fix="{int(bool(fixed))}" '
-            f'data-text="{_e((pv + " " + " ".join(ids) + " " + (r.get("reason") or "")).lower())}"')
+            f'data-text="{_e((pv + " " + " ".join(ids) + " " + (r.get("reason") or "") + " " + (r.get("repo") or "")).lower())}"')
 
     detail = [f'<div class="row"><span class="k">Reason</span><span>{_e(r.get("reason") or "—")}</span></div>']
+    detail += _source_rows(r)
     detail.append(f'<div class="row"><span class="k">Advisories</span><span class="mono">{_e(", ".join(ids))}</span></div>')
     detail.append(f'<div class="row"><span class="k">Reachability</span><span>{_reach_badge(r)}</span></div>')
     if judge:
@@ -128,15 +131,73 @@ def _card(r: dict) -> str:
                       '(decided by exposure + EPSS/KEV)</span></div>')
     detail.append(f'<div class="row"><span class="k">Fix</span><span>{_e(fix)}</span></div>')
 
+    where = (f'<span class="top mono">{_e(r["repo"])}:{_e(r.get("manifest_path") or "")}</span>'
+             if r.get("repo") and r.get("alerts") is not None else "")
     return (f'<details class="adv" {data}>'
             f'<summary>'
-            f'<span class="pv mono">{_e(pv)}</span>'
+            f'{where}<span class="pv mono">{_e(pv)}</span>'
             f'<span class="top mono">{_e(top)}</span>'
             f'{_sev(r.get("severity"))}{_epss(r)}{_reach_badge(r)}{flag_html}'
             f'<span class="fix muted">{_e(fix)}</span>'
             f'</summary>'
             f'<div class="body">{"".join(detail)}</div>'
             f'</details>')
+
+
+def _link(url, text) -> str:
+    """A link to GitHub, only when the URL is one (row data is untrusted)."""
+    u = str(url or "")
+    return f'<a href="{_e(u)}" rel="noopener noreferrer">{_e(text)}</a>' if u.startswith("https://github.com/") else _e(text)
+
+
+def _source_rows(r: dict) -> list[str]:
+    """A drain row's origin: the repo and manifest, its Dependabot alerts and pull request,
+    why it is blind, and each advisory's own verdict when the row carries several."""
+    if r.get("alerts") is None:
+        return []
+    urls = list(r.get("alert_urls") or [])
+    alerts = ", ".join(_link(urls[i] if i < len(urls) else "", f"#{n}") for i, n in enumerate(r["alerts"]))
+    out = [f'<div class="row"><span class="k">Where</span><span class="mono">{_e(r.get("repo"))}:{_e(r.get("manifest_path"))}'
+           f' · exposure {_e(r.get("exposure") or "unknown")}</span></div>',
+           f'<div class="row"><span class="k">Dependabot alerts</span><span>{alerts or "—"}</span></div>',
+           f'<div class="row"><span class="k">Pull request</span><span>'
+           f'{_link(r.get("pr_url"), "#" + str(r["pr_number"])) if r.get("pr_number") else "none open"}</span></div>']
+    if r.get("blind"):
+        out.append(f'<div class="row"><span class="k">Blind</span><span>{_e(r["blind"])}</span></div>')
+    parts = r.get("advisory_verdicts") or []
+    if parts:
+        lis = "".join(f'<li><span class="mono">{_e(", ".join(p.get("ids") or []))}</span> (alert #{_e(p.get("alert"))}) → '
+                      f'{_e(p.get("reachability"))}</li>' for p in parts)
+        out.append(f'<div class="row"><span class="k">Per advisory</span><span><ul class="ev">{lis}</ul></span></div>')
+    return out
+
+
+def _drain_sections(prov: dict) -> str:
+    """The drain's own tables: the per-repo funnel, exposure-map misses and blind alerts."""
+    d = prov.get("drain")
+    if not isinstance(d, dict):
+        return ""
+    cols = (("alerts", "alerts"), ("records", "package versions"), ("blind", "blind"), ("map_miss", "not in map"),
+            ("judged", "judged"), ("reachable", "reachable"), ("not_reachable", "not reachable"), ("unresolved", "open"),
+            ("prs_linked", "PRs"), ("Act", "Act"), ("Attend", "Attend"), ("Track", "Track"))
+    head = "<tr><th>repo</th>" + "".join(f"<th>{_e(h)}</th>" for _k, h in cols) + "</tr>"
+    body = "".join(f'<tr><td class="mono">{_e(repo)}</td>' + "".join(f"<td>{_e(f.get(k, 0))}</td>" for k, _h in cols) + "</tr>"
+                   for repo, f in (d.get("funnel") or {}).items())
+    out = [f'<section class="funnel"><h2>Per repo</h2><table class="tbl">{head}{body}</table></section>']
+    nums = lambda ns: ", ".join(f"#{n}" for n in ns[:30]) + (" …" if len(ns) > 30 else "")  # noqa: E731
+    if d.get("map_misses"):
+        rows = "".join(f'<tr><td class="mono">{_e(m["key"])}</td><td>{len(m["alerts"])}</td><td>{_e(nums(m["alerts"]))}</td></tr>'
+                       for m in d["map_misses"])
+        out.append('<section class="funnel"><h2>Not in the exposure map</h2><p class="tiernote muted">Graded as exposure '
+                   '<code>unknown</code>. Add these keys to the map.</p>'
+                   f'<table class="tbl"><tr><th>key</th><th>alerts</th><th>numbers</th></tr>{rows}</table></section>')
+    if d.get("blind"):
+        rows = "".join(f'<tr><td class="mono">{_e(b["repo"])}:{_e(b["manifest_path"])}</td><td class="mono">{_e(b["package"])}</td>'
+                       f'<td>{_e(nums(b["alerts"]))}</td><td>{_e(b["why"])}</td></tr>' for b in d["blind"])
+        out.append('<section class="funnel"><h2>Blind</h2><p class="tiernote muted">No locked version could be read, so no '
+                   'judge ran. These are graded on exposure and KEV/EPSS alone.</p>'
+                   f'<table class="tbl"><tr><th>manifest</th><th>package</th><th>alerts</th><th>why</th></tr>{rows}</table></section>')
+    return "".join(out)
 
 
 _DCOL = {"Act": "var(--bad)", "Attend": "var(--warn)", "Track": "var(--ok)"}
@@ -237,9 +298,11 @@ def render(rows: list[dict], prov: dict) -> str:
         stat("Act", len(by["Act"]), "bad" if by["Act"] else ""),
         stat("Attend", len(by["Attend"]), "warn" if by["Attend"] else ""),
         stat("Track", len(by["Track"]), "ok"),
-        stat("deps", osv.get("deps", "—")),
-        stat("advisories", osv.get("advisories", len(rows))),
-        stat("vuln packages", osv.get("vulnerable_packages", "—")),
+        *([stat("open alerts", prov["drain"].get("alerts", "—")), stat("repos", len(prov["drain"].get("funnel") or {})),
+           stat("package versions", len(rows))] if isinstance(prov.get("drain"), dict) else
+          [stat("deps", osv.get("deps", "—")),
+           stat("advisories", osv.get("advisories", len(rows))),
+           stat("vuln packages", osv.get("vulnerable_packages", "—"))]),
     ])
     funnel = _ssvc_funnel(rows, prov)
     meta = (f'exposure <b>{_e(prov.get("exposure","unknown"))}</b> · judge <b>{_e(prov.get("judge","—"))}</b> · '
@@ -277,6 +340,11 @@ h1 {{ font-size: 20px; margin: 0 0 2px; display:flex; align-items:center; gap:10
 .funnel .fcap {{ font-size:12.5px; margin-bottom:4px; }}
 .funnel .fnote {{ font-size:12px; margin-top:4px; }}
 .funnel svg {{ display:block; }} .funnel code {{ font-size:12px; }}
+.funnel h2 {{ font-size:14px; margin:0 0 6px; }}
+table.tbl {{ border-collapse:collapse; width:100%; font-size:12.5px; }}
+table.tbl th, table.tbl td {{ text-align:left; padding:3px 8px; border-bottom:1px solid var(--line); vertical-align:top; }}
+table.tbl th {{ color:var(--muted); font-weight:600; }}
+a {{ color:var(--accent); }}
 .stat {{ background:var(--panel); border:1px solid var(--line); border-radius:8px;
   padding:10px 14px; min-width:92px; flex:1; }}
 .stat .v {{ font-size:22px; font-weight:700; }}
@@ -325,6 +393,7 @@ ul.trail li {{ padding:1px 0; }}
 {warn}
 <div class="stats">{stats}</div>
 {funnel}
+{_drain_sections(prov)}
 <div class="controls">
   <button data-f="all" class="on">All</button>
   <button data-f="kev">KEV</button>

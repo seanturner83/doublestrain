@@ -1,4 +1,4 @@
-# Running it: backends, feeds, the harness
+# Running it: backends, the Dependabot drain, feeds, the harness
 
 See the [README](../README.md) for the overview.
 
@@ -63,6 +63,106 @@ built in, at `http://localhost:1234/v1`).
 
 A tier that is down or missing is reported before the run and its questions go to the
 next tier (`--require-tiers` refuses to run instead).
+
+## Dependabot alerts across an organisation (`doublestrain drain`)
+
+`doublestrain scan` grades one checkout from its lockfile. `doublestrain drain` (also
+`ssvc-drain`) starts from GitHub instead: the open Dependabot alerts of an organisation or of
+named repositories, and the open Dependabot pull requests that fix them.
+
+```sh
+export SSVC_GITHUB_TOKEN=...        # or GITHUB_TOKEN, or ~/.keys/github.token
+uv run doublestrain drain --org your-org --exposure-map exposure.tsv                  # no judges: exposure and KEV/EPSS
+uv run doublestrain drain --org your-org --checkouts ~/src --exposure-map exposure.tsv \
+    --judge cascade:jelly,workstation,split:workstation,claudebare,claude
+uv run doublestrain drain --repo your-org/shop --repo your-org/billing --checkouts ~/src
+```
+
+**Access.** Reading is all it needs: `GET /orgs/{org}/dependabot/alerts?state=open` (or
+`/repos/{owner}/{repo}/dependabot/alerts` per `--repo`), each repo's open pull requests, and
+manifest files. The security manager role can read alerts and cannot push or comment, and that
+is enough; so is a fine-grained token with "Dependabot alerts: read", "Pull requests: read" and
+"Contents: read". If the alerts aren't visible the run stops and says so.
+
+**Records.** An alert names a manifest and a package, not the locked version. The version is
+read from the lockfile beside that manifest: in the local clone when `--checkouts DIR` has one
+(`DIR/<repo name>`), otherwise from the manifest files fetched through the API as text
+(`--no-fetch-manifests` turns that off). Nothing is installed or built. There is one record
+per repo, manifest path, package and locked version, carrying every alert on it and all their
+GHSA and CVE ids. GitHub's ecosystem names (`npm`, `pip`, `go`, `rust`, `composer`,
+`rubygems`, `maven`) are mapped onto the lock readers', and packages are matched by each
+ecosystem's naming rule (`names.py`). OSV adds what the alert lacks: affected functions, every
+fix version, malware markers.
+
+Each advisory on a record is judged on its own question. The package version is
+`not_reachable` only when every one of them settled that way; one accepted `reachable` makes
+it reachable; anything else leaves it open. The floors, the second reads and the holds are
+the scan's.
+
+**Blind alerts.** Where no locked version can be read (an unpinned `requirements.txt`, a
+`pom.xml`, an ecosystem with no reader, a locked version outside the alert's range), the alert
+is still graded, on exposure and KEV/EPSS with reachability `unavailable`, and listed under
+"Blind" with the reason. For a JVM app, scan the release artifact (`scan --artifact`).
+
+**Pull requests.** An open pull request by `dependabot[bot]` is linked to a record when its
+ecosystem (from the branch, `dependabot/<ecosystem>/...`), a package named in its title or
+body, and its directory (the branch's `<dir>/<package>-<version>`, or the title's `in /dir`)
+match the alert's. A grouped pull request that names no directory is linked only when one
+directory in the repo holds that package. A record has `pr` when one is open and its alert
+numbers either way.
+
+**Monorepos and the exposure map.** The alert's manifest path decides the app.
+`--exposure-map PATH` is a TSV or TOML file whose keys are `repo` (or `owner/repo`) or
+`repo:subdir`. The longest subdir that is a directory prefix of the manifest path wins, then
+the bare repo:
+
+```
+# key<TAB>exposure class<TAB>optional prod_scope
+shop:apps/web	public-internet
+shop:apps/docs	public-internet	prod_scope=all
+billing	mesh-only
+```
+
+```toml
+billing = "mesh-only"
+"shop:apps/web" = "public-internet"
+"shop:apps/docs" = { exposure = "public-internet", prod_scope = "all" }
+```
+
+Every alert whose repo or subdir the map doesn't cover is graded as exposure `unknown` and
+reported, grouped by key, in the digest, in `summary.json` (`drain.map_misses`) and in
+`map-misses.tsv`, which is ready to fill in and append to the map. Judges run in
+`<checkout>/<manifest directory>`. With no checkout no judge runs: reachability is
+`unavailable`, never `not_reachable`.
+
+**Development or production.** The alert's `dependency.scope` says. Two things override it.
+An app whose platform build installs devDependencies and serves them (a native Node build on
+a PaaS with no Dockerfile, such as a docs site built with vocs or waku) is marked
+`prod_scope=all` in the map, and its development alerts count as production. Where the app's
+directory has a production Dockerfile, the lock readers' image rule (`imagedeps`) decides
+instead, and the map's `prod_scope` is not consulted. The row's `dev_source` says which one
+applied (`alert`, `exposure-map` or `image`). `--prod-only` drops development records and
+counts them.
+
+**Output.** `runs/drain-<ts>-<name>/` holds what a scan writes (`results.jsonl`,
+`digest.txt`, `summary.json`, `report.html`), each row with `repo`, `manifest_path`, `alerts`,
+`alert_urls`, `pr_number` and `pr_url`, plus a per-repo funnel: alerts, package versions,
+blind, not in the map, judged, reachable, not reachable, open, pull requests linked, and
+Act / Attend / Track. `sweep.jsonl` holds the records in the sweep shape `sweep.py` reads.
+
+**Acting on pull requests.** Nothing is changed unless `--apply` asks, once per action:
+
+| `--apply` | What it does |
+|---|---|
+| `labels` | Sets `ssvc:act`, `ssvc:attend` or `ssvc:track` (the most urgent decision among the pull request's records) and removes the other two. |
+| `comments` | One comment per pull request with the decision, the reason and the reachability evidence (source, confidence, the judge's rationale and call sites, redacted). It is found again by a hidden marker and edited in place; an unchanged comment isn't rewritten. |
+| `close-track` | Closes a pull request only when every package it bumps is Track because a `not_reachable` was accepted. Track on exposure alone is never closed, nor is a pull request that also bumps something with no record. |
+
+`--dry-run` prints each change and makes none (alone, it previews all three), and
+`actions.jsonl` records what was done or would be. `--apply` is refused before any judge runs,
+with a message naming the repos, if the token has no push permission on a repository whose
+pull requests it would change. Closing a Dependabot pull request tells Dependabot to stop
+proposing that version, so use `close-track` with that in mind.
 
 ## Backends
 

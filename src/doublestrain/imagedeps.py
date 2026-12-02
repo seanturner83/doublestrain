@@ -295,3 +295,13 @@ def _cargo_builds(root: str) -> tuple[CargoBuild, ...]:
 def cargo_builds(repo: str | Path) -> tuple[CargoBuild, ...]:
     """The `cargo build` / `cargo install` commands the Dockerfiles under `repo` run (any stage)."""
     return _cargo_builds(str(Path(repo).expanduser().resolve()))
+
+
+def has_image(repo: str | Path) -> bool:
+    """Is there a production Dockerfile under `repo` (the ones `installed` reads)? Where
+    there is, the image says what production installs; where there is none (a platform
+    build), nothing here does."""
+    root = Path(repo).expanduser().resolve()
+    return any(not (_DEVFILE.search(df.name.replace("Dockerfile", ""))
+                    or _DEVFILE.search(df.parent.name if df.parent != root else ""))
+               for df in _dockerfiles(root))

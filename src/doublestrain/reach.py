@@ -6,6 +6,7 @@ verdict that clears its asymmetric acceptance floor (`judges.accept`).
 """
 from __future__ import annotations
 
+import dataclasses
 import re
 
 from . import accounting, advisory_notes
@@ -68,3 +69,40 @@ def resolve_reachability(c: Candidate, judge, repo_path: str | None,
         c.reach_source = r.source
         c.reach_confidence = r.confidence
     return r
+
+
+def resolve_record(c: Candidate, rec: dict, judge, repo_path: str | None) -> tuple[JudgeResult | None, list[dict]]:
+    """`resolve_reachability` for a sweep record. A drain record is one package version with
+    one entry per Dependabot alert (`facts["alerts"]`), each a different advisory: every
+    advisory is judged on its own question, and the package version is not reachable only
+    when every one of them settled not reachable. One accepted reachable makes it reachable;
+    anything else leaves it open. -> (the result that decided, or the first that left it
+    open; one {"alert", "ids", "reachability", "judge"} per advisory when there are several)."""
+    from .ssvc import _coherent_cves
+    alerts = (rec.get("facts") or {}).get("alerts") or []
+    if len(alerts) < 2:
+        cves = _coherent_cves(c)
+        return resolve_reachability(c, judge, repo_path, cves[0] if cves else ""), []
+    if c.malicious or c.suspected_malicious or c.reachability not in _FILLABLE or not repo_path:
+        return None, []
+    subs, parts = [], []
+    for a in alerts:
+        sub = dataclasses.replace(c, advisories=[(list(a["ids"]), [c.bumped_package])],
+                                  vuln_symbols=list(a.get("vuln_symbols") or []),
+                                  advisory_summary=a.get("advisory_summary", ""))
+        cves = _coherent_cves(sub)
+        r = resolve_reachability(sub, judge, repo_path, cves[0] if cves else "")
+        subs.append((sub, r))
+        parts.append({"alert": a.get("number"), "ids": list(a["ids"]), "reachability": sub.reachability.value,
+                      "judge": r.to_dict() if r else None})
+    hit = next(((s, r) for s, r in subs if s.reachability == Reachability.REACHABLE), None)
+    if hit:
+        c.reachability, c.reach_source, c.reach_confidence = hit[0].reachability, hit[0].reach_source, hit[0].reach_confidence
+        return hit[1], parts
+    if all(s.reachability == Reachability.UNREACHABLE for s, _ in subs):
+        weakest = min(subs, key=lambda t: t[0].reach_confidence if t[0].reach_confidence is not None else 1.0)
+        c.reachability = Reachability.UNREACHABLE
+        c.reach_source = "+".join(dict.fromkeys(s.reach_source for s, _ in subs if s.reach_source))
+        c.reach_confidence = weakest[0].reach_confidence
+        return weakest[1], parts
+    return next((r for s, r in subs if s.reachability != Reachability.UNREACHABLE), None), parts

@@ -1,0 +1,89 @@
+[
+ {
+  "number": 10,
+  "state": "open",
+  "html_url": "https://github.com/example-org/shop/pull/10",
+  "title": "Bump lodash from 4.17.20 to 4.17.21 in /apps/web",
+  "body": "Bumps [lodash](https://github.com/lodash/lodash) from 4.17.20 to 4.17.21.\n- [Release notes](https://github.com/lodash/lodash/releases)",
+  "created_at": "2026-11-20T10:00:00Z",
+  "user": {
+   "login": "dependabot[bot]",
+   "type": "Bot"
+  },
+  "head": {
+   "ref": "dependabot/npm_and_yarn/apps/web/lodash-4.17.21"
+  },
+  "labels": [
+   {
+    "name": "dependencies"
+   },
+   {
+    "name": "ssvc:attend"
+   }
+  ]
+ },
+ {
+  "number": 11,
+  "state": "open",
+  "html_url": "https://github.com/example-org/shop/pull/11",
+  "title": "build(deps-dev): bump vite from 5.4.2 to 5.4.20 in /apps/docs",
+  "body": "Bumps [vite](https://github.com/vitejs/vite/tree/HEAD/packages/vite) from 5.4.2 to 5.4.20.",
+  "created_at": "2026-11-20T10:00:00Z",
+  "user": {
+   "login": "dependabot[bot]",
+   "type": "Bot"
+  },
+  "head": {
+   "ref": "dependabot/npm_and_yarn/apps/docs/vite-5.4.20"
+  },
+  "labels": []
+ },
+ {
+  "number": 12,
+  "state": "open",
+  "html_url": "https://github.com/example-org/shop/pull/12",
+  "title": "Bump lodash from 4.17.19 to 4.17.21 in /tools/other",
+  "body": "Bumps [lodash](https://github.com/lodash/lodash) from 4.17.19 to 4.17.21.",
+  "created_at": "2026-11-20T10:00:00Z",
+  "user": {
+   "login": "dependabot[bot]",
+   "type": "Bot"
+  },
+  "head": {
+   "ref": "dependabot/npm_and_yarn/tools/other/lodash-4.17.21"
+  },
+  "labels": []
+ },
+ {
+  "number": 13,
+  "state": "open",
+  "html_url": "https://github.com/example-org/shop/pull/13",
+  "title": "Bump minimist from 1.2.5 to 1.2.8 in /tools/scripts",
+  "body": "Bumps [minimist](https://github.com/minimistjs/minimist) from 1.2.5 to 1.2.8.",
+  "created_at": "2026-11-20T10:00:00Z",
+  "user": {
+   "login": "someone",
+   "type": "User"
+  },
+  "head": {
+   "ref": "dependabot/npm_and_yarn/tools/scripts/minimist-1.2.8"
+  },
+  "labels": []
+ },
+ {
+  "number": 14,
+  "state": "open",
+  "html_url": "https://github.com/example-org/shop/pull/14",
+  "title": "Bump actions/checkout from 4 to 5",
+  "body": "Bumps [actions/checkout](https://github.com/actions/checkout) from 4 to 5.",
+  "created_at": "2026-11-20T10:00:00Z",
+  "user": {
+   "login": "dependabot[bot]",
+   "type": "Bot"
+  },
+  "head": {
+   "ref": "dependabot/github_actions/actions/checkout-5"
+  },
+  "labels": []
+ }
+]

@@ -8,6 +8,7 @@ import sys
 
 COMMANDS = {
     "scan": ("doublestrain.scan", "grade one repo's dependency advisories end to end"),
+    "drain": ("doublestrain.drain", "grade an organisation's open Dependabot alerts (and, opt-in, act on its PRs)"),
     "run": ("doublestrain.harness.run", "run a judge over the labelled cases"),
     "score": ("doublestrain.harness.score", "score a run directory"),
     "compare": ("doublestrain.harness.compare", "compare two runs"),

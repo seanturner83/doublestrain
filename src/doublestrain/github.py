@@ -1,4 +1,6 @@
-"""Read-only GitHub API client for the upstream watch. Everything it returns is
+"""GitHub API client: read-only for the upstream watch, repository advisories and the
+Dependabot drain's inputs (alerts, pull requests, manifests). The only writes are the drain's
+opt-in pull-request actions (`send`, at the end of this file). Everything it returns is
 UNTRUSTED DATA written by whoever controls the upstream repo (fresh, unreviewed commits
 included): it is fetched as JSON, never cloned, built or executed.
 
@@ -145,21 +147,28 @@ _NEXT = re.compile(r'<([^>]{1,2000})>\s*;\s*rel="next"')
 
 
 def get_all(segments: list[str], params: dict | None = None, *, max_pages: int = 10,
-            offline: bool = False) -> list:
+            offline: bool = False, strict: bool = False) -> list:
     """Every page of a list endpoint, following the Link rel="next" cursor (endpoints such as
     repository security advisories paginate by cursor and ignore page=). The next URL must stay
-    on the API host; at most max_pages pages."""
+    on the API host; at most max_pages pages. `strict`: a list that isn't there (404: no such
+    repo, or one this token can't see) or runs past max_pages raises instead of reading as
+    empty or complete."""
     path = "/".join(urllib.parse.quote(s, safe="") for s in segments)
     q = "?" + urllib.parse.urlencode(sorted((params or {}).items())) if params else ""
     url, out = f"{API}/{path}{q}", []
-    for _ in range(max_pages):
+    for page in range(max_pages):
         data, nxt = _get_url(url, offline=offline)
         if not isinstance(data, list):
+            if strict and not page and not offline:
+                raise GitHubError(f"GET /{path}: not found, or not visible to this token")
             break
         out += data
         if not nxt or not nxt.startswith(API + "/"):
             break
         url = nxt
+    else:
+        if strict:
+            raise GitHubError(f"GET /{path}: more than {max_pages} pages")
     return out
 
 
@@ -284,3 +293,109 @@ _CTRL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f​-‏‪-‮⁦-⁩﻿]")
 def safe_text(s: str, n: int = 400) -> str:
     """Strip control/ANSI/bidi characters before anything prints or renders upstream text."""
     return _CTRL.sub("", re.sub(r"\x1b\[[0-9;?]*[ -/]*[@-~]", "", s or ""))[:n]
+
+
+# --- the Dependabot drain (drain.py) ------------------------------------------------
+_SEG = re.compile(r"[A-Za-z0-9@_+.][A-Za-z0-9@._+ -]{0,199}")
+MAX_FILE_BYTES = 16 << 20
+
+
+def split_path(path: str) -> list[str]:
+    """A repository file path as validated segments (no `..`, nothing absolute)."""
+    segs = [x for x in (path or "").split("/") if x not in ("", ".")]
+    if not segs or (path or "").startswith("/") or any(x == ".." or not _SEG.fullmatch(x) for x in segs):
+        raise GitHubError(f"invalid path {path!r}")
+    return segs
+
+
+def dependabot_alerts(*, org: str | None = None, owner: str | None = None, name: str | None = None,
+                      offline: bool = False) -> list[dict]:
+    """Open Dependabot alerts of an organisation or one repository, as GitHub returns them.
+    Readable with a read-only security token (the security manager role; a fine-grained token
+    with "Dependabot alerts: read"). Raises GitHubError when the list isn't visible."""
+    if org is not None:
+        if not OWNER.fullmatch(org):
+            raise GitHubError(f"invalid organisation {org!r}")
+        seg = ["orgs", org, "dependabot", "alerts"]
+    else:
+        _check(owner, name)
+        seg = ["repos", owner, name, "dependabot", "alerts"]
+    return [a for a in get_all(seg, {"state": "open", "per_page": 100}, max_pages=1000, offline=offline, strict=True)
+            if isinstance(a, dict)]
+
+
+def pulls(owner: str, name: str, *, offline: bool = False) -> list[dict]:
+    """Open pull requests, trimmed. Titles and bodies are untrusted text."""
+    _check(owner, name)
+    out = []
+    for p in get_all(["repos", owner, name, "pulls"], {"state": "open", "per_page": 100}, max_pages=50, offline=offline):
+        if not isinstance(p, dict) or not isinstance(p.get("number"), int):
+            continue
+        user = p.get("user") if isinstance(p.get("user"), dict) else {}
+        head = p.get("head") if isinstance(p.get("head"), dict) else {}
+        out.append({"number": p["number"], "author": _s(user.get("login"), 100), "title": _s(p.get("title"), 500),
+                    "body": _s(p.get("body"), 60000), "branch": _s(head.get("ref"), 400),
+                    "url": _s(p.get("html_url"), 400), "created_at": _s(p.get("created_at"), 40),
+                    "labels": [_s(x.get("name"), 100) for x in p.get("labels") or [] if isinstance(x, dict)]})
+    return out
+
+
+def can_push(owner: str, name: str, *, offline: bool = False) -> bool:
+    """Does this token have push permission on the repo? Unknown counts as no."""
+    _check(owner, name)
+    d = get(["repos", owner, name], offline=offline)
+    perms = d.get("permissions") if isinstance(d, dict) else None
+    return bool(isinstance(perms, dict) and perms.get("push") is True)
+
+
+def file(owner: str, name: str, path: str, *, offline: bool = False) -> bytes | None:
+    """One file from the default branch (a manifest or lockfile), or None. Read as data."""
+    import base64
+    _check(owner, name)
+    d = get(["repos", owner, name, "contents", *split_path(path)], offline=offline)
+    if not isinstance(d, dict) or d.get("type") != "file":
+        return None
+    if isinstance(d.get("size"), int) and d["size"] > MAX_FILE_BYTES:
+        raise GitHubError(f"{path}: {d['size'] >> 20} MiB is over the {MAX_FILE_BYTES >> 20} MiB cap")
+    if not d.get("content") and d.get("size") and SHA.fullmatch(_s(d.get("sha"), 40)):
+        d = get(["repos", owner, name, "git", "blobs", d["sha"]], immutable=True, offline=offline)   # over 1 MB
+        if not isinstance(d, dict):
+            return None
+    if d.get("encoding") != "base64" or not isinstance(d.get("content"), str):
+        return None
+    try:
+        return base64.b64decode(d["content"])
+    except ValueError:
+        return None
+
+
+def _http_send(method: str, url: str, payload: dict | None) -> tuple[int, bytes]:
+    """One write -> (status, body). Patched in tests."""
+    req = urllib.request.Request(url, data=json.dumps(payload).encode() if payload is not None else None, method=method,
+                                 headers={"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
+                                          "User-Agent": "ssvc-triage-drain", "Content-Type": "application/json"})
+    req.add_unredirected_header("Authorization", f"Bearer {token()}")
+    try:
+        with urllib.request.build_opener(_SameHost).open(req, timeout=60) as resp:  # noqa: S310 — https://api.github.com only
+            return resp.status, resp.read(MAX_JSON + 1)
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.read(4096) if exc.fp else b""
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        raise GitHubError(f"{method} {url}: {exc}") from exc
+
+
+def send(method: str, segments: list[str], payload: dict | None = None):
+    """A write (POST / PATCH / DELETE) to /<escaped segments>. Only `drain --apply` calls
+    this. Never cached or retried; needs a token; raises GitHubError unless 2xx."""
+    if method not in ("POST", "PATCH", "DELETE"):
+        raise GitHubError(f"refusing {method}")
+    if not token():
+        raise GitHubError("a write needs a GitHub token (SSVC_GITHUB_TOKEN)")
+    url = f"{API}/" + "/".join(urllib.parse.quote(s, safe="") for s in segments)
+    status, body = _http_send(method, url, payload)
+    if not 200 <= status < 300:
+        raise GitHubError(f"{method} {url}: HTTP {status}")
+    try:
+        return json.loads(body) if body else None
+    except (ValueError, RecursionError):
+        return None

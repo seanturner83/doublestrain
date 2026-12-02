@@ -1,0 +1,320 @@
+[
+ {
+  "number": 1,
+  "state": "open",
+  "html_url": "https://github.com/example-org/shop/security/dependabot/1",
+  "created_at": "2026-11-01T09:00:00Z",
+  "dependency": {
+   "package": {
+    "ecosystem": "npm",
+    "name": "lodash"
+   },
+   "manifest_path": "apps/web/package-lock.json",
+   "scope": "runtime",
+   "relationship": "direct"
+  },
+  "security_advisory": {
+   "ghsa_id": "GHSA-35jh-r3h4-6jhm",
+   "cve_id": "CVE-2021-23337",
+   "summary": "Command injection in lodash",
+   "severity": "high",
+   "description": "Calling `lodash.run()` with crafted input is unsafe.",
+   "identifiers": [
+    {
+     "type": "GHSA",
+     "value": "GHSA-35jh-r3h4-6jhm"
+    },
+    {
+     "type": "CVE",
+     "value": "CVE-2021-23337"
+    }
+   ],
+   "cwes": [
+    {
+     "cwe_id": "CWE-94",
+     "name": "Code Injection"
+    }
+   ]
+  },
+  "security_vulnerability": {
+   "package": {
+    "ecosystem": "npm",
+    "name": "lodash"
+   },
+   "severity": "high",
+   "vulnerable_version_range": "< 4.17.21",
+   "first_patched_version": {
+    "identifier": "4.17.21"
+   }
+  },
+  "repository": {
+   "full_name": "example-org/shop",
+   "name": "shop"
+  }
+ },
+ {
+  "number": 2,
+  "state": "open",
+  "html_url": "https://github.com/example-org/shop/security/dependabot/2",
+  "created_at": "2026-11-02T09:00:00Z",
+  "dependency": {
+   "package": {
+    "ecosystem": "npm",
+    "name": "lodash"
+   },
+   "manifest_path": "apps/web/package-lock.json",
+   "scope": "runtime",
+   "relationship": "direct"
+  },
+  "security_advisory": {
+   "ghsa_id": "GHSA-29mw-wpgm-hmr9",
+   "cve_id": "CVE-2020-28500",
+   "summary": "ReDoS in lodash",
+   "severity": "medium",
+   "description": "Calling `lodash.run()` with crafted input is unsafe.",
+   "identifiers": [
+    {
+     "type": "GHSA",
+     "value": "GHSA-29mw-wpgm-hmr9"
+    },
+    {
+     "type": "CVE",
+     "value": "CVE-2020-28500"
+    }
+   ],
+   "cwes": [
+    {
+     "cwe_id": "CWE-94",
+     "name": "Code Injection"
+    }
+   ]
+  },
+  "security_vulnerability": {
+   "package": {
+    "ecosystem": "npm",
+    "name": "lodash"
+   },
+   "severity": "medium",
+   "vulnerable_version_range": "< 4.17.21",
+   "first_patched_version": {
+    "identifier": "4.17.21"
+   }
+  },
+  "repository": {
+   "full_name": "example-org/shop",
+   "name": "shop"
+  }
+ },
+ {
+  "number": 3,
+  "state": "open",
+  "html_url": "https://github.com/example-org/shop/security/dependabot/3",
+  "created_at": "2026-11-03T09:00:00Z",
+  "dependency": {
+   "package": {
+    "ecosystem": "npm",
+    "name": "vite"
+   },
+   "manifest_path": "apps/docs/package-lock.json",
+   "scope": "development",
+   "relationship": "direct"
+  },
+  "security_advisory": {
+   "ghsa_id": "GHSA-vg6x-rcgg-rjx6",
+   "cve_id": "CVE-2025-24010",
+   "summary": "vite flaw",
+   "severity": "medium",
+   "description": "Calling `vite.run()` with crafted input is unsafe.",
+   "identifiers": [
+    {
+     "type": "GHSA",
+     "value": "GHSA-vg6x-rcgg-rjx6"
+    },
+    {
+     "type": "CVE",
+     "value": "CVE-2025-24010"
+    }
+   ],
+   "cwes": [
+    {
+     "cwe_id": "CWE-94",
+     "name": "Code Injection"
+    }
+   ]
+  },
+  "security_vulnerability": {
+   "package": {
+    "ecosystem": "npm",
+    "name": "vite"
+   },
+   "severity": "medium",
+   "vulnerable_version_range": ">= 5.0.0, < 5.4.12",
+   "first_patched_version": {
+    "identifier": "5.4.12"
+   }
+  },
+  "repository": {
+   "full_name": "example-org/shop",
+   "name": "shop"
+  }
+ },
+ {
+  "number": 4,
+  "state": "open",
+  "html_url": "https://github.com/example-org/shop/security/dependabot/4",
+  "created_at": "2026-11-04T09:00:00Z",
+  "dependency": {
+   "package": {
+    "ecosystem": "pip",
+    "name": "requests"
+   },
+   "manifest_path": "requirements.txt",
+   "scope": "runtime",
+   "relationship": "direct"
+  },
+  "security_advisory": {
+   "ghsa_id": "GHSA-9wx4-h78v-vm56",
+   "cve_id": "CVE-2024-35195",
+   "summary": "requests flaw",
+   "severity": "medium",
+   "description": "Calling `requests.run()` with crafted input is unsafe.",
+   "identifiers": [
+    {
+     "type": "GHSA",
+     "value": "GHSA-9wx4-h78v-vm56"
+    },
+    {
+     "type": "CVE",
+     "value": "CVE-2024-35195"
+    }
+   ],
+   "cwes": [
+    {
+     "cwe_id": "CWE-94",
+     "name": "Code Injection"
+    }
+   ]
+  },
+  "security_vulnerability": {
+   "package": {
+    "ecosystem": "pip",
+    "name": "requests"
+   },
+   "severity": "medium",
+   "vulnerable_version_range": "< 2.32.0",
+   "first_patched_version": {
+    "identifier": "2.32.0"
+   }
+  },
+  "repository": {
+   "full_name": "example-org/shop",
+   "name": "shop"
+  }
+ },
+ {
+  "number": 5,
+  "state": "open",
+  "html_url": "https://github.com/example-org/shop/security/dependabot/5",
+  "created_at": "2026-11-05T09:00:00Z",
+  "dependency": {
+   "package": {
+    "ecosystem": "npm",
+    "name": "minimist"
+   },
+   "manifest_path": "tools/scripts/package-lock.json",
+   "scope": "runtime",
+   "relationship": "direct"
+  },
+  "security_advisory": {
+   "ghsa_id": "GHSA-xvch-5gv4-984h",
+   "cve_id": "CVE-2021-44906",
+   "summary": "minimist flaw",
+   "severity": "critical",
+   "description": "Calling `minimist.run()` with crafted input is unsafe.",
+   "identifiers": [
+    {
+     "type": "GHSA",
+     "value": "GHSA-xvch-5gv4-984h"
+    },
+    {
+     "type": "CVE",
+     "value": "CVE-2021-44906"
+    }
+   ],
+   "cwes": [
+    {
+     "cwe_id": "CWE-94",
+     "name": "Code Injection"
+    }
+   ]
+  },
+  "security_vulnerability": {
+   "package": {
+    "ecosystem": "npm",
+    "name": "minimist"
+   },
+   "severity": "critical",
+   "vulnerable_version_range": "< 1.2.6",
+   "first_patched_version": {
+    "identifier": "1.2.6"
+   }
+  },
+  "repository": {
+   "full_name": "example-org/shop",
+   "name": "shop"
+  }
+ },
+ {
+  "number": 7,
+  "state": "open",
+  "html_url": "https://github.com/example-org/billing/security/dependabot/7",
+  "created_at": "2026-11-07T09:00:00Z",
+  "dependency": {
+   "package": {
+    "ecosystem": "npm",
+    "name": "express"
+   },
+   "manifest_path": "package-lock.json",
+   "scope": "runtime",
+   "relationship": "direct"
+  },
+  "security_advisory": {
+   "ghsa_id": "GHSA-rv95-896h-c2vc",
+   "cve_id": "CVE-2024-29041",
+   "summary": "express flaw",
+   "severity": "medium",
+   "description": "Calling `express.run()` with crafted input is unsafe.",
+   "identifiers": [
+    {
+     "type": "GHSA",
+     "value": "GHSA-rv95-896h-c2vc"
+    },
+    {
+     "type": "CVE",
+     "value": "CVE-2024-29041"
+    }
+   ],
+   "cwes": [
+    {
+     "cwe_id": "CWE-94",
+     "name": "Code Injection"
+    }
+   ]
+  },
+  "security_vulnerability": {
+   "package": {
+    "ecosystem": "npm",
+    "name": "express"
+   },
+   "severity": "medium",
+   "vulnerable_version_range": "< 4.19.2",
+   "first_patched_version": {
+    "identifier": "4.19.2"
+   }
+  },
+  "repository": {
+   "full_name": "example-org/billing",
+   "name": "billing"
+  }
+ }
+]

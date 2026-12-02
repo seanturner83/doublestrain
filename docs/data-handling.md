@@ -85,6 +85,8 @@ cached separately (`@src<id>` in the fingerprint).
 | `claude -p` (Anthropic API) | whatever it reads in the checkout | **yes** |
 | vendor advisories (`repoadv`, GitHub API) | dependency repository names; registry lookups send package names and versions | no |
 | fix commits (`scan --patch-first`; GitHub API, then `claude -p`) | the dependency's release tags and commit ids to GitHub; the commit's message and diff (third-party code) to the model, its tools confined to an empty directory | no |
+| Dependabot drain (`doublestrain drain`, GitHub API) | your token, to `api.github.com` only: it reads your organisation's alerts, pull requests and manifest files. Responses are cached under `~/.cache/ssvc-triage` (mode 0600). OSV and the feeds then get package names, versions and CVE ids as for a scan | no (manifests are read from your own repos, not sent anywhere else) |
+| drain `--apply` (opt-in) | labels, one comment and a close to your own pull requests. The comment carries the decision, the reason and the judge's rationale and evidence lines (file:line), redacted and inside code blocks | the evidence lines quote paths in your repo, to that repo |
 
 So the default cascade does **not** keep first-party code on your own machines. The
 opt-in egress modes below do.

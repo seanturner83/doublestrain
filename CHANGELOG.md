@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+- **`doublestrain drain` (`ssvc-drain`): the Dependabot drain is back as an input.** It reads an
+  organisation's open Dependabot alerts (`--org`) or named repositories' (`--repo`, repeatable) with a
+  read-only token (the security manager role is enough), links each to its open Dependabot pull request by
+  ecosystem, package and manifest directory, and writes one record per repo, manifest path, package and
+  locked version with all its GHSA and CVE ids. The records go through the same judges, KEV/EPSS, tree and
+  report as `scan` (`scan.py` now exposes that path as `judge_records`, `grade_rows` and `write_run`); each
+  advisory on a record is judged separately, and the package version is `not_reachable` only when all of
+  them settled so.
+  - Monorepos: the alert's manifest path decides the app. `--exposure-map` (TSV or TOML) takes `repo` and
+    `repo:subdir` keys, longest directory prefix first, then the bare repo; alerts the map misses are
+    graded `unknown` and reported by key (`map-misses.tsv`). Judges run in `<checkout>/<manifest directory>`
+    under `--checkouts`; with no checkout reachability is `unavailable`, never `not_reachable`.
+  - Development or production comes from the alert's scope, overridden by `prod_scope=all` in the map for
+    apps whose platform build installs and serves devDependencies, and by the existing image rule
+    (`imagedeps`) where the app has a production Dockerfile.
+  - Alerts whose locked version can't be read (an unpinned `requirements.txt`, a `pom.xml`) are graded
+    without a judge and listed as "blind" instead of being dropped.
+  - Output is a scan-shaped run directory with alert numbers, alert links and the pull request on each row,
+    a funnel per repo, and `sweep.jsonl` in the shape `sweep.py` reads.
+  - Pull-request actions are off by default: `--apply labels|comments|close-track` (repeatable) and
+    `--dry-run`. One comment per pull request, edited in place; a pull request is closed only when everything
+    it bumps is Track on an accepted `not_reachable`, never on exposure alone. `--apply` is refused when the
+    token cannot push.
+  - `ExposureMap.classify` now takes the repo (short or `owner/name`) and an optional manifest path.
 - **Opus alone as split's second read (`claudebare`):** the same confined `claude -p` call given only the
   app and the advisory, with none of the harness's context. It settles nothing alone (Opus alone made 19 wrong
   `not_reachable` calls in 2,153 held-out rows at 0.7) and is asked only when split holds a `not_reachable`

@@ -279,10 +279,17 @@ def grade(c, *, use_vulncheck=True, enrichment_map=None, epss_act: float | None 
     return g
 
 
+_ORDER = {Decision.ACT: 0, Decision.ATTEND: 1, Decision.TRACK: 2}
+
+
+def digest_order(g: Grade):
+    """Sort key for a digest: Act first, then by EPSS, highest first."""
+    return (_ORDER[g.decision], -(g.max_epss or 0.0))
+
+
 def grade_all(candidates: Iterable[Candidate], *, use_vulncheck=True,
               enrichment_map=None) -> list[Grade]:
     """Grade a batch, returned Act-first then by EPSS desc (digest order)."""
     graded = [grade(c, use_vulncheck=use_vulncheck, enrichment_map=enrichment_map) for c in candidates]
-    order = {Decision.ACT: 0, Decision.ATTEND: 1, Decision.TRACK: 2}
-    graded.sort(key=lambda g: (order[g.decision], -(g.max_epss or 0.0)))
+    graded.sort(key=digest_order)
     return graded
