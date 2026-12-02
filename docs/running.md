@@ -69,12 +69,13 @@ split's endpoint matcher with `claude -p`, confined as `claudebare` is: read-onl
 `--restricted`, the app checkout as its working directory. It gets the same grep pre-pass,
 trigger spec and JSON schema as the endpoint matcher; the spec step is unchanged.
 `SSVC_SPLIT_MATCHER_MODEL` is `sonnet` (the default) or `opus`. Its `not_reachable` needs a
-second read in every ecosystem until the matcher model is measured (`docs/design.md`), so put
-`claudebare` after it. With `SSVC_SPLIT_MATCHER_MODEL=opus` the matcher and the `claudebare`
+second read in every ecosystem (both matcher models are measured only as that pair,
+`docs/design.md`), so put `claudebare` after it. With `SSVC_SPLIT_MATCHER_MODEL=opus` the matcher and the `claudebare`
 second read are the same model, and the tier check says so. It is refused under
 `--egress shape`, `network` and `machine`. Match calls are in the usage ledger with purpose
-`match` and the model (`doublestrain usage --by purpose,model`); the pilot cost about 6c a
-row on Sonnet and 12c on Opus.
+`match` and the model (`doublestrain usage --by purpose,model`); on the five measured sets
+the match cost 9.2c a row on Sonnet and 18.8c on Opus, and at split's 0.95 floor the pair
+settled about a quarter of what the Qwen-matcher pair does (`docs/design.md`).
 
 A tier that is down or missing is reported before the run and its questions go to the
 next tier (`--require-tiers` refuses to run instead).

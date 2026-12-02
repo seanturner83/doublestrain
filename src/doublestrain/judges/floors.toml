@@ -180,9 +180,10 @@ corroborate_by = ["claude", "claudebare", "cargofeat"]   # cargofeat: only on ca
 [role."split:claude"]
 # split with `claude -p` as the matcher (judges/split.ClaudeMatcher) instead of an endpoint
 # model. Everything above was measured with a Qwen matcher and says nothing about a Claude
-# one, so until a matcher model has its own [[model]] entry (role "split", model
-# claude-sonnet-5-5 / claude-opus-5-5) it gets split's floors with a second read required in
-# every ecosystem, npm and go included: nothing settles on inherited numbers.
+# one, so a matcher model with no [[model]] entry (role "split", the id that answered) gets
+# split's floors with a second read required in every ecosystem, npm and go included:
+# nothing settles on inherited numbers. claude-sonnet-5-5 and claude-opus-5-5 have entries
+# below, measured as the pair, so the second read stays required for them too.
 # An opus matcher and the claudebare second read are the same model: check that their errors
 # are independent before counting them as two reads.
 corroborate = true
@@ -243,3 +244,35 @@ role = "shape"
 model = "claude-sonnet-5-5"
 not_reachable = 0.9
 measured = "six-app run"
+
+[[model]]
+role = "split"
+model = "claude-sonnet-5-5"
+# `split:claude` with a Sonnet matcher. As the pair only (this at its floor + claudebare on Opus
+# >= 0.7; [role."split:claude"] keeps the second read required in every ecosystem), on py8, py9,
+# rs2, rs3 and jv3 (2026-12-02; 2,367 labelled rows, 1,970 of them not_reachable; sets held out
+# when labelled, and no prompt was tuned on them for this matcher, though one cargo app was the
+# cost pilot): 300 right / 0 wrong, coverage 0.152, against 1,150 / 1 (0.584) for the
+# Qwen-matcher pair on the same rows. Split alone at the floor 302 / 0. Sonnet says 0.95 far less
+# often than Qwen, which is where the coverage goes. Lower floors, same rows, so fitted and not
+# chosen: pair at >= 0.90 everywhere 983 / 0 (0.499); >= 0.85 1,379 / 3 (all py9, where split
+# alone was 521 / 5 and the second read agreed with 3 of the 5). A lower floor waits for a set
+# these numbers were not read off. pypi, cargo and maven only: npm, go, composer and rubygems
+# were not run with this matcher. 9.2c a row for the match.
+not_reachable = 0.95
+corroborate = true
+measured = "py8, py9, rs2, rs3, jv3 as the pair with claudebare (2026-12-02)"
+
+[[model]]
+role = "split"
+model = "claude-opus-5-5"
+# `split:claude` with an Opus matcher, the same sets and pair (2026-12-02): 264 right / 0 wrong,
+# coverage 0.134; split alone at the floor 264 / 0. Fitted, not chosen: pair at >= 0.90
+# everywhere 863 / 0 (0.438), >= 0.85 1,369 / 0 (0.695; split alone 1,441 / 4). The matcher and
+# the second read are both Opus here: the second read agreed with none of the matcher's 4 wrong
+# not_reachables at >= 0.85 (and with 1,369 of its 1,441 right ones), so no sign of shared
+# errors, on four cases. jv3 hit its spend cap with 16 of 306 rows unasked (counted as
+# unsettled). 18.8c a row for the match, about twice Sonnet's.
+not_reachable = 0.95
+corroborate = true
+measured = "py8, py9, rs2, rs3, jv3 as the pair with claudebare (2026-12-02)"

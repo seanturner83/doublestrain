@@ -45,7 +45,7 @@ inherit another model's numbers.
 | `endpoint` (`local`, `workstation`, ...) | (never, 0.9), needs corroboration | qwen/qwen3.8-27b: (never, 0.9), needs corroboration |
 | `jelly` | (never, 0.9), needs corroboration (an endpoint model counts) | |
 | `split` | (never, 0.95) | qwen/qwen3.8-27b matcher: (never, 0.95) |
-| `split:claude` (split with `claude -p` as the matcher) | split's floors, and needs corroboration in every ecosystem | none yet: claude-sonnet-5-5 and claude-opus-5-5 are being measured |
+| `split:claude` (split with `claude -p` as the matcher) | split's floors, and needs corroboration in every ecosystem | claude-sonnet-5-5 and claude-opus-5-5 matchers: (never, 0.95), still need corroboration |
 | `shape` | (never, 0.9) | claude-opus-5-5: (never, 0.85); claude-sonnet-5-5: (never, 0.9) |
 | `claude` | (0.5, 0.7) | |
 
@@ -57,7 +57,26 @@ everywhere, in a cascade or outside one, until that matcher model (the id that a
 claude-sonnet-5-5 or claude-opus-5-5) has its own entry. An entry is added only for a model
 that was zero-wrong at its floor on held-out sets. The second read stays `claudebare` on
 Opus. With an Opus matcher both reads come from one model, and two reads by one model count
-as two only if their errors are independent, which is part of what is measured.
+as two only if their errors are independent.
+
+Both matcher models were measured on five sets (two Python, two Rust, one Java; 2,367
+labelled rows, 1,970 of them not reachable) as the pair with `claudebare`, against the
+Qwen-matcher pair on the same rows:
+
+| Matcher | Pair at the floor, right / wrong | Coverage | Match cost per row |
+|---|---|---|---|
+| qwen/qwen3.8-27b | 1,150 / 1 | 0.584 | 4.4c |
+| claude-sonnet-5-5 | 300 / 0 | 0.152 | 9.2c |
+| claude-opus-5-5 | 264 / 0 | 0.134 | 18.8c |
+
+Both are zero-wrong, so both have an entry, at split's floor and still as a pair. The
+Claude matchers settle far fewer rows because they report 0.95 far less often than Qwen
+does, not because they are wrong more often. At 0.90 the Sonnet pair was 983 / 0 (coverage
+0.499) and the Opus pair 863 / 0 (0.438); at 0.85 Opus was 1,369 / 0 (0.695) and Sonnet
+1,379 / 3. Those floors were read off the same rows, so they are not adopted: a lower floor
+needs a set it was not fitted on. With the Opus matcher, the Opus second read agreed with
+none of the matcher's four wrong `not_reachable` answers, so there is no sign of shared
+errors, on four cases. npm, Go, PHP and Ruby were not run with a Claude matcher.
 
 Override them with `SSVC_FLOOR_<TIER>_REACHABLE` / `SSVC_FLOOR_<TIER>_NOT_REACHABLE`
 (tier name, e.g. `WORKSTATION`), or point `SSVC_FLOORS_FILE` at another file in the same
