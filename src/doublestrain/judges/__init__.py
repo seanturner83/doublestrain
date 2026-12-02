@@ -288,7 +288,8 @@ def check_egress_policy(judge, mode: str | None = None) -> None:
            if t.app_code_destination() not in EGRESS_MODES[mode]]
     if bad:
         raise ValueError(f"--egress {mode} forbids: {', '.join(bad)}. In this mode use local/LAN "
-                         "endpoint tiers, `split` (claude sees dependency source only) and, under "
+                         "endpoint tiers, `split` with an endpoint matcher (claude sees dependency source only; "
+                         "`split:claude` sends the app to Anthropic) and, under "
                          "--egress shape, `shape` (claude also sees abstracted call shapes).")
 
 
@@ -303,7 +304,7 @@ def _build(spec: str, *, cache: bool = True):
     if spec == "null":
         return NullJudge()
     if spec == "split" or spec.startswith("split:"):
-        j = SplitJudge(spec.split(":", 1)[1] if ":" in spec else "local")
+        j = SplitJudge(spec.split(":", 1)[1] if ":" in spec else None)     # no matcher named: SSVC_SPLIT_MATCHER, else local
     elif spec == "shape":
         j = ShapeJudge()
     elif spec == "jev":
@@ -329,7 +330,7 @@ def _build(spec: str, *, cache: bool = True):
     elif configured(spec):
         j = OpenAIJudge(spec)
     else:
-        raise ValueError(f"unknown judge spec {spec!r} (null|jev|local|claude|claudebare|govulncheck|jelly|pyimports|cargofeat|split[:endpoint]|shape|<endpoint>|cascade[:a,b]; "
+        raise ValueError(f"unknown judge spec {spec!r} (null|jev|local|claude|claudebare|govulncheck|jelly|pyimports|cargofeat|split[:endpoint|:claude]|shape|<endpoint>|cascade[:a,b]; "
                          "an endpoint tier needs SSVC_<NAME>_BASE_URL)")
     return CachedJudge(j) if cache else j
 

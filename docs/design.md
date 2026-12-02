@@ -45,8 +45,19 @@ inherit another model's numbers.
 | `endpoint` (`local`, `workstation`, ...) | (never, 0.9), needs corroboration | qwen/qwen3.8-27b: (never, 0.9), needs corroboration |
 | `jelly` | (never, 0.9), needs corroboration (an endpoint model counts) | |
 | `split` | (never, 0.95) | qwen/qwen3.8-27b matcher: (never, 0.95) |
+| `split:claude` (split with `claude -p` as the matcher) | split's floors, and needs corroboration in every ecosystem | none yet: claude-sonnet-5-5 and claude-opus-5-5 are being measured |
 | `shape` | (never, 0.9) | claude-opus-5-5: (never, 0.85); claude-sonnet-5-5: (never, 0.9) |
 | `claude` | (0.5, 0.7) | |
+
+`split:claude` is the same role with a different kind of matcher: `claude -p` in the app's
+checkout instead of an endpoint model. Split's floors, and the ecosystems where it settles
+alone (npm, Go), were measured with a Qwen matcher and say nothing about a Claude one. So a
+Claude-matched `not_reachable` starts on split's floors with a second read required
+everywhere, in a cascade or outside one, until that matcher model (the id that answered:
+claude-sonnet-5-5 or claude-opus-5-5) has its own entry. An entry is added only for a model
+that was zero-wrong at its floor on held-out sets. The second read stays `claudebare` on
+Opus. With an Opus matcher both reads come from one model, and two reads by one model count
+as two only if their errors are independent, which is part of what is measured.
 
 Override them with `SSVC_FLOOR_<TIER>_REACHABLE` / `SSVC_FLOOR_<TIER>_NOT_REACHABLE`
 (tier name, e.g. `WORKSTATION`), or point `SSVC_FLOORS_FILE` at another file in the same

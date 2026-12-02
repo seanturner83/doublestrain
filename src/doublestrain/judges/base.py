@@ -111,11 +111,13 @@ def answering_model(r: "JudgeResult") -> str:
 
 def policy(r: "JudgeResult") -> dict:
     """The floors entry for the model that gave this verdict: its role's defaults, then
-    the model's own entry, then SSVC_FLOOR_<TIER>_* overrides."""
+    its source's own table when there is one (`split:claude`: the role with another kind of
+    matcher), then the model's own entry, then SSVC_FLOOR_<TIER>_* overrides."""
     roles, models = _table(os.environ.get("SSVC_FLOORS_FILE") or str(_FLOORS_FILE))
     ro = role(r.source)
     p = {"reachable": math.inf, "not_reachable": 0.9, "corroborate": False, "corroborate_by": [],
          **roles.get(ro, roles.get("endpoint", {})),
+         **(roles.get(r.source.lower(), {}) if r.source.lower() != ro else {}),    # [role."split:claude"]
          **models.get((ro, answering_model(r)), {})}
     env = r.source.partition(":")[0].upper()
     p["reachable"] = float(os.environ.get(f"SSVC_FLOOR_{env}_REACHABLE", p["reachable"]))

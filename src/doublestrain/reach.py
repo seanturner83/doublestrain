@@ -59,8 +59,10 @@ def resolve_reachability(c: Candidate, judge, repo_path: str | None,
             and all(nr_held(eco, role(s)) for s in r.corroborates.split(",") if s)):
         return r        # no measured floor for this ecosystem: a tier that skips the guard can't settle it
     if (accept(r, eco) and needs_corroboration(r, eco) and not r.corroborates
-            and not policy(r).get("corroborate")):
-        return r        # measured on this ecosystem only as a pair (pypi: split, then claude): alone it settles nothing
+            and (not policy(r).get("corroborate") or role(r.source) == "split")):
+        # measured on this ecosystem only as a pair (pypi: split, then claude): alone it settles nothing.
+        # split with a claude matcher needs its second read everywhere, outside a cascade too
+        return r
     if accept(r, eco) and r.verdict == Verdict.NOT_REACHABLE and eco == "maven" and deserialization_gadget(c):
         return r        # a deserialization gadget: dispatched by class name, invisible to the call graph
     if accept(r, eco):

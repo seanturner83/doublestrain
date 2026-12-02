@@ -4,7 +4,8 @@
 # direction: `not_reachable` hides a risk when wrong, so its floor is the strict one.
 # `inf` = never accepted (the tier escalates instead).
 #
-# Roles, from a verdict's source: jev, claude, claudebare, split (claude spec + endpoint matcher),
+# Roles, from a verdict's source: jev, claude, claudebare, split (claude spec + endpoint matcher;
+# `split:claude` overlays its own table when claude is the matcher),
 # shape, and `endpoint` for every OpenAI-compatible tier (local, workstation, ...).
 # A [[model]] entry overrides its role's defaults for the model that actually answered
 # (the endpoint's model id, split's matcher model, shape's resolved claude model). A
@@ -175,6 +176,16 @@ measured_ecosystems = ["go", "pypi", "cargo", "maven", "composer", "rubygems"]
 corroborate_ecosystems = ["pypi", "cargo", "maven", "composer", "rubygems"]
 not_reachable_by_ecosystem = { maven = 0.90 }
 corroborate_by = ["claude", "claudebare", "cargofeat"]   # cargofeat: only on cargo (it answers nothing else)
+
+[role."split:claude"]
+# split with `claude -p` as the matcher (judges/split.ClaudeMatcher) instead of an endpoint
+# model. Everything above was measured with a Qwen matcher and says nothing about a Claude
+# one, so until a matcher model has its own [[model]] entry (role "split", model
+# claude-sonnet-5-5 / claude-opus-5-5) it gets split's floors with a second read required in
+# every ecosystem, npm and go included: nothing settles on inherited numbers.
+# An opus matcher and the claudebare second read are the same model: check that their errors
+# are independent before counting them as two reads.
+corroborate = true
 
 [role.claudebare]
 # Opus alone (judges/claude_code.ClaudeBareJudge): the app and the advisory, none of the

@@ -1,6 +1,7 @@
 """Judge layer tests — offline: a fake Jev HTTP server and a fake `claude` binary."""
 import json
 import math
+import os
 import stat
 import sys
 import threading
@@ -1373,3 +1374,176 @@ def test_claudebare_model_is_opus_whatever_split_uses(monkeypatch):
     assert ClaudeBareJudge().model_for(q) == "opus"
     monkeypatch.setenv("SSVC_CLAUDEBARE_MODEL", "sonnet")
     assert ClaudeBareJudge().model_for(q) == "sonnet"
+
+
+# --- split with a claude matcher (split:claude) --------------------------------------
+
+def _model_claude(tmp_path, payloads, model_ids) -> str:
+    """Fake claude answering payloads[i] on the i-th call, its envelope naming model_ids[i]."""
+    script = tmp_path / "claude-models"
+    state = tmp_path / "calls.json"
+    state.write_text("[]")
+    script.write_text(
+        f"#!{sys.executable}\n"
+        "import json, os, sys\n"
+        f"calls = json.load(open({str(state)!r}))\n"
+        "calls.append({'argv': sys.argv[1:], 'stdin': sys.stdin.read(), 'cwd': os.getcwd()})\n"
+        f"json.dump(calls, open({str(state)!r}, 'w'))\n"
+        f"payloads, ids = {payloads!r}, {model_ids!r}\n"
+        "i = len(calls) - 1\n"
+        "print(json.dumps({'type': 'result', 'total_cost_usd': 0.02, 'structured_output': payloads[i],\n"
+        "                  'modelUsage': {ids[i]: {'inputTokens': 10, 'outputTokens': 5}}}))\n")
+    script.chmod(script.stat().st_mode | stat.S_IEXEC)
+    return str(script)
+
+
+@pytest.fixture
+def claude_matcher(app, tmp_path, monkeypatch, src_dir):
+    from doublestrain import pkgsrc
+    monkeypatch.setattr(pkgsrc, "for_query", lambda repo, dep, ver, **kw: ([("lodash@4.17.20", src_dir)], []))
+    monkeypatch.setenv("SSVC_SPEC_CACHE", str(tmp_path / "spec-cache"))
+    for v in ("SSVC_SPLIT_MATCHER", "SSVC_SPLIT_MATCHER_MODEL", "SSVC_CLAUDEBARE_MODEL", "SSVC_APP_CODE_EGRESS"):
+        monkeypatch.delenv(v, raising=False)
+
+    def start(matcher_id="claude-sonnet-5-5", verdict="not_reachable", conf=0.97):
+        monkeypatch.setenv("SSVC_CLAUDE_BIN", _model_claude(tmp_path, [SPEC_OK, _ans(verdict, conf=conf)],
+                                                            ["claude-sonnet-5-5", matcher_id]))
+    return start
+
+
+def test_split_claude_matches_in_the_checkout_with_the_endpoint_matchers_inputs(app, tmp_path, src_dir, claude_matcher):
+    from doublestrain.judges import SplitJudge
+    from doublestrain.judges.split import CLAUDE_MATCH_NOTE, MATCH_SYSTEM, VERDICT_SCHEMA
+    claude_matcher()
+    j = SplitJudge("claude")
+    r = j.judge(_q(app))
+    spec_call, match_call = _calls(tmp_path)
+    # the spec step is unchanged: the dependency's source, never the app
+    assert Path(spec_call["cwd"]).resolve() == src_dir.resolve() and str(app) not in json.dumps(spec_call)
+    # the match step: confined like claudebare, in the app checkout, sonnet by default
+    argv = match_call["argv"]
+    assert Path(match_call["cwd"]).resolve() == Path(app).resolve()
+    assert "--restricted" in argv and argv[argv.index("--tools") + 1] == "Read,Grep,Glob"
+    assert argv[argv.index("--allowedTools") + 1] == "Read,Grep,Glob" and argv[argv.index("--model") + 1] == "sonnet"
+    assert json.loads(argv[argv.index("--json-schema") + 1]) == VERDICT_SCHEMA               # the endpoint matcher's schema
+    # the same pre-pass, verified spec and excerpts the endpoint matcher gets
+    user = match_call["stdin"]
+    assert "TRIGGER SPEC" in user and "_.template(str, options)" in user and "_.invented" not in user
+    assert "Static pre-pass" in user and "module.exports = (o) => _.merge" in user
+    assert (MATCH_SYSTEM + CLAUDE_MATCH_NOTE).startswith(MATCH_SYSTEM) and "read-only tools" in CLAUDE_MATCH_NOTE
+    # the verdict is split's, keyed on the model id that answered, with both calls' cost
+    assert (r.source, r.model, r.verdict, r.confidence) == ("split:claude", "claude-sonnet-5-5", Verdict.NOT_REACHABLE, 0.97)
+    assert r.cost_usd == pytest.approx(0.04) and j.name == "split:claude"
+
+
+def test_split_claude_matcher_model_is_sonnet_or_opus(app, tmp_path, monkeypatch, claude_matcher):
+    from doublestrain.judges import SplitJudge
+    from doublestrain.judges.split import ClaudeMatcher
+    claude_matcher("claude-opus-5-5")
+    monkeypatch.setenv("SSVC_SPLIT_MATCHER", "claude")           # `split` alone, matcher from the environment
+    monkeypatch.setenv("SSVC_SPLIT_MATCHER_MODEL", "opus")
+    j = get_judge("split", cache=False)
+    assert j.name == "split:claude" and isinstance(j.matcher, ClaudeMatcher)
+    r = j.judge(_q(app))
+    argv = _calls(tmp_path)[1]["argv"]
+    assert argv[argv.index("--model") + 1] == "opus" and r.model == "claude-opus-5-5"
+    assert _calls(tmp_path)[0]["argv"][_calls(tmp_path)[0]["argv"].index("--model") + 1] == "sonnet"   # the spec model is its own
+    # sonnet and opus answers are cached apart, and apart from an endpoint matcher's
+    monkeypatch.setenv("SSVC_SPLIT_MATCHER_MODEL", "sonnet")
+    assert SplitJudge("claude").fingerprint() != j.fingerprint() != SplitJudge("local").fingerprint()
+    monkeypatch.setenv("SSVC_SPLIT_MATCHER_MODEL", "haiku")
+    with pytest.raises(ValueError, match="sonnet, opus"):
+        SplitJudge("claude")
+    monkeypatch.delenv("SSVC_SPLIT_MATCHER")
+    monkeypatch.delenv("SSVC_SPLIT_MATCHER_MODEL")
+    assert get_judge("split", cache=False).name == "split"       # unset: the local endpoint, as before
+
+
+def test_split_claude_starts_on_splits_floors_with_a_second_read_everywhere(app, monkeypatch):
+    """Unmeasured: split's role floors, but nothing settles alone, npm and go included
+    (split with the Qwen matcher settles those alone; those numbers aren't this matcher's)."""
+    from doublestrain.judges.base import needs_corroboration, policy
+    monkeypatch.delenv("SSVC_NR_UNMEASURED", raising=False)
+    for model in ("claude-sonnet-5-5", "claude-opus-5-5"):
+        nr = JudgeResult(Verdict.NOT_REACHABLE, 0.97, "split:claude", model=model)
+        p = policy(nr)
+        assert (p["not_reachable"], p["reachable"], p["corroborate"]) == (0.95, float("inf"), True)
+        assert "claudebare" in p["corroborate_by"] and not accept(JudgeResult(Verdict.NOT_REACHABLE, 0.94, "split:claude", model=model))
+        assert p["not_reachable_by_ecosystem"]["maven"] == 0.90
+        for eco in ("npm", "go", "pypi", "cargo", "maven"):
+            assert needs_corroboration(nr, eco)
+            q = ReachQuery(repo_path=str(app), ecosystem=eco, dependency="rack", cve="CVE-1", vuln_symbols=())
+            # alone, in a cascade or not: unresolved
+            r = CascadeJudge([_Fixed("split:claude", nr)]).judge(q)
+            assert not (accept(r, eco) and r.verdict == Verdict.NOT_REACHABLE)
+            c = _cand(bumped_package="rack", ecosystem=eco, advisories=[(["CVE-1"], ["rack"])], vuln_symbols=[])
+            resolve_reachability(c, _Fixed("split:claude", nr), str(app), "CVE-1")
+            assert c.reachability == Reachability.UNAVAILABLE
+            # with claudebare agreeing at its floor: the pair settles
+            b = _Fixed("claudebare", JudgeResult(Verdict.NOT_REACHABLE, 0.75, "claudebare"))
+            r = CascadeJudge([_Fixed("split:claude", nr), b]).judge(q)
+            assert b.calls == 1 and r.corroborates == "split:claude" and accept(r, eco)
+    # the endpoint matcher's rules are untouched: it still settles npm alone
+    assert not needs_corroboration(JudgeResult(Verdict.NOT_REACHABLE, 0.97, "split:workstation", model="qwen/qwen3.8-27b"), "npm")
+    assert not needs_corroboration(JudgeResult(Verdict.NOT_REACHABLE, 0.97, "split"), "npm")
+
+
+def test_split_claude_floors_key_on_the_model_that_answered(tmp_path, monkeypatch):
+    from doublestrain.judges import base
+    floors = tmp_path / "floors.toml"
+    floors.write_text(Path(base._FLOORS_FILE).read_text() + '\n[[model]]\nrole = "split"\nmodel = "claude-opus-5-5"\n'
+                      'not_reachable = 0.9\ncorroborate = false\nmeasured = "test"\n')
+    monkeypatch.setenv("SSVC_FLOORS_FILE", str(floors))
+    opus = JudgeResult(Verdict.NOT_REACHABLE, 0.92, "split:claude", model="claude-opus-5-5")
+    sonnet = JudgeResult(Verdict.NOT_REACHABLE, 0.92, "split:claude", model="claude-sonnet-5-5")
+    assert accept(opus, "npm") and not base.needs_corroboration(opus, "npm")
+    assert not accept(sonnet, "npm") and base.needs_corroboration(JudgeResult(Verdict.NOT_REACHABLE, 0.99, "split:claude", model="claude-sonnet-5-5"), "npm")
+
+
+def test_split_claude_is_refused_unless_egress_is_any(monkeypatch):
+    from doublestrain.judges.split import ClaudeMatcher
+    monkeypatch.delenv("SSVC_APP_CODE_EGRESS", raising=False)
+    assert ClaudeMatcher().app_code_destination() == "offsite"
+    for mode in ("shape", "network", "machine"):
+        with pytest.raises(ValueError, match=r"forbids: split:claude \(app code -> offsite\)"):
+            get_judge("split:claude", cache=False, egress=mode)
+        with pytest.raises(ValueError, match="split:claude"):
+            get_judge("cascade:split:claude,claudebare", cache=False, egress=mode)
+    monkeypatch.setenv("SSVC_APP_CODE_EGRESS", "shape")
+    monkeypatch.setenv("SSVC_SPLIT_MATCHER", "claude")
+    with pytest.raises(ValueError, match="split:claude"):
+        get_judge("split")
+    monkeypatch.setenv("SSVC_APP_CODE_EGRESS", "any")
+    assert get_judge("split", cache=False).name == "split:claude"
+    assert get_judge("split:local", cache=False, egress="machine").name == "split"      # the endpoint matcher still fits
+
+
+def test_split_claude_probe_says_when_matcher_and_second_read_are_one_model(monkeypatch):
+    from doublestrain.judges import SplitJudge
+    monkeypatch.setenv("SSVC_CLAUDE_BIN", "/bin/echo")
+    monkeypatch.delenv("SSVC_CLAUDEBARE_MODEL", raising=False)
+    monkeypatch.setenv("SSVC_SPLIT_MATCHER_MODEL", "sonnet")
+    ok, detail = SplitJudge("claude").probe()
+    assert ok and "claude sonnet in the checkout (app code -> Anthropic)" in detail and "same model" not in detail
+    monkeypatch.setenv("SSVC_SPLIT_MATCHER_MODEL", "opus")
+    assert "the same model as the claudebare second read" in SplitJudge("claude").probe()[1]
+    monkeypatch.setenv("SSVC_CLAUDEBARE_MODEL", "sonnet")
+    assert "same model" not in SplitJudge("claude").probe()[1]
+
+
+def test_split_claude_match_calls_are_in_the_usage_ledger(app, tmp_path, monkeypatch, claude_matcher):
+    from doublestrain.judges import SplitJudge
+    claude_matcher("claude-opus-5-5")
+    monkeypatch.setenv("SSVC_SPLIT_MATCHER_MODEL", "opus")
+    SplitJudge("claude").judge(_q(app))
+    lines = [json.loads(ln) for ln in Path(os.environ["SSVC_ACCOUNTING_LOG"]).read_text().splitlines()]
+    match, = [ln for ln in lines if ln["purpose"] == "match"]
+    assert (match["kind"], match["model"], match["models"], match["outcome"]) == ("claude", "opus", "claude-opus-5-5", "ok")
+    assert match["dest"] == "anthropic (claude CLI)" and "_.merge" not in json.dumps(lines)      # sizes, never text
+    assert [ln["purpose"] for ln in lines if ln["kind"] == "claude"] == ["spec", "match"]
+
+
+def test_split_claude_without_an_answer_makes_no_claim(app, tmp_path, monkeypatch, claude_matcher):
+    from doublestrain.judges import SplitJudge
+    monkeypatch.setenv("SSVC_CLAUDE_BIN", _model_claude(tmp_path, [SPEC_OK, {"verdict": "maybe"}], ["claude-sonnet-5-5"] * 2))
+    assert SplitJudge("claude").judge(_q(app)) is None

@@ -59,7 +59,22 @@ built in, at `http://localhost:1234/v1`).
 # the measured setup (README "Results"): local model first, claude on what it can't settle,
 # app source leaving only as abstracted call shapes
 --judge cascade:govulncheck,jelly,workstation,split:workstation,shape --egress shape
+# the pair with no local endpoint: claude -p writes the spec and matches it to the app, Opus
+# alone is the second read. App code goes to Anthropic, so --egress any only
+--judge cascade:govulncheck,jelly,split:claude,claudebare,claude
 ```
+
+`split:claude` (or `SSVC_SPLIT_MATCHER=claude`, which makes a bare `split` use it) replaces
+split's endpoint matcher with `claude -p`, confined as `claudebare` is: read-only tools,
+`--restricted`, the app checkout as its working directory. It gets the same grep pre-pass,
+trigger spec and JSON schema as the endpoint matcher; the spec step is unchanged.
+`SSVC_SPLIT_MATCHER_MODEL` is `sonnet` (the default) or `opus`. Its `not_reachable` needs a
+second read in every ecosystem until the matcher model is measured (`docs/design.md`), so put
+`claudebare` after it. With `SSVC_SPLIT_MATCHER_MODEL=opus` the matcher and the `claudebare`
+second read are the same model, and the tier check says so. It is refused under
+`--egress shape`, `network` and `machine`. Match calls are in the usage ledger with purpose
+`match` and the model (`doublestrain usage --by purpose,model`); the pilot cost about 6c a
+row on Sonnet and 12c on Opus.
 
 A tier that is down or missing is reported before the run and its questions go to the
 next tier (`--require-tiers` refuses to run instead).

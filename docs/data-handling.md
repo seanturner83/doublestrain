@@ -83,6 +83,7 @@ cached separately (`@src<id>` in the fingerprint).
 | `local` / LAN endpoints | source excerpts | stays on your network |
 | off-network endpoints (opt-in) | source excerpts | **yes** |
 | `claude -p` (Anthropic API) | whatever it reads in the checkout | **yes** |
+| `split:claude` (split matched by `claude -p`; `--egress any` only) | the trigger spec, the grep pre-pass and source excerpts, and whatever it reads in the checkout | **yes** |
 | vendor advisories (`repoadv`, GitHub API) | dependency repository names; registry lookups send package names and versions | no |
 | fix commits (`scan --patch-first`; GitHub API, then `claude -p`) | the dependency's release tags and commit ids to GitHub; the commit's message and diff (third-party code) to the model, its tools confined to an empty directory | no |
 | Dependabot drain (`doublestrain drain`, GitHub API) | your token, to `api.github.com` only: it reads your organisation's alerts, pull requests and manifest files. Responses are cached under `~/.cache/ssvc-triage` (mode 0600). OSV and the feeds then get package names, versions and CVE ids as for a scan | no (manifests are read from your own repos, not sent anywhere else) |

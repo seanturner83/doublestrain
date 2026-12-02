@@ -77,6 +77,8 @@ What's in the box:
     request headers, e.g. a hosted endpoint's zero-retention switch.
   - `split`: claude reads only the dependency's verified source and writes a trigger
     spec; a local endpoint matches it against the app. App code stays on your machine.
+    `split:claude` matches with `claude -p` in the checkout instead, for a setup with no local
+    endpoint (app code then goes to Anthropic; unmeasured, so it always needs a second read).
   - `shape`: claude sees the dependency source plus abstracted call shapes from the app.
   - `claude`: `claude -p` in the checkout, read-only tools, `--restricted`.
   - `claudebare`: Opus alone, the same confined call given only the app and the advisory. Only

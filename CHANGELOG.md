@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **`split:claude`: split's app match by `claude -p`, for running the pair with no local endpoint.**
+  `split:claude` (or `SSVC_SPLIT_MATCHER=claude`) keeps the spec step and replaces the endpoint matcher
+  with a `claude -p` call confined like `claudebare` (read-only tools, `--restricted`, the app checkout
+  as the working directory), given the same pre-pass, spec and schema. `SSVC_SPLIT_MATCHER_MODEL` is
+  `sonnet` (default) or `opus`. Floors key on the model id that answered; with no entry yet, a
+  Claude-matched `not_reachable` runs on split's floors and needs a second read in every ecosystem,
+  inside a cascade or not (`floors.toml` `[role."split:claude"]`). App code goes to Anthropic, so it is
+  refused under every `--egress` mode but `any`. Match calls are in the usage ledger (purpose `match`).
+  Being measured on five held-out sets against the Qwen-matcher pair; no floors entry until that is done.
 - **`doublestrain drain` (`ssvc-drain`): the Dependabot drain is back as an input.** It reads an
   organisation's open Dependabot alerts (`--org`) or named repositories' (`--repo`, repeatable) with a
   read-only token (the security manager role is enough), links each to its open Dependabot pull request by

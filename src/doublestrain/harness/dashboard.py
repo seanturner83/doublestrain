@@ -523,6 +523,10 @@ TIERS = [
     {"tier": "split", "role": "split", "ecosystems": ["npm", "cargo", "go", "pypi", "maven", "composer", "rubygems"],
      "what": "Claude writes a trigger spec from the dependency's source only; a local model matches it to the app",
      "sends": "dependency source only (app code stays local)"},
+    {"tier": "split:claude", "role": "split", "ecosystems": ["npm", "cargo", "go", "pypi", "maven", "composer", "rubygems"],
+     "what": "the same trigger spec, matched to the app by claude -p in the checkout (no local endpoint); "
+             "needs a second read everywhere until a matcher model is measured",
+     "sends": "whatever it reads in the app (egress any only)"},
     {"tier": "shape", "role": "shape", "ecosystems": ["npm"],
      "what": "Claude sees the dependency source plus abstracted call shapes extracted from the app's JS",
      "sends": "dependency source and call shapes"},
@@ -540,7 +544,7 @@ def _tier_of(name: str) -> str:
     """A cascade element -> its TIERS entry name (split:workstation -> split; any named endpoint -> workstation)."""
     base = name.partition(":")[0]
     known = {t["tier"] for t in TIERS}
-    return base if base in known else "workstation"
+    return name if name in known else base if base in known else "workstation"
 
 
 def tiers(store: Store) -> list[dict]:
