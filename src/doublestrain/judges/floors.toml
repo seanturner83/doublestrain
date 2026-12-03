@@ -256,12 +256,19 @@ model = "claude-sonnet-5-5"
 # Qwen-matcher pair on the same rows. Split alone at the floor 302 / 0. Sonnet says 0.95 far less
 # often than Qwen, which is where the coverage goes. Lower floors, same rows, so fitted and not
 # chosen: pair at >= 0.90 everywhere 983 / 0 (0.499); >= 0.85 1,379 / 3 (all py9, where split
-# alone was 521 / 5 and the second read agreed with 3 of the 5). A lower floor waits for a set
-# these numbers were not read off. pypi, cargo and maven only: npm, go, composer and rubygems
-# were not run with this matcher. 9.2c a row for the match.
+# alone was 521 / 5 and the second read agreed with 3 of the 5). 9.2c a row for the match.
+# 0.90 confirmed (2026-12-03): the floor was fixed at 0.90 from the sweep above, then run on four
+# sets no Claude matcher had seen (py10, py11, jv4, rs1; 1,666 labelled rows, 1,443 not_reachable):
+# pair 623 right / 0 wrong, coverage 0.432 (py10 194 / 0, py11 210 / 0, rs1 141 / 0, jv4 78 / 0
+# with 101 of its 377 rows unasked: the spend cap, 29.5c a row there). Split alone at 0.90 was
+# 637 / 3, so the second read is still what makes it zero-wrong. 0.85 failed there too (py11 pair
+# 316 / 1). rs1 was a dev set for the Qwen-era notes, never for this matcher. So 0.90 on pypi,
+# cargo and maven, the ecosystems it was run on; everywhere else split's 0.95 (this table
+# replaces the role's, so composer and rubygems do not inherit their 0.90 for this matcher).
 not_reachable = 0.95
+not_reachable_by_ecosystem = { pypi = 0.90, cargo = 0.90, maven = 0.90 }
 corroborate = true
-measured = "py8, py9, rs2, rs3, jv3 as the pair with claudebare (2026-12-02)"
+measured = "py8, py9, rs2, rs3, jv3 (2026-12-02); 0.90 confirmed on py10, py11, jv4, rs1 (2026-12-03); as the pair with claudebare"
 
 [[model]]
 role = "split"
@@ -273,6 +280,15 @@ model = "claude-opus-5-5"
 # not_reachables at >= 0.85 (and with 1,369 of its 1,441 right ones), so no sign of shared
 # errors, on four cases. jv3 hit its spend cap with 16 of 306 rows unasked (counted as
 # unsettled). 18.8c a row for the match, about twice Sonnet's.
+# 0.85 NOT confirmed (2026-12-03): fixed at 0.85 from the sweep above, then run on py10, py11,
+# jv4 and rs1: pair 928 right / 1 wrong (coverage 0.643). The miss is Weblate cryptography
+# (SECT-curve subgroup check): matcher 0.85 and second read 0.7, both Opus, both reasoning from
+# the COSE key path and missing the attestation-certificate path the label cites (a
+# low-confidence label, left as it is). A shared error, which is what the same-model pair risks.
+# At 0.90 the pair was 547 / 0 there (0.379) and 863 / 0 on the first five sets, 1,410 / 0 in
+# all, but 0.90 was picked after 0.85 failed on these rows, so it is not adopted without a
+# decision. jv4 cost 74.8c a row and hit its cap with 173 of 377 rows unasked; 26.5c a row
+# over the four sets.
 not_reachable = 0.95
 corroborate = true
-measured = "py8, py9, rs2, rs3, jv3 as the pair with claudebare (2026-12-02)"
+measured = "py8, py9, rs2, rs3, jv3 (2026-12-02); 0.85 failed on py10, py11, jv4, rs1 (2026-12-03); as the pair with claudebare"

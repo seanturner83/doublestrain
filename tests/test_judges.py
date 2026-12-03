@@ -1500,6 +1500,19 @@ def test_split_claude_floors_key_on_the_model_that_answered(tmp_path, monkeypatc
     assert not accept(sonnet, "npm") and base.needs_corroboration(JudgeResult(Verdict.NOT_REACHABLE, 0.99, "split:claude", model="claude-sonnet-5-5"), "npm")
 
 
+def test_split_claude_sonnet_holds_from_090_only_where_it_was_confirmed():
+    """Sonnet's 0.90 was confirmed as the pair on pypi, cargo and maven; Opus's lower floor was not."""
+    from doublestrain.judges.base import needs_corroboration
+    son = JudgeResult(Verdict.NOT_REACHABLE, 0.90, "split:claude", model="claude-sonnet-5-5")
+    opus = JudgeResult(Verdict.NOT_REACHABLE, 0.90, "split:claude", model="claude-opus-5-5")
+    for eco in ("pypi", "cargo", "maven"):
+        assert accept(son, eco) and needs_corroboration(son, eco)        # clears the floor, still needs the second read
+    for eco in ("npm", "go", "composer", "rubygems"):
+        assert not accept(son, eco)                                      # not run with this matcher: split's 0.95
+    assert not accept(JudgeResult(Verdict.NOT_REACHABLE, 0.89, "split:claude", model="claude-sonnet-5-5"), "pypi")
+    assert not accept(opus, "pypi") and not accept(opus, "cargo") and accept(opus, "maven")   # maven: the role's 0.90
+
+
 def test_split_claude_is_refused_unless_egress_is_any(monkeypatch):
     from doublestrain.judges.split import ClaudeMatcher
     monkeypatch.delenv("SSVC_APP_CODE_EGRESS", raising=False)

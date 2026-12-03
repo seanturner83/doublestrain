@@ -12,9 +12,10 @@
   refused under every `--egress` mode but `any`. Match calls are in the usage ledger (purpose `match`).
   Measured on five sets (2,367 labelled rows) as the pair with `claudebare`: Sonnet 300 right / 0 wrong
   (coverage 0.152, 9.2c a row), Opus 264 / 0 (0.134, 18.8c), against 1,150 / 1 (0.584, 4.4c) for the
-  Qwen-matcher pair. Both have a `floors.toml` entry at split's 0.95 floor, still needing the second read.
-  Lower floors were zero-wrong on the same rows (Sonnet 0.90: 983 / 0; Opus 0.85: 1,369 / 0) but are
-  fitted to them and not adopted.
+  Qwen-matcher pair. Both have a `floors.toml` entry, still needing the second read.
+  Lower floors read off those rows (Sonnet 0.90: 983 / 0; Opus 0.85: 1,369 / 0) were then fixed and run on
+  four fresh sets (1,666 rows): Sonnet 623 / 0 (coverage 0.432), so its floor is now 0.90 on pypi, cargo
+  and maven; Opus 928 / 1 (matcher and second read, both Opus, shared one miss), so it stays at 0.95.
 - **`doublestrain drain` (`ssvc-drain`): the Dependabot drain is back as an input.** It reads an
   organisation's open Dependabot alerts (`--org`) or named repositories' (`--repo`, repeatable) with a
   read-only token (the security manager role is enough), links each to its open Dependabot pull request by

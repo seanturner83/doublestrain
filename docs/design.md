@@ -45,7 +45,7 @@ inherit another model's numbers.
 | `endpoint` (`local`, `workstation`, ...) | (never, 0.9), needs corroboration | qwen/qwen3.8-27b: (never, 0.9), needs corroboration |
 | `jelly` | (never, 0.9), needs corroboration (an endpoint model counts) | |
 | `split` | (never, 0.95) | qwen/qwen3.8-27b matcher: (never, 0.95) |
-| `split:claude` (split with `claude -p` as the matcher) | split's floors, and needs corroboration in every ecosystem | claude-sonnet-5-5 and claude-opus-5-5 matchers: (never, 0.95), still need corroboration |
+| `split:claude` (split with `claude -p` as the matcher) | split's floors, and needs corroboration in every ecosystem | claude-sonnet-5-5 matcher: (never, 0.90) on pypi, cargo and maven, 0.95 elsewhere; claude-opus-5-5 matcher: (never, 0.95); both still need corroboration |
 | `shape` | (never, 0.9) | claude-opus-5-5: (never, 0.85); claude-sonnet-5-5: (never, 0.9) |
 | `claude` | (0.5, 0.7) | |
 
@@ -69,14 +69,26 @@ Qwen-matcher pair on the same rows:
 | claude-sonnet-5-5 | 300 / 0 | 0.152 | 9.2c |
 | claude-opus-5-5 | 264 / 0 | 0.134 | 18.8c |
 
-Both are zero-wrong, so both have an entry, at split's floor and still as a pair. The
-Claude matchers settle far fewer rows because they report 0.95 far less often than Qwen
-does, not because they are wrong more often. At 0.90 the Sonnet pair was 983 / 0 (coverage
-0.499) and the Opus pair 863 / 0 (0.438); at 0.85 Opus was 1,369 / 0 (0.695) and Sonnet
-1,379 / 3. Those floors were read off the same rows, so they are not adopted: a lower floor
-needs a set it was not fitted on. With the Opus matcher, the Opus second read agreed with
-none of the matcher's four wrong `not_reachable` answers, so there is no sign of shared
-errors, on four cases. npm, Go, PHP and Ruby were not run with a Claude matcher.
+Both are zero-wrong, so both have an entry, still as a pair. The Claude matchers settle far
+fewer rows at 0.95 because they report 0.95 far less often than Qwen does, not because they
+are wrong more often. On those rows the Sonnet pair was 983 / 0 at 0.90 (coverage 0.499) and
+the Opus pair 1,369 / 0 at 0.85 (0.695), but a floor read off the rows it is judged on proves
+little. So those two floors were fixed and then run on four sets no Claude matcher had seen
+(two Python, one Java, one Rust; 1,666 labelled rows, 1,443 of them not reachable):
+
+| Matcher | Floor fixed beforehand | Pair on the fresh sets, right / wrong | Coverage | Match cost per row |
+|---|---|---|---|---|
+| claude-sonnet-5-5 | 0.90 | 623 / 0 | 0.432 | 12.8c |
+| claude-opus-5-5 | 0.85 | 928 / 1 | 0.643 | 26.5c |
+
+Sonnet's 0.90 held, so its entry is 0.90 on pypi, cargo and maven and split's 0.95 everywhere
+else. Opus's 0.85 did not: on one Weblate `cryptography` row the Opus matcher and the Opus
+second read made the same mistake, each at exactly its floor, which is the risk of pairing a
+model with itself. Opus stays at 0.95. At 0.90 its pair was 547 / 0 on the fresh sets and
+863 / 0 on the first five, but that floor was picked after 0.85 failed on those rows, so it
+is not adopted. The Java set hit its spend cap for both models (29.5c a row on Sonnet, 74.8c
+on Opus), leaving 101 and 173 of its 377 rows unasked; they count as unsettled. npm, Go, PHP
+and Ruby were not run with a Claude matcher.
 
 Override them with `SSVC_FLOOR_<TIER>_REACHABLE` / `SSVC_FLOOR_<TIER>_NOT_REACHABLE`
 (tier name, e.g. `WORKSTATION`), or point `SSVC_FLOORS_FILE` at another file in the same

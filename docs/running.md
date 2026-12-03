@@ -73,9 +73,12 @@ second read in every ecosystem (both matcher models are measured only as that pa
 `docs/design.md`), so put `claudebare` after it. With `SSVC_SPLIT_MATCHER_MODEL=opus` the matcher and the `claudebare`
 second read are the same model, and the tier check says so. It is refused under
 `--egress shape`, `network` and `machine`. Match calls are in the usage ledger with purpose
-`match` and the model (`doublestrain usage --by purpose,model`); on the five measured sets
-the match cost 9.2c a row on Sonnet and 18.8c on Opus, and at split's 0.95 floor the pair
-settled about a quarter of what the Qwen-matcher pair does (`docs/design.md`).
+`match` and the model (`doublestrain usage --by purpose,model`); the match cost 9c to
+13c a row on Sonnet and 19c to 27c on Opus across the measured sets, and several times that
+on large Java apps. With the Sonnet matcher the pair holds from 0.90 on pypi, cargo and maven
+and settled 0.43 of the not-reachable rows on fresh sets with none wrong (the Qwen-matcher
+pair settles about 0.58); the Opus matcher stays at 0.95 and settles far less
+(`docs/design.md`). Sonnet is the default and the better choice.
 
 A tier that is down or missing is reported before the run and its questions go to the
 next tier (`--require-tiers` refuses to run instead).
