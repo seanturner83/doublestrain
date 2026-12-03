@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **GitHub App installation tokens are accepted.** The token check allowed only 20-255 letters, digits and
+  `_`, so the newer installation tokens (hundreds of characters, with `.` and `-`) were dropped and the
+  drain reported "no GitHub token". It now takes 20-1024 of letters, digits, `_`, `.` and `-`, says so
+  once on stderr (length only, never the value) when a token is set but ignored, and the credential
+  redaction covers the longer shape.
 - **`split:claude`: split's app match by `claude -p`, for running the pair with no local endpoint.**
   `split:claude` (or `SSVC_SPLIT_MATCHER=claude`) keeps the spec step and replaces the endpoint matcher
   with a `claude -p` call confined like `claudebare` (read-only tools, `--restricted`, the app checkout

@@ -404,3 +404,20 @@ def test_alert_strings_are_validated_before_they_reach_a_path_or_a_url(gh, check
     assert "not usable" in why[1] and why[2] == "ecosystem actions has no reader"
     assert "minimist" not in by_pkg(rows)                                 # a repo name that is no repo name: dropped
     assert not any("etc" in p for p, _d, _c in judge.asked) and not any("passwd" in g for g in gh.gets)
+
+
+def test_app_installation_tokens_are_accepted_and_a_malformed_one_is_reported(monkeypatch, capsys):
+    """Installation tokens are now hundreds of characters with "." and "-": they must not read as "no token"."""
+    from doublestrain import redact
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    app = "ghs_" + "Ab1-cd_2.Ef" * 34                                   # ~380 characters
+    monkeypatch.setenv("SSVC_GITHUB_TOKEN", app)
+    assert github.token() == app
+    assert app[10:40] not in redact.redact(f"Authorization: Bearer {app} sent")
+    monkeypatch.setattr(github, "_TOKEN_WARNED", False)
+    monkeypatch.setenv("SSVC_GITHUB_TOKEN", '"ghp_' + "a" * 36 + '"')    # quoted in a .env file
+    assert github.token() == "" and github.token() == ""
+    err = capsys.readouterr().err
+    assert err.count("GitHub token ignored: 42 characters") == 1 and "ghp_" not in err
+    monkeypatch.setenv("SSVC_GITHUB_TOKEN", "x\r\nHost: evil" + "a" * 20)
+    assert github.token() == ""

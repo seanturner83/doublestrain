@@ -22,6 +22,7 @@ import json
 import logging
 import os
 import re
+import sys
 import tempfile
 import time
 import urllib.error
@@ -75,7 +76,19 @@ def token() -> str:
         except OSError:
             t = ""
     t = t.strip()
-    return t if re.fullmatch(r"[A-Za-z0-9_]{20,255}", t) else ""
+    # App installation tokens are long (hundreds of characters) and carry "." and "-"; nothing here
+    # can break out of the Authorization header
+    if re.fullmatch(r"[A-Za-z0-9_.-]{20,1024}", t):
+        return t
+    global _TOKEN_WARNED
+    if t and not _TOKEN_WARNED:
+        _TOKEN_WARNED = True
+        print(f"GitHub token ignored: {len(t)} characters, not the expected shape "
+              "(20-1024 of letters, digits, _ . -); check for quotes, spaces or a wrapped line", file=sys.stderr)
+    return ""
+
+
+_TOKEN_WARNED = False
 
 
 def cache_root() -> Path:
