@@ -21,13 +21,31 @@ The narrow text pre-filter (phrases like "malicious code", "backdoor", "compromi
 |---|---|
 | matches | unless Jev confidently says "vulnerability" (≥ `SSVC_MALWARE_CLEAR_FLOOR`, default 0.8) |
 | no match | only if Jev confidently says "malicious package" (≥ `SSVC_MALWARE_FLAG_FLOOR`, default 0.8) |
-| Jev unreachable | if and only if the pre-filter matches |
+| matches, Jev unreachable, the run uses Claude | unless `claude -p` confidently says "vulnerability" (same floor) |
+| Jev unreachable otherwise | if and only if the pre-filter matches |
+
+Without Jev the pre-filter used to decide alone, and it is a poor judge: phrases like "malicious package",
+"account takeover" and "malicious code" are common in ordinary advisories. So when Jev gives no answer and the
+pre-filter matches, the same question goes to `claude -p` (Sonnet, `SSVC_MALWARE_MODEL`; the advisory text only, in an
+empty directory, cached by text), and only its confident "vulnerability" clears the flag. `scan` and `drain` turn this
+on only when the judge spec already calls Claude (`SSVC_MALWARE_FALLBACK=claude` forces it, any other value turns it
+off), and never with `--offline`. An advisory with no pre-filter match is still not asked about when Jev is
+unreachable: that gap is Jev's to cover. The pre-filter also no longer counts "malicious package" when the next
+words make it the attacker's source or say it is harmless alone ("a malicious package index", "malicious packages
+alone are not able to"); every other phrase still counts.
 
 Suspected advisories skip the judges. They are graded on their other axes and **never fall below Attend**, flagged `SUSPECTED-MALWARE`.
 
 Measured 2026-10-10:
 - **Noise:** over 193 real unmarked OSV advisories, Jev called 192 confidently "vulnerability"; the other was below the flag floor. 0 suspected.
 - **Catching:** 8 real incidents (ua-parser-js, event-stream, flatmap-stream, coa, rc, node-ipc, colors, eslint-scope) were reworded so that no pre-filter phrase matches. Jev flagged all 8 at 1.00. The earlier design, which only asked Jev about pre-filter matches, would have missed all 8.
+
+Measured 2026-12-04, the Claude clear-check, over the 4,244 advisories in a working OSV cache: the pre-filter matched
+92. Eight are compromised releases (the September 2025 npm account takeover's `debug`, `color-convert`, `color-name`,
+`error-ex` and `is-arrayish`, the malicious `nx` versions, the `@mistralai` dropper, and one `MAL-` record); the other
+84 are ordinary vulnerabilities, so without Jev 84 rows were flagged for nothing. Sonnet cleared all 84 and kept all 8,
+at about 1c an advisory. Jev had answers for 66 of the 84 and cleared 63. The eight say "malware" in their titles, so
+this measures the clearing, not how well a disguised compromise is caught.
 
 ## Acceptance is asymmetric
 

@@ -15,6 +15,7 @@ import argparse
 import contextvars
 import json
 import os
+import re
 import sys
 import time
 from collections import Counter
@@ -39,6 +40,7 @@ def _row(g, c, rec, j, parts=()) -> dict:
             "ids": f["advisories"][0], "dev": f.get("dev"), "direct": f.get("direct"),
             "fixed": f.get("fixed"), "severity": f.get("severity"),
             "decision": g.decision.value, "reason": g.reason, "malicious": g.malicious, "suspected_malicious": g.suspected_malicious,
+            "malware_hints": list(f.get("malware_hints") or []), "malware_check": f.get("malware_check"),
             "reachability": g.reachability, "reach_source": g.reach_source,
             "reach_confidence": g.reach_confidence, "kev": g.kev, "epss": g.max_epss,
             "epss_percentile": g.max_epss_percentile, "judge": j.to_dict() if j else None,
@@ -169,6 +171,10 @@ def apply_judge_env(args) -> None:
     if args.no_corroborate:
         os.environ["SSVC_CORROBORATE"] = "0"
     os.environ["SSVC_CLAUDE_BUDGET_USD"] = str(args.claude_budget)
+    # the malware clear-check may fall back to Claude only in a run that already calls it
+    if not getattr(args, "offline", False) and (re.search(r"claude|split|shape", args.judge or "")
+                                                or (args.judge or "").strip() == "cascade"):
+        os.environ.setdefault("SSVC_MALWARE_FALLBACK", "claude")
     if args.pkgsrc and not args.offline:
         os.environ["SSVC_PKGSRC"] = "1"
     if args.no_registry_integrity:

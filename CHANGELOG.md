@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Suspected malware without Jev: Claude clears what the text pre-filter over-flags.** With Jev unreachable the
+  pre-filter alone decided, and it matches ordinary advisories (pip CVE-2026-13346, "malicious package indexes",
+  came out `SUSPECTED-MALWARE` and Attend). Now a pre-filter match with no Jev answer goes to `claude -p` with
+  Jev's question (advisory text only), in runs whose judge spec already uses Claude; only a confident
+  "vulnerability" clears. On 92 pre-filter matches from 4,244 cached advisories it cleared all 84 ordinary ones and
+  kept all 8 compromised releases, about 1c each. The pre-filter also stops counting "malicious package" where the
+  next words make it the attacker's source, and result rows now carry `malware_hints` and `malware_check`.
 - **GitHub App installation tokens are accepted.** The token check allowed only 20-255 letters, digits and
   `_`, so the newer installation tokens (hundreds of characters, with `.` and `-`) were dropped and the
   drain reported "no GitHub token". It now takes 20-1024 of letters, digits, `_`, `.` and `-`, says so

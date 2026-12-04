@@ -78,6 +78,7 @@ cached separately (`@src<id>` in the fingerprint).
 | OSV, npm registry (`--pkgsrc`) | package names and versions | no |
 | KEV / EPSS | CVE ids | no |
 | Jev malware check | advisory text, package name | no |
+| Claude malware clear-check (only when Jev gives no answer, the text pre-filter matches, and the run already uses Claude) | advisory text, package name | no |
 | Jev reachability tier (hosted, **or via Jevstiller**, which forwards to hosted Jev upstream) | grep summary quoting app source lines (up to 1500 chars) | **yes** |
 | `jelly` | nothing (it uses pkgsrc: package names and versions) | no |
 | `local` / LAN endpoints | source excerpts | stays on your network |
