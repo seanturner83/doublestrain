@@ -10,7 +10,7 @@ import dataclasses
 import re
 
 from . import accounting, advisory_notes
-from .judges import JudgeResult, ReachQuery, Verdict, accept
+from .judges import JudgeResult, ReachQuery, Verdict, accept, cryptoalgs
 from .judges.base import needs_corroboration, policy, role
 from .judges.usage import nr_held
 from .ssvc import Candidate, Reachability
@@ -21,14 +21,16 @@ _FILLABLE = (Reachability.UNAVAILABLE, Reachability.UNSCANNED)
 def query_for(c: Candidate, repo_path: str, cve: str) -> ReachQuery:
     """The judges' question for a candidate. Known gaps in the advisory's own text
     (`advisory_notes`, widening only) are added to its summary, so every tier reads
-    them; only rows with a note get a new cache key."""
+    them; only rows with a note get a new cache key. An advisory about a cryptographic
+    algorithm also gets the routes by which one is chosen (`cryptoalgs.reasoning_note`)."""
     eco = c.ecosystem or ("go" if c.is_go else "")
     ids = [i for aliases, _affected in c.advisories for i in aliases] + [cve]
     notes = advisory_notes.notes_for(ids, c.bumped_package, eco, c.version)
     return ReachQuery(repo_path=repo_path, ecosystem=eco,
                       dependency=c.bumped_package, cve=cve,
                       vuln_symbols=tuple(c.vuln_symbols),
-                      advisory=advisory_notes.annotate(c.advisory_summary, notes),
+                      advisory=advisory_notes.annotate(c.advisory_summary, notes)
+                      + cryptoalgs.reasoning_note(c.advisory_summary, c.vuln_symbols),
                       import_name=c.import_name, version=c.version)
 
 

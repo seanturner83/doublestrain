@@ -263,6 +263,44 @@ note after the advisory summary (only those rows get a new cache key).
 - Entries come from label reviews on the benchmark apps, so their effect is measured on
   held-out apps. `SSVC_ADVISORY_NOTES=none` turns the register off.
 
+### Advisories about an algorithm, curve or key type (`judges/cryptoalgs.py`)
+
+When an advisory turns on which algorithm, curve, key type or token/certificate format is in
+use (SECT curves, `alg` confusion, a weak padding mode), the affected case is often not chosen
+in the app's code: it arrives in a key, certificate or token, or is negotiated. A reader who
+finds one route restricted (an allow-list of curves for keys in one format) can wrongly stop
+there. That was the one wrong call of the Opus matcher pair on the confirmation sets: both
+reads saw the key path's curve allow-list and missed that attestation statements carry
+certificates whose key is on whatever curve the sender chose.
+
+- Every tier, the bare second read included, gets a note after such an advisory listing the
+  routes to account for: keys and certificates parsed from input, an algorithm named in the
+  message, negotiated and default algorithms, and libraries doing any of these for the app.
+  "A route you have not read is not a route ruled out."
+- For pip apps the usage pre-pass also lists where the app and the distributions it imports
+  load keys and certificates from bytes, a few per distribution so one large dependency does
+  not crowd out the rest.
+- Both only widen: they say where else to look and never clear a row. The term match errs
+  towards firing. Only matching rows get a new cache key. `SSVC_CRYPTOALG_NOTES=0` turns both off.
+
+Measured on the 336 benchmark rows whose advisory matches (315 labelled not reachable), Sonnet
+matcher at 0.90 with the Opus second read at 0.7:
+
+| Run | Matcher `not_reachable` >= 0.90 | Second read >= 0.7 | Pair right / wrong | Coverage |
+|---|---|---|---|---|
+| Original, notes off | 136 | 221 | 124 / 0 | 0.394 |
+| Repeat, notes off, no cache | 137 | 232 | 128 / 1 | 0.406 |
+| Notes on | 117 | 230 | 115 / 0 | 0.365 |
+
+The notes make the matcher less often confident (about 20 rows), which costs the pair roughly
+10 rows here, 3 to 4 points of coverage on this class; the second read is unchanged in volume.
+With notes on, the Opus second read and the Opus matcher both answer `reachable` on the row they
+had missed. That is the case the notes were written from, so it is a fix shown on one row, not
+a held-out result. The repeat also shows run-to-run variation: 25 rows changed pair outcome
+with identical prompts, and its one wrong call is a second read that moved from 0.6 to 0.7,
+its floor, on a row reachable only through an opt-in setting. A zero-wrong figure from a single
+run has that much play in it.
+
 ### Which installed copy
 
 When several versions of a package are installed, the usage pre-pass (and shape's

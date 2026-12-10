@@ -195,6 +195,8 @@ proposing that version, so use `close-track` with that in mind.
 | `split` / `split:<endpoint>` | `claude` (for specs, with pkgsrc) plus the matcher endpoint (default `local`). `SSVC_SPEC_CACHE` moves the spec cache. |
 | `claude` | `claude` on PATH, logged in. `SSVC_CLAUDE_MODEL` (default `sonnet`), `SSVC_CLAUDE_TIMEOUT` (default 300), `SSVC_PKGSRC=1` to add dependency source. |
 
+`SSVC_CRYPTOALG_NOTES=0` turns off the notes added to advisories about an algorithm, curve or key type (`docs/design.md`); they are on by default for every tier.
+
 ## Exploit signals
 
 `--enrich` on `doublestrain run` and `doublestrain scan` picks the source:

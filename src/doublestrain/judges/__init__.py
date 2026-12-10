@@ -208,6 +208,10 @@ class CachedJudge:
                 from .pyimports import dependents_note
                 dpn = dependents_note(q.repo_path, q.ecosystem, q.dependency, q.version, q.vuln_symbols)
                 salt += "-d" + hashlib.sha256(dpn.encode()).hexdigest()[:8] if dpn else ""
+                # and one whose advisory names a crypto algorithm: where keys and certificates are loaded (cryptoalgs)
+                from .cryptoalgs import key_sites_note
+                ks = key_sites_note(q.repo_path, q.ecosystem, q.dependency, q.version, q.advisory, q.vuln_symbols)
+                salt += "-a" + hashlib.sha256(ks.encode()).hexdigest()[:8] if ks else ""
             if q.ecosystem == "maven":
                 # and a maven row whose advisory code is called from the release's bytecode (jvmcallers)
                 from ..jvmcallers import callers_note as jvm_callers

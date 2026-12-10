@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Advisories about an algorithm, curve or key type get a note on where the algorithm comes from.** The one
+  wrong call of the Opus matcher pair was a curve advisory where both reads saw a curve allow-list on the key
+  path and missed certificates parsed elsewhere. Every tier now gets a note after such an advisory listing the
+  routes to account for (keys and certificates from input, an algorithm named in the message, negotiated and
+  default algorithms, libraries acting for the app), and for pip apps the pre-pass lists where keys and
+  certificates are loaded from bytes. Widening only. On the 336 matching benchmark rows the Sonnet pair went
+  from 124 right / 0 wrong (a no-cache repeat: 128 / 1) to 115 / 0: about 10 rows of coverage on this class, and
+  both Opus reads now find the missed route. `SSVC_CRYPTOALG_NOTES=0` turns the notes off.
 - **Suspected malware without Jev: Claude clears what the text pre-filter over-flags.** With Jev unreachable the
   pre-filter alone decided, and it matches ordinary advisories (pip CVE-2026-13346, "malicious package indexes",
   came out `SUSPECTED-MALWARE` and Attend). Now a pre-filter match with no Jev answer goes to `claude -p` with

@@ -52,6 +52,7 @@ class Usage:
     copies: str = ""                                          # which installed copy this row is about
     importers: str = ""                                       # pypi: who imports it, when the chain misses a route
     callers: str = ""                                         # pypi: who calls the advisory's functions (pycallers)
+    keysites: str = ""                                        # pypi, algorithm advisories: where keys/certs are loaded (cryptoalgs)
     dependents: str = ""                                      # pypi: libraries the app uses that call the package
     framework: str = ""                                       # composer: framework defaults (phpclients)
     templates: str = ""                                       # library code exposed to user-authored templates
@@ -438,6 +439,11 @@ def usage_summary(repo_path: str, ecosystem: str, dependency: str, vuln_symbols=
                                        vuln_symbols if callers_symbols is None else callers_symbols)
         if u.dependents:
             parts.append(u.dependents)
+        from .cryptoalgs import key_sites_note
+        u.keysites = key_sites_note(repo_path, ecosystem, dependency, version, advisory,
+                                    vuln_symbols if callers_symbols is None else callers_symbols)
+        if u.keysites:
+            parts.append(u.keysites)
     if ecosystem == "maven":
         # who calls the advisory's code, from the release's bytecode (jvmcallers): the trigger is
         # often inside a library the app calls (jv2: bcpkix's PEMParser into bcprov's lazy ASN.1).
