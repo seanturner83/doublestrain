@@ -63,7 +63,7 @@ inherit another model's numbers.
 | `endpoint` (`local`, `workstation`, ...) | (never, 0.9), needs corroboration | qwen/qwen3.8-27b: (never, 0.9), needs corroboration |
 | `jelly` | (never, 0.9), needs corroboration (an endpoint model counts) | |
 | `split` | (never, 0.95) | qwen/qwen3.8-27b matcher: (never, 0.95) |
-| `split:claude` (split with `claude -p` as the matcher) | split's floors, and needs corroboration in every ecosystem | claude-sonnet-5-5 matcher: (never, 0.90) on pypi, cargo and maven, 0.95 elsewhere; claude-opus-5-5 matcher: (never, 0.95); both still need corroboration |
+| `split:claude` (split with `claude -p` as the matcher) | split's floors, and needs corroboration in every ecosystem | claude-sonnet-5-5 matcher: (never, 0.90) on pypi and maven, 0.95 elsewhere; claude-opus-5-5 matcher: (never, 0.95); both still need corroboration |
 | `shape` | (never, 0.9) | claude-opus-5-5: (never, 0.85); claude-sonnet-5-5: (never, 0.9) |
 | `claude` | (0.5, 0.7) | |
 
@@ -99,8 +99,10 @@ little. So those two floors were fixed and then run on four sets no Claude match
 | claude-sonnet-5-5 | 0.90 | 623 / 0 | 0.432 | 12.8c |
 | claude-opus-5-5 | 0.85 | 928 / 1 | 0.643 | 26.5c |
 
-Sonnet's 0.90 held, so its entry is 0.90 on pypi, cargo and maven and split's 0.95 everywhere
-else. Opus's 0.85 did not: on one Weblate `cryptography` row the Opus matcher and the Opus
+Sonnet's 0.90 held on that run, so its entry was 0.90 on pypi, cargo and maven and split's 0.95
+everywhere else. A later no-cache repeat of 336 of the rows produced one wrong pair call on cargo
+(matcher 0.93, second read moving from 0.6 to its 0.7 floor, on a row reachable through an opt-in
+setting), so cargo is back at 0.95. Opus's 0.85 did not: on one Weblate `cryptography` row the Opus matcher and the Opus
 second read made the same mistake, each at exactly its floor, which is the risk of pairing a
 model with itself. Opus stays at 0.95. At 0.90 its pair was 547 / 0 on the fresh sets and
 863 / 0 on the first five, but that floor was picked after 0.85 failed on those rows, so it

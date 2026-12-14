@@ -262,13 +262,17 @@ model = "claude-sonnet-5-5"
 # pair 623 right / 0 wrong, coverage 0.432 (py10 194 / 0, py11 210 / 0, rs1 141 / 0, jv4 78 / 0
 # with 101 of its 377 rows unasked: the spend cap, 29.5c a row there). Split alone at 0.90 was
 # 637 / 3, so the second read is still what makes it zero-wrong. 0.85 failed there too (py11 pair
-# 316 / 1). rs1 was a dev set for the Qwen-era notes, never for this matcher. So 0.90 on pypi,
-# cargo and maven, the ecosystems it was run on; everywhere else split's 0.95 (this table
-# replaces the role's, so composer and rubygems do not inherit their 0.90 for this matcher).
+# 316 / 1). rs1 was a dev set for the Qwen-era notes, never for this matcher. So 0.90 on pypi
+# and maven; everywhere else split's 0.95 (this table replaces the role's, so composer and
+# rubygems do not inherit their 0.90 for this matcher).
+# cargo back to 0.95 (2026-12-14): a no-cache repeat of 336 of these rows (2026-12-10) gave a
+# wrong pair call on cargo, Kellnr gix-worktree: matcher 0.93 both times, second read 0.6 in the
+# original run and 0.7, its floor, on the repeat. The label (reachable through the opt-in
+# `docs.enabled`) stands, so cargo at 0.90 is not zero-wrong. At 0.95 the row stays open.
 not_reachable = 0.95
-not_reachable_by_ecosystem = { pypi = 0.90, cargo = 0.90, maven = 0.90 }
+not_reachable_by_ecosystem = { pypi = 0.90, maven = 0.90 }
 corroborate = true
-measured = "py8, py9, rs2, rs3, jv3 (2026-12-02); 0.90 confirmed on py10, py11, jv4, rs1 (2026-12-03); as the pair with claudebare"
+measured = "py8, py9, rs2, rs3, jv3 (2026-12-02); 0.90 confirmed on py10, py11, jv4, rs1 (2026-12-03); cargo back to 0.95 after a repeat (2026-12-14); as the pair with claudebare"
 
 [[model]]
 role = "split"

@@ -1501,14 +1501,14 @@ def test_split_claude_floors_key_on_the_model_that_answered(tmp_path, monkeypatc
 
 
 def test_split_claude_sonnet_holds_from_090_only_where_it_was_confirmed():
-    """Sonnet's 0.90 was confirmed as the pair on pypi, cargo and maven; Opus's lower floor was not."""
+    """Sonnet's 0.90 stands as the pair on pypi and maven (cargo went wrong on a repeat); Opus's lower floor was not confirmed."""
     from doublestrain.judges.base import needs_corroboration
     son = JudgeResult(Verdict.NOT_REACHABLE, 0.90, "split:claude", model="claude-sonnet-5-5")
     opus = JudgeResult(Verdict.NOT_REACHABLE, 0.90, "split:claude", model="claude-opus-5-5")
-    for eco in ("pypi", "cargo", "maven"):
+    for eco in ("pypi", "maven"):
         assert accept(son, eco) and needs_corroboration(son, eco)        # clears the floor, still needs the second read
-    for eco in ("npm", "go", "composer", "rubygems"):
-        assert not accept(son, eco)                                      # not run with this matcher: split's 0.95
+    for eco in ("cargo", "npm", "go", "composer", "rubygems"):
+        assert not accept(son, eco)                                      # cargo: one wrong on a repeat; the rest not run: split's 0.95
     assert not accept(JudgeResult(Verdict.NOT_REACHABLE, 0.89, "split:claude", model="claude-sonnet-5-5"), "pypi")
     assert not accept(opus, "pypi") and not accept(opus, "cargo") and accept(opus, "maven")   # maven: the role's 0.90
 
