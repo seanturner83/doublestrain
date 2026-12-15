@@ -567,11 +567,32 @@ def _fetch_gomodule(path: str, version: str, h1: str) -> Path:
 # pure-Python wheel, then the sdist, then a Linux x86_64 binary wheel, then any wheel,
 # each under SSVC_PKGSRC_PY_MAX_MB (default 100: torch's GB-sized wheels are refused, so
 # its source is simply not available). Only .py/.pyi files are kept, plus top_level.txt
-# and entry_points.txt; setup.py is a file like any other and never runs.
+# and entry_points.txt, plus the templates a package ships (`_py_template`); setup.py is a file
+# like any other and never runs.
 PY_EXT = (".py", ".pyi")
 _PY_META = ("top_level.txt", "entry_points.txt")
 _NATIVE = (".so", ".pyd", ".dylib")
-PYSRC_V = "2"         # bump when what a PyPI source dir holds changes (v2: .pth files, native count)
+# Templates are code paths too: DRF 3.15's browsable API calls Django's `urlize` from base.html
+# and from nowhere in its Python, so with .py only no reader could see that route (AWX, 2026-12-15).
+PY_TEMPLATE_EXT = (".html", ".htm", ".jinja", ".jinja2", ".j2", ".mako", ".tmpl", ".tpl")
+_PY_TEMPLATE_DIRS = ("templates", "jinja2")              # anything textual under these is a template
+_PY_TEMPLATE_DIR_EXT = (".txt", ".xml", ".md", ".rst", ".email", ".mjml")
+_PY_NOT_TEMPLATES = ("docs", "doc", "tests", "test", "testing", "node_modules", "static", "examples", "example")
+PYSRC_V = "3"         # bump when what a PyPI source dir holds changes (v2: .pth files, native count; v3: templates)
+
+
+def _py_template(parts: list[str]) -> bool:
+    """A template file a Python package ships: by extension, or a text file under a templates dir.
+    Never under docs, tests, static or examples (built HTML docs are not templates)."""
+    name, dirs = parts[-1].lower(), [p.lower() for p in parts[:-1]]
+    if any(d in _PY_NOT_TEMPLATES for d in dirs):
+        return False
+    return name.endswith(PY_TEMPLATE_EXT) or (name.endswith(_PY_TEMPLATE_DIR_EXT) and any(d in _PY_TEMPLATE_DIRS for d in dirs))
+
+
+def _py_keep(parts: list[str]) -> bool:
+    return (parts[-1].endswith(PY_EXT) or parts[-1] in _PY_META or parts[-1].endswith((".pyx", ".pxd"))
+            or (len(parts) == 1 and parts[0].endswith(".pth")) or _py_template(parts))
 _PYNAME = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9._-]{0,98}[A-Za-z0-9])?$")
 _PYVER = re.compile(r"^[0-9A-Za-z.!+_-]{1,64}$")
 _PYHOST = "https://files.pythonhosted.org/"
@@ -682,7 +703,7 @@ def _fetch_pypi(name: str, version: str, hashes: str = "") -> Path:
                 parts = _safe_parts("x/" + i.filename)    # no top dir in a wheel
                 if fn.endswith(".zip"):
                     parts = parts[1:]                     # an sdist zip has one
-                keep = bool(parts) and (parts[-1].endswith(PY_EXT) or parts[-1] in _PY_META
+                keep = bool(parts) and (parts[-1].endswith(PY_EXT) or parts[-1] in _PY_META or _py_template(parts)
                                         or (len(parts) == 1 and parts[0].endswith(".pth"))) \
                     and i.file_size <= MAX_FILE
                 if keep:                                  # only kept members are ever inflated
@@ -706,7 +727,7 @@ def _fetch_pypi(name: str, version: str, hashes: str = "") -> Path:
                 parts = _safe_parts(m.name)
                 if not m.isreg() or not parts:
                     continue
-                keep = parts[-1].endswith(PY_EXT) or parts[-1] in _PY_META or parts[-1].endswith((".pyx", ".pxd"))
+                keep = _py_keep(parts)
                 fh = tf.extractfile(m) if keep and m.size <= MAX_FILE else None
                 members.append((parts, fh.read(MAX_FILE + 1) if fh else b"", m.size))
     root.mkdir(parents=True, exist_ok=True)
@@ -721,8 +742,7 @@ def _fetch_pypi(name: str, version: str, hashes: str = "") -> Path:
         dest.mkdir(mode=0o755)
         seen: set[str] = set()
         for parts, body, size in members:
-            if not (parts[-1].endswith(PY_EXT) or parts[-1] in _PY_META or parts[-1].endswith((".pyx", ".pxd"))
-                    or (len(parts) == 1 and parts[0].endswith(".pth"))):
+            if not _py_keep(parts):
                 stats["skipped_ext"] += 1
                 continue
             if size > MAX_FILE or stats["bytes"] + len(body) > MAX_WRITTEN:

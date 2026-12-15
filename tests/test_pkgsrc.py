@@ -324,3 +324,25 @@ def test_pypi_fetch_refuses_hostile_and_oversized(registry, monkeypatch):
     served[PY + "swap-1.0-py3-none-any.whl"] = _whl([("ok/__init__.py", b"evil")])
     with pytest.raises(Rejected, match="does not match"):
         pkgsrc.fetch_pypi("swap", "1.0", hashlib.sha256(good).hexdigest())
+
+
+def test_pypi_fetch_keeps_the_templates_a_package_ships(registry):
+    """DRF's browsable API calls Django's urlize from base.html only: templates are code paths."""
+    served, _seen = registry
+    whl = _whl([("rest_framework/__init__.py", b""),
+                ("rest_framework/templates/rest_framework/base.html", b"{{ content|urlize }}"),
+                ("rest_framework/templates/rest_framework/mail.txt", b"{{ body|urlize }}"),
+                ("rest_framework/jinja2/x.xml", b"<a/>"),
+                ("rest_framework/data.txt", b"not a template"),
+                ("rest_framework/static/rest_framework/docs/index.html", b"<html>"),
+                ("rest_framework/docs/guide.html", b"<html>"),
+                ("tests/templates/t.html", b"x"),
+                ("rest_framework/static/app.js", b"x"),
+                ("djangorestframework-3.15.1.dist-info/METADATA", b"Name: x")])
+    served["https://pypi.org/pypi/djangorestframework/3.15.1/json"] = _pypi_doc([("djangorestframework-3.15.1-py3-none-any.whl", whl)])
+    served[PY + "djangorestframework-3.15.1-py3-none-any.whl"] = whl
+    d = pkgsrc.fetch_pypi("djangorestframework", "3.15.1", hashlib.sha256(whl).hexdigest())
+    assert sorted(str(p.relative_to(d)) for p in d.rglob("*") if p.is_file()) == [
+        "rest_framework/__init__.py", "rest_framework/jinja2/x.xml",
+        "rest_framework/templates/rest_framework/base.html", "rest_framework/templates/rest_framework/mail.txt"]
+    assert not (d / "rest_framework/templates/rest_framework/base.html").stat().st_mode & (stat.S_IWUSR | stat.S_IXUSR)

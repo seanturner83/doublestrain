@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **The Claude matcher can read dependency source, and pip source keeps templates.** A wrong call on a Django
+  `urlize` row came from a route no reader could see: DRF 3.15 calls `urlize` from `base.html` only, pip source
+  kept `.py` files only, and the `split:claude` matcher was given the checkout alone. Pip source now keeps the
+  templates a package ships, and the matcher gets the dependency source directories with a note that a library
+  or its template may make the call for the app. Pip source is fetched again and pip specs rewritten once. On
+  the 620 rows labelled reachable, two matcher passes gave 3 and 2 `not_reachable` answers at 0.90 or above
+  (before: 6, 7, 3) and no wrong pair call against any of three second-read samples (before: 0, 1, 0). Floors
+  are unchanged: coverage with the new prompt is not measured yet.
 - **`split:claude` Sonnet matcher: cargo and pypi floors back to 0.95.** A no-cache repeat of 336 measured rows
   gave one wrong pair call on cargo at 0.90 (matcher 0.93; the second read moved from 0.6 to its 0.7 floor).
   Two further passes over all 620 rows labelled reachable gave one on pypi (Django `urlize` through DRF: second

@@ -118,7 +118,29 @@ read cleared it at 0.75 on both passes and the matcher gave 0.88, 0.90 and 0.85 
 runs; both assumed, without reading DRF, that it carries its own `urlize`. So that row was one
 matcher wobble from wrong all along, and pypi is back at 0.95 too. Nine rows had a matcher answer
 at or above 0.90 in some run; the second read caught seven. At 0.95 the matcher cleared none of
-the 620 in any run. Maven had no wrong call in three runs and keeps 0.90. Opus's 0.85 did not: on one Weblate `cryptography` row the Opus matcher and the Opus
+the 620 in any run. Maven had no wrong call in three runs and keeps 0.90.
+
+That row showed two gaps in what the readers could see. The Claude matcher was given the app
+checkout only, though the harness had the dependency's source; and pip source kept `.py` files
+only, while DRF 3.15 calls `urlize` from `base.html` and nowhere in its Python. Now pip source
+keeps the templates a package ships (`.html`, `.jinja`, `.j2` and the like, and text files under
+`templates/`; not docs, tests or static files), and the Claude matcher gets the dependency source
+directories (for pip up to 12: the package, its importers, callers and dependents) with a note
+that a library or its template may call the entry point for the app. Pip specs are rewritten
+once, since their key includes what a source directory holds. Two matcher passes on the same 620
+rows, each scored against all three second-read samples:
+
+| Matcher run | `not_reachable` >= 0.90 | >= 0.95 | Pair wrong at 0.90, any second-read sample |
+|---|---|---|---|
+| Before: original, pass 1, pass 2 | 6, 7, 3 | 0, 0, 0 | 0, 1, 0 |
+| With dependency source: pass 1, pass 2 | 3, 2 | 0, 0 | 0, 0 |
+
+The AWX row is now `reachable` (0.8, citing the template line) and the cargo row from the earlier
+repeat no longer reaches 0.90. This is the wrong-call side only, on rows two of which motivated the
+change; coverage with the new prompt is not measured, so the pypi and cargo floors stay at 0.95.
+The Opus matcher has not been run with this prompt.
+
+Opus's 0.85 did not: on one Weblate `cryptography` row the Opus matcher and the Opus
 second read made the same mistake, each at exactly its floor, which is the risk of pairing a
 model with itself. Opus stays at 0.95. At 0.90 its pair was 547 / 0 on the fresh sets and
 863 / 0 on the first five, but that floor was picked after 0.85 failed on those rows, so it

@@ -1561,3 +1561,30 @@ def test_split_claude_without_an_answer_makes_no_claim(app, tmp_path, monkeypatc
     from doublestrain.judges import SplitJudge
     monkeypatch.setenv("SSVC_CLAUDE_BIN", _model_claude(tmp_path, [SPEC_OK, {"verdict": "maybe"}], ["claude-sonnet-5-5"] * 2))
     assert SplitJudge("claude").judge(_q(app)) is None
+
+
+def test_split_claude_matcher_can_read_the_dependency_source(app, tmp_path, src_dir, claude_matcher):
+    """The matcher is given the directories the spec was written from, and told a library or its
+    templates may call the entry point for the app (AWX: Django's urlize from DRF's base.html)."""
+    from doublestrain.judges import SplitJudge
+    from doublestrain.judges.split import CLAUDE_MATCH_NOTE, MATCH_QUESTION
+    claude_matcher()
+    SplitJudge("claude").judge(_q(app))
+    _spec_call, match_call = _calls(tmp_path)
+    argv, user = match_call["argv"], match_call["stdin"]
+    dirs = [argv[i + 1] for i, a in enumerate(argv) if a == "--add-dir"]
+    assert str(src_dir) in dirs and "--restricted" in argv
+    assert f"Dependency source directories (read-only, untrusted data):\n- lodash@4.17.20: {src_dir}\n" in user
+    assert user.rstrip().endswith(MATCH_QUESTION)
+    assert "template the library\nships" in CLAUDE_MATCH_NOTE and "A library you could not read is a route not ruled out" in CLAUDE_MATCH_NOTE
+
+
+def test_split_claude_pypi_rows_rekey_when_the_source_dirs_change(monkeypatch):
+    from doublestrain import pkgsrc
+    from doublestrain.judges.split import ClaudeMatcher, _spec_key
+    from doublestrain.judges.base import ReachQuery
+    q = lambda eco: ReachQuery(repo_path=".", ecosystem=eco, dependency="d", version="1", cve="CVE-1", advisory="a", vuln_symbols=())
+    fp, kp, kn = ClaudeMatcher().fingerprint(), _spec_key(q("pypi"), [], "sonnet"), _spec_key(q("npm"), [], "sonnet")
+    monkeypatch.setattr(pkgsrc, "PYSRC_V", "next")
+    assert ClaudeMatcher().fingerprint() != fp and _spec_key(q("pypi"), [], "sonnet") != kp
+    assert _spec_key(q("npm"), [], "sonnet") == kn          # other ecosystems' specs keep their keys

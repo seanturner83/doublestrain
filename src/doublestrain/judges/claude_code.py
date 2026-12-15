@@ -125,7 +125,7 @@ PKGSRC_ID = hashlib.sha256((PKGSRC_PROMPT + json.dumps(SCHEMA_SRC, sort_keys=Tru
 PKGSRC_PROMPT_PY = PKGSRC_PROMPT.replace(
     "(registry tarballs, integrity-verified; JS/TS/JSON only)",
     "(PyPI wheels or sdists, sha256-verified against the lockfile or the registry; Python\n"
-    "source and packaging metadata only, no compiled extensions)")
+    "source, the templates a package ships and packaging metadata only, no compiled extensions)")
 assert PKGSRC_PROMPT_PY != PKGSRC_PROMPT
 _SALT_PY = "-py" + hashlib.sha256(PKGSRC_PROMPT_PY.encode()).hexdigest()[:8]
 
