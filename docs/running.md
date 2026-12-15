@@ -75,8 +75,8 @@ second read are the same model, and the tier check says so. It is refused under
 `--egress shape`, `network` and `machine`. Match calls are in the usage ledger with purpose
 `match` and the model (`doublestrain usage --by purpose,model`); the match cost 9c to
 13c a row on Sonnet and 19c to 27c on Opus across the measured sets, and several times that
-on large Java apps. With the Sonnet matcher the pair holds from 0.90 on pypi and maven
-(cargo went back to 0.95 after a repeat run produced one wrong call) and settled 0.43 of the not-reachable rows on fresh sets with none wrong at 0.90 throughout (the Qwen-matcher
+on large Java apps. With the Sonnet matcher the pair holds from 0.90 on maven only:
+pypi and cargo went back to 0.95 after repeat runs produced one wrong call each at 0.90. At 0.95 it settled 0.15 of the not-reachable rows on the first five sets with none wrong (the Qwen-matcher
 pair settles about 0.58); the Opus matcher stays at 0.95 and settles far less
 (`docs/design.md`). Sonnet is the default and the better choice.
 

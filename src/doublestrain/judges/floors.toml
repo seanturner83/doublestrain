@@ -269,10 +269,16 @@ model = "claude-sonnet-5-5"
 # wrong pair call on cargo, Kellnr gix-worktree: matcher 0.93 both times, second read 0.6 in the
 # original run and 0.7, its floor, on the repeat. The label (reachable through the opt-in
 # `docs.enabled`) stands, so cargo at 0.90 is not zero-wrong. At 0.95 the row stays open.
+# pypi back to 0.95 (2026-12-15): two no-cache passes over the 620 rows labelled reachable in the
+# nine sets (387 pypi, 142 cargo, 91 maven; the only rows a wrong call can come from). Pass 1 had
+# one wrong pair call at 0.90, AWX django urlize (reached through DRF's browsable API): matcher
+# 0.88 originally, 0.90 and 0.85 on the passes; second read not_reachable 0.75 on both. Both reads
+# assumed, without reading DRF, that it has its own urlize. At 0.95 the matcher cleared none of
+# the 620 in any of the three runs. maven: 0 wrong in all three, so its 0.90 stays.
 not_reachable = 0.95
-not_reachable_by_ecosystem = { pypi = 0.90, maven = 0.90 }
+not_reachable_by_ecosystem = { maven = 0.90 }
 corroborate = true
-measured = "py8, py9, rs2, rs3, jv3 (2026-12-02); 0.90 confirmed on py10, py11, jv4, rs1 (2026-12-03); cargo back to 0.95 after a repeat (2026-12-14); as the pair with claudebare"
+measured = "py8, py9, rs2, rs3, jv3 (2026-12-02); 0.90 confirmed on py10, py11, jv4, rs1 (2026-12-03); cargo and pypi back to 0.95 after repeats (2026-12-14, 2026-12-15); as the pair with claudebare"
 
 [[model]]
 role = "split"

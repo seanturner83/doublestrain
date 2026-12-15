@@ -2,9 +2,11 @@
 
 ## Unreleased
 
-- **`split:claude` Sonnet matcher: cargo floor back to 0.95.** A no-cache repeat of 336 measured rows gave one
-  wrong pair call on cargo at 0.90 (matcher 0.93; the second read moved from 0.6 to its 0.7 floor). The entry
-  needs zero wrong at its floor, so 0.90 now holds on pypi and maven only.
+- **`split:claude` Sonnet matcher: cargo and pypi floors back to 0.95.** A no-cache repeat of 336 measured rows
+  gave one wrong pair call on cargo at 0.90 (matcher 0.93; the second read moved from 0.6 to its 0.7 floor).
+  Two further passes over all 620 rows labelled reachable gave one on pypi (Django `urlize` through DRF: second
+  read 0.75 both times, matcher 0.88, 0.90, 0.85 across runs). The entry needs zero wrong at its floor, so 0.90
+  now holds on maven only; at 0.95 the matcher cleared none of the 620 in three runs.
 - **Advisories about an algorithm, curve or key type get a note on where the algorithm comes from.** The one
   wrong call of the Opus matcher pair was a curve advisory where both reads saw a curve allow-list on the key
   path and missed certificates parsed elsewhere. Every tier now gets a note after such an advisory listing the

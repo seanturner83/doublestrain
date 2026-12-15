@@ -63,7 +63,7 @@ inherit another model's numbers.
 | `endpoint` (`local`, `workstation`, ...) | (never, 0.9), needs corroboration | qwen/qwen3.8-27b: (never, 0.9), needs corroboration |
 | `jelly` | (never, 0.9), needs corroboration (an endpoint model counts) | |
 | `split` | (never, 0.95) | qwen/qwen3.8-27b matcher: (never, 0.95) |
-| `split:claude` (split with `claude -p` as the matcher) | split's floors, and needs corroboration in every ecosystem | claude-sonnet-5-5 matcher: (never, 0.90) on pypi and maven, 0.95 elsewhere; claude-opus-5-5 matcher: (never, 0.95); both still need corroboration |
+| `split:claude` (split with `claude -p` as the matcher) | split's floors, and needs corroboration in every ecosystem | claude-sonnet-5-5 matcher: (never, 0.90) on maven, 0.95 elsewhere; claude-opus-5-5 matcher: (never, 0.95); both still need corroboration |
 | `shape` | (never, 0.9) | claude-opus-5-5: (never, 0.85); claude-sonnet-5-5: (never, 0.9) |
 | `claude` | (0.5, 0.7) | |
 
@@ -102,7 +102,23 @@ little. So those two floors were fixed and then run on four sets no Claude match
 Sonnet's 0.90 held on that run, so its entry was 0.90 on pypi, cargo and maven and split's 0.95
 everywhere else. A later no-cache repeat of 336 of the rows produced one wrong pair call on cargo
 (matcher 0.93, second read moving from 0.6 to its 0.7 floor, on a row reachable through an opt-in
-setting), so cargo is back at 0.95. Opus's 0.85 did not: on one Weblate `cryptography` row the Opus matcher and the Opus
+setting), so cargo is back at 0.95.
+
+Two further no-cache passes then covered every row labelled reachable in the nine sets (620: 387
+pypi, 142 cargo, 91 maven), the only rows a wrong call can come from:
+
+| Run | Matcher `not_reachable` >= 0.90 | >= 0.95 | Second read `not_reachable` >= 0.7 | Pair wrong at 0.90 | at 0.95 |
+|---|---|---|---|---|---|
+| Original | 6 | 0 | 17 | 0 | 0 |
+| Pass 1 | 7 | 0 | 13 | 1 | 0 |
+| Pass 2 | 3 | 0 | 13 | 0 | 0 |
+
+The wrong call is a pip row: Django's `urlize` reached through DRF's browsable API. The second
+read cleared it at 0.75 on both passes and the matcher gave 0.88, 0.90 and 0.85 across the three
+runs; both assumed, without reading DRF, that it carries its own `urlize`. So that row was one
+matcher wobble from wrong all along, and pypi is back at 0.95 too. Nine rows had a matcher answer
+at or above 0.90 in some run; the second read caught seven. At 0.95 the matcher cleared none of
+the 620 in any run. Maven had no wrong call in three runs and keeps 0.90. Opus's 0.85 did not: on one Weblate `cryptography` row the Opus matcher and the Opus
 second read made the same mistake, each at exactly its floor, which is the risk of pairing a
 model with itself. Opus stays at 0.95. At 0.90 its pair was 547 / 0 on the fresh sets and
 863 / 0 on the first five, but that floor was picked after 0.85 failed on those rows, so it
