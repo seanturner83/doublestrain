@@ -98,3 +98,24 @@ evidence = [
 ]
 verified = "2026-11-07, read in the httparty 0.21.0 gem"
 upstream = ""
+
+[[advisory]]
+id = "CVE-2026-96643"
+package = "pillow"
+ecosystem = "pypi"
+versions = "<13.0.0"
+kind = "widens"
+note = """The advisory names the PNG eXIf chunk, but the quadratic loop is in Exif.load(),
+and opening a JPEG runs that too, with no EXIF accessor called by the app: JpegImageFile._open
+ends with _read_dpi_from_exif(), which calls getexif() whenever the file has an APP1 Exif
+segment and no JFIF density. Later APP1 Exif segments are appended to the first, so a JPEG whose
+segments repeat the marker reaches the same loop. An app that calls Image.open() on an
+attacker's file (upload validation, ImageField, thumbnails) runs it."""
+evidence = [
+  { path = "pillow@11.0.0/src/PIL/JpegImagePlugin.py", line = 98, quote = "self.info[\"exif\"] += s[6:]" },
+  { path = "pillow@11.0.0/src/PIL/JpegImagePlugin.py", line = 390, quote = "self._read_dpi_from_exif()" },
+  { path = "pillow@11.0.0/src/PIL/JpegImagePlugin.py", line = 493, quote = "exif = self.getexif()" },
+  { path = "pillow@11.0.0/src/PIL/Image.py", line = 3969, quote = "while data and data.startswith(b\"Exif\\x00\\x00\"):" },
+]
+verified = "2026-12-15, read in the pillow 11.0.0 sdist; the same four steps are in 12.3.0"
+upstream = ""

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **`split:claude` Sonnet matcher: cargo floor is 0.90 again; pypi stays at 0.95.** With the matcher reading
+  dependency source the four confirmation sets were rerun in full: pair at 0.90 635 right / 1 wrong (cargo
+  146 / 0, maven 89 / 0, pypi 400 / 1), coverage 0.440 against 0.432 before.
+- **Advisory note: the Pillow EXIF advisory (CVE-2026-96643) is reached by opening a JPEG.** The text names the
+  PNG `eXIf` chunk; `Image.open` on a JPEG runs the same loop. Both reads had cleared three apps on the PNG
+  route, one of them above the floors.
 - **The Claude matcher can read dependency source, and pip source keeps templates.** A wrong call on a Django
   `urlize` row came from a route no reader could see: DRF 3.15 calls `urlize` from `base.html` only, pip source
   kept `.py` files only, and the `split:claude` matcher was given the checkout alone. Pip source now keeps the

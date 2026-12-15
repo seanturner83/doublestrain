@@ -275,10 +275,18 @@ model = "claude-sonnet-5-5"
 # 0.88 originally, 0.90 and 0.85 on the passes; second read not_reachable 0.75 on both. Both reads
 # assumed, without reading DRF, that it has its own urlize. At 0.95 the matcher cleared none of
 # the 620 in any of the three runs. maven: 0 wrong in all three, so its 0.90 stays.
+# cargo 0.90 again (2026-12-15), with the matcher now given dependency source (split.CLAUDE_MATCH_NOTE):
+# the confirmation sets rerun in full, pair at 0.90 635 right / 1 wrong (coverage 0.440): cargo
+# (rs1) 146 / 0 (0.570), maven (jv4) 89 / 0 (0.266), pypi 400 / 1. And two matcher passes over
+# the 620 reachable rows, against three second-read samples: no wrong call; the Kellnr matcher
+# answers were 0.85 and 0.8. rs2 and rs3 were rerun on their reachable rows only. The pypi wrong
+# call is a new one, Weblate's Pillow EXIF row (matcher 0.90, second read 0.8 in four samples of
+# four): the advisory names PNG, the route is JPEG open. It has an advisory note now and the three
+# apps' rows come out reachable, but pypi is not zero-wrong at 0.90 on any full run since, so 0.95.
 not_reachable = 0.95
-not_reachable_by_ecosystem = { maven = 0.90 }
+not_reachable_by_ecosystem = { cargo = 0.90, maven = 0.90 }
 corroborate = true
-measured = "py8, py9, rs2, rs3, jv3 (2026-12-02); 0.90 confirmed on py10, py11, jv4, rs1 (2026-12-03); cargo and pypi back to 0.95 after repeats (2026-12-14, 2026-12-15); as the pair with claudebare"
+measured = "py8, py9, rs2, rs3, jv3 (2026-12-02); 0.90 confirmed on py10, py11, jv4, rs1 (2026-12-03); pypi back to 0.95 after repeats (2026-12-15); cargo 0.90 remeasured with the dependency-source matcher (2026-12-15); as the pair with claudebare"
 
 [[model]]
 role = "split"

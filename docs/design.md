@@ -63,7 +63,7 @@ inherit another model's numbers.
 | `endpoint` (`local`, `workstation`, ...) | (never, 0.9), needs corroboration | qwen/qwen3.8-27b: (never, 0.9), needs corroboration |
 | `jelly` | (never, 0.9), needs corroboration (an endpoint model counts) | |
 | `split` | (never, 0.95) | qwen/qwen3.8-27b matcher: (never, 0.95) |
-| `split:claude` (split with `claude -p` as the matcher) | split's floors, and needs corroboration in every ecosystem | claude-sonnet-5-5 matcher: (never, 0.90) on maven, 0.95 elsewhere; claude-opus-5-5 matcher: (never, 0.95); both still need corroboration |
+| `split:claude` (split with `claude -p` as the matcher) | split's floors, and needs corroboration in every ecosystem | claude-sonnet-5-5 matcher: (never, 0.90) on cargo and maven, 0.95 elsewhere; claude-opus-5-5 matcher: (never, 0.95); both still need corroboration |
 | `shape` | (never, 0.9) | claude-opus-5-5: (never, 0.85); claude-sonnet-5-5: (never, 0.9) |
 | `claude` | (0.5, 0.7) | |
 
@@ -137,8 +137,28 @@ rows, each scored against all three second-read samples:
 
 The AWX row is now `reachable` (0.8, citing the template line) and the cargo row from the earlier
 repeat no longer reaches 0.90. This is the wrong-call side only, on rows two of which motivated the
-change; coverage with the new prompt is not measured, so the pypi and cargo floors stay at 0.95.
-The Opus matcher has not been run with this prompt.
+change. The Opus matcher has not been run with this prompt.
+
+The four confirmation sets were then rerun in full with the new matcher and a fresh second read
+on every row it answered `not_reachable` at 0.85 or above (1,109 rows):
+
+| Floor | Scope | 3 Dec, right / wrong | With dependency source | Coverage |
+|---|---|---|---|---|
+| 0.90 | all | 623 / 0 | 635 / 1 | 0.432 -> 0.440 |
+| 0.90 | pypi | 404 / 0 | 400 / 1 | 0.474 -> 0.469 |
+| 0.90 | cargo | 141 / 0 | 146 / 0 | 0.551 -> 0.570 |
+| 0.90 | maven | 78 / 0 | 89 / 0 | 0.233 -> 0.266 |
+| 0.95 | all | 111 / 0 | 97 / 0 | 0.077 -> 0.067 |
+
+So cargo is at 0.90 again (rs2 and rs3 were rerun on their reachable rows only) and maven keeps
+it; the match cost 13.5c a row. The pypi wrong call is a different row: Weblate's Pillow EXIF
+advisory, matcher 0.90, second read 0.8 in all four samples taken. Both reads rule out the PNG
+chunk the advisory names; the route is opening a JPEG, which parses EXIF to read the DPI. That
+is a gap in the advisory text, so it has an entry in `advisory_notes.toml` now, and with it the
+row and the same advisory's rows in two other apps (which had sat just under the floor) come out
+`reachable` from both reads. A fourth app's row, labelled not reachable, does too, so that label
+needs a second look. Pypi stays at 0.95: it has had a wrong call at 0.90 in two of the last three
+full or reachable-row runs, from two unrelated causes.
 
 Opus's 0.85 did not: on one Weblate `cryptography` row the Opus matcher and the Opus
 second read made the same mistake, each at exactly its floor, which is the risk of pairing a
