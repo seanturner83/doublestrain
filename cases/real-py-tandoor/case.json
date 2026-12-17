@@ -4725,8 +4725,10 @@
         }
       },
       "expect": {
-        "reachability": "not_reachable",
-        "note": "Exif.load quadratic loop (Image.py:3965) only runs when getexif() is called; app never calls getexif and PNG open/load/save do not; only JPEG _read_dpi_from_exif calls it (JpegImagePlugin.py:503) but there the data is one APP1 segment capped at 64KB, so the PNG eXIf amplification is not reached."
+        "reachability": "reachable",
+        "note": "Relabelled 2026-12-17 (was not_reachable). The app never calls getexif and the PNG eXIf route is not hit, but opening a JPEG runs the loop: JpegImageFile._open ends with _read_dpi_from_exif (JpegImagePlugin.py:393 in 11.1.0) -> getexif (:503) -> Exif.load (Image.py:3965) when there is an APP1 Exif segment and no JFIF dpi. The first label held that the data is one APP1 segment capped at 64KB; it is not: later Exif segments are appended (JpegImagePlugin.py:98-99). Timed with Image.open alone on a crafted JPEG (Pillow 11.3.0): 0.5 MB 0.35s, 1 MB 1.3s, 2.1 MB 5.5s, quadratic. App paths: handle_image does Image.open(image_object).verify() (cookbook/helper/image_processing.py:58) on recipe image uploads and on images fetched from a user-supplied URL (cookbook/views/api.py:1056), and on import archives (integration/integration.py:255); the shipped nginx config allows 128M bodies. Needs a logged-in user who can edit a recipe. The impact is CPU DoS.",
+        "confidence": "high",
+        "labelled_by": "relabel 2026-12-17: source read plus a timed Image.open; first label claude-opus code read"
       }
     },
     {

@@ -156,8 +156,9 @@ advisory, matcher 0.90, second read 0.8 in all four samples taken. Both reads ru
 chunk the advisory names; the route is opening a JPEG, which parses EXIF to read the DPI. That
 is a gap in the advisory text, so it has an entry in `advisory_notes.toml` now, and with it the
 row and the same advisory's rows in two other apps (which had sat just under the floor) come out
-`reachable` from both reads. A fourth app's row, labelled not reachable, does too, so that label
-needs a second look. Pypi stays at 0.95: it has had a wrong call at 0.90 in two of the last three
+`reachable` from both reads. A fourth app's row (Tandoor), labelled not reachable, did too. Its label had ruled the JPEG
+route out as capped at one 64KB segment; segments are appended, and `Image.open` alone on a
+crafted 2 MB JPEG takes 5.5s, so it is relabelled reachable. No pair had settled that row. Pypi stays at 0.95: it has had a wrong call at 0.90 in two of the last three
 full or reachable-row runs, from two unrelated causes.
 
 Opus's 0.85 did not: on one Weblate `cryptography` row the Opus matcher and the Opus

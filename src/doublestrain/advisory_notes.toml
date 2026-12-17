@@ -100,6 +100,111 @@ verified = "2026-11-07, read in the httparty 0.21.0 gem"
 upstream = ""
 
 [[advisory]]
+id = "CVE-2025-69229"
+package = "aiohttp"
+ecosystem = "pypi"
+versions = "<3.13.3"
+kind = "widens"
+note = """The advisory describes request.read() on a server endpoint, but the quadratic chunk
+handling is in StreamReader, which also holds every client response body: the client's C
+response parser marks each chunk the same way. An app that fetches attacker-chosen URLs with
+ClientSession and reads the body (resp.read(), resp.json(), resp.text(), or iterating
+resp.content) runs the same code on a chunked response made of many tiny chunks, blocking
+the event loop."""
+evidence = [
+  { path = "aiohttp@3.9.5/aiohttp/client_proto.py", line = 190, quote = "self._parser = HttpResponseParser(" },
+  { path = "aiohttp@3.9.5/aiohttp/_http_parser.pyx", line = 647, quote = "self._init(cparser.HTTP_RESPONSE, protocol, loop, limit, timer," },
+  { path = "aiohttp@3.9.5/aiohttp/_http_parser.pyx", line = 484, quote = "self._payload.end_http_chunk_receiving()" },
+  { path = "aiohttp@3.9.5/aiohttp/client_reqrep.py", line = 1111, quote = "self._body = await self.content.read()" },
+  { path = "aiohttp@3.9.5/aiohttp/streams.py", line = 506, quote = "chunk = self._read_nowait_chunk(n)" },
+  { path = "aiohttp@3.9.5/aiohttp/streams.py", line = 494, quote = "chunk_splits.pop(0)" },
+]
+verified = "2026-11-17, read in the aiohttp 3.9.5 sdist"
+upstream = ""
+
+[[advisory]]
+id = "CVE-2026-54277"
+package = "aiohttp"
+ecosystem = "pypi"
+versions = "<3.14.1"
+kind = "widens"
+note = """The advisory describes oversized lines in an HTTP request, but its fix also covers
+cb_on_status, the C parser's callback for a response's status line, and the client parses
+responses with that C parser by default. An app that fetches attacker-chosen URLs with
+ClientSession runs it on the attacker's status line, where a reason phrase sent in many
+small fragments passes the per-fragment max_line_size check and grows the buffer."""
+evidence = [
+  { path = "aiohttp@3.9.5/aiohttp/client_proto.py", line = 190, quote = "self._parser = HttpResponseParser(" },
+  { path = "aiohttp@3.9.5/aiohttp/_http_parser.pyx", line = 647, quote = "self._init(cparser.HTTP_RESPONSE, protocol, loop, limit, timer," },
+  { path = "aiohttp@3.9.5/aiohttp/_http_parser.pyx", line = 365, quote = "self._csettings.on_status = cb_on_status" },
+  { path = "aiohttp@3.9.5/aiohttp/_http_parser.pyx", line = 691, quote = "cdef int cb_on_status(cparser.llhttp_t* parser," },
+  { path = "aiohttp@3.9.5/aiohttp/_http_parser.pyx", line = 696, quote = "if length > pyparser._max_line_size:" },
+  { path = "aiohttp@3.9.5/aiohttp/_http_parser.pyx", line = 699, quote = "extend(pyparser._buf, at, length)" },
+]
+verified = "2026-11-17, read in the aiohttp 3.9.5 sdist"
+upstream = ""
+
+[[advisory]]
+id = "CVE-2026-54274"
+package = "aiohttp"
+ecosystem = "pypi"
+versions = "<3.14.1"
+kind = "widens"
+note = """The advisory describes the WebSocket endpoints of a web application, but the
+unbounded buffering of an incomplete frame is in WebSocketReader, which
+ClientSession.ws_connect() also uses. An app that connects to an attacker-controlled
+WebSocket server runs the same code: a frame that declares a huge length and never
+completes is held in memory, since max_msg_size is only checked once a frame is complete."""
+evidence = [
+  { path = "aiohttp@3.11.18/aiohttp/client.py", line = 1109, quote = "conn_proto.set_parser(WebSocketReader(reader, max_msg_size), reader)" },
+  { path = "aiohttp@3.11.18/aiohttp/_websocket/reader.py", line = 17, quote = "from .reader_c import (  # type: ignore[import-not-found]" },
+  { path = "aiohttp@3.11.18/aiohttp/_websocket/reader_c.py", line = 401, quote = "self._payload_bytes_to_read = UNPACK_LEN3(data, start_pos)[0]" },
+  { path = "aiohttp@3.11.18/aiohttp/_websocket/reader_c.py", line = 433, quote = "self._payload_fragments.append(data_cstr[f_start_pos:f_end_pos])" },
+  { path = "aiohttp@3.11.18/aiohttp/_websocket/reader_c.py", line = 198, quote = "if self._max_msg_size and len(self._partial) >= self._max_msg_size:" },
+]
+verified = "2026-11-17, read in the aiohttp 3.11.18 sdist"
+upstream = ""
+
+[[advisory]]
+id = "GHSA-2g87-pp6c-29x5"
+package = "aiohttp"
+ecosystem = "pypi"
+versions = "<3.14.4"
+kind = "widens"
+note = """This advisory's text speaks only of attacker-controlled requests, but its fixes
+also cover client-side code: WebSocket frame reassembly in WebSocketReader, which
+ClientSession.ws_connect() uses, response decompression, and the client CookieJar. An app
+that connects to an attacker-controlled WebSocket server, or fetches attacker-chosen URLs
+with ClientSession, runs that code on the attacker's data."""
+evidence = [
+  { path = "aiohttp@3.11.18/aiohttp/client.py", line = 1109, quote = "conn_proto.set_parser(WebSocketReader(reader, max_msg_size), reader)" },
+  { path = "aiohttp@3.11.18/aiohttp/_websocket/reader.py", line = 17, quote = "from .reader_c import (  # type: ignore[import-not-found]" },
+  { path = "aiohttp@3.11.18/aiohttp/_websocket/reader_c.py", line = 430, quote = "if self._payload_bytes_to_read != 0:" },
+  { path = "aiohttp@3.11.18/aiohttp/_websocket/reader_c.py", line = 433, quote = "self._payload_fragments.append(data_cstr[f_start_pos:f_end_pos])" },
+]
+verified = "2026-11-17, read in the aiohttp 3.11.18 sdist"
+upstream = ""
+
+[[advisory]]
+id = "CVE-2026-128128"
+package = "aiohttp"
+ecosystem = "pypi"
+versions = ">=3.14.1,<3.14.4"
+kind = "widens"
+note = """The advisory describes a max_msg_size bypass in the WebSocket reader without naming
+a side, and the client and server use the same WebSocketReader. An app that opens
+ClientSession.ws_connect() to an attacker-controlled server runs the same overflowing size
+check on the server's frames: a declared length near 2**63 after a small non-final fragment
+streams unbounded data into memory."""
+evidence = [
+  { path = "aiohttp@3.14.3/aiohttp/client.py", line = 1378, quote = "parser = WebSocketReader(" },
+  { path = "aiohttp@3.14.3/aiohttp/_websocket/reader.py", line = 17, quote = "from .reader_c import (  # type: ignore[import-not-found]" },
+  { path = "aiohttp@3.14.3/aiohttp/_websocket/reader_c.py", line = 443, quote = "projected_size = self._payload_bytes_to_read + len(self._partial)" },
+]
+verified = "2026-11-17, read in the aiohttp 3.14.3 sdist"
+upstream = ""
+
+[[advisory]]
 id = "CVE-2026-96643"
 package = "pillow"
 ecosystem = "pypi"

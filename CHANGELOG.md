@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Advisory notes: five aiohttp advisories whose code the client also runs.** Written and checked on
+  2026-11-17 and never ported here: CVE-2025-69229, CVE-2026-54277, CVE-2026-54274, GHSA-2g87-pp6c-29x5 and
+  CVE-2026-128128 describe a server, while the client parses responses and WebSocket frames with the same code.
+- **Tandoor's Pillow EXIF row relabelled reachable.** Opening a JPEG runs the loop and Exif segments are
+  appended, not capped at one; timed at 5.5s for a 2 MB file with `Image.open` alone.
 - **`split:claude` Sonnet matcher: cargo floor is 0.90 again; pypi stays at 0.95.** With the matcher reading
   dependency source the four confirmation sets were rerun in full: pair at 0.90 635 right / 1 wrong (cargo
   146 / 0, maven 89 / 0, pypi 400 / 1), coverage 0.440 against 0.432 before.
