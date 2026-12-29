@@ -4700,6 +4700,63 @@
         "reachability": "not_reachable",
         "note": "Crash needs caller-supplied bad ranges to Snappy.arrayCopy via SnappyInputStream.rawRead / SnappyOutputStream.rawWrite (typed-array read/write). Kafka uses only byte[] read/write: SnappyInputStream.read(byte[]) uses System.arraycopy (SnappyInputStream.java:193), SnappyOutputStream.write(byte[]) (line 116) does not call rawWrite; rawRead/rawWrite are only reached from typed-array overloads nobody calls, and Kafka's ranges are internal, not attacker-controlled."
       }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-jv-kafkaui#110",
+      "facts": {
+        "package": "java",
+        "version": "21.0.6",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-114938"
+          ],
+          [
+            "java"
+          ]
+        ],
+        "advisory_summary": "[Java4Shell: the java runtime itself; java 21.0.6 from api/Dockerfile: FROM azul/zulu-openjdk-alpine:21.0.6-jre-headless@sha256:75c5cc1ca1429513b56e9cbe3121bce86476cdec18b5b74b6842ab0af4b5a57f; host CPU: x86-64 with AVX-512 VBMI (not readable from the repo; ARM64 is not affected)] Heap overflow in HotSpot's AVX-512 Base64 decoding intrinsic (Java4Shell) \u2014 A memory-corruption bug in the x86-64 intrinsic HotSpot uses for java.util.Base64 decoding: a crafted Base64 string writes past the buffer it was given. It can crash the JVM, leak heap memory (keys, tokens) or, with an application-specific exploit, run code. Reached by Base64.getDecoder()/getUrlDecoder()/getMimeDecoder() .decode() and .wrap() on attacker-controlled input, including inside libraries: java-jwt and Apache Tomcat's Basic authentication decode request data before login, and default Keycloak, Jira, Confluence, Artifactory, Jenkins and PingFederate are reported exploitable unauthenticated. Only on x86-64 CPUs with AVX-512 VBMI (Intel Ice Lake and later Xeons, AMD Zen 4+); ARM64 is not affected. Workaround: -XX:-UseBASE64Intrinsics or -XX:UseAVX=2. Java 8 and 11 are not affected; the end-of-life feature releases 18-20, 22-24 and 26 were not assessed and are listed here as affected with no fix. GreyNoise reports exploitation attempts; not in KEV as of 2026-11-18.",
+        "vuln_symbols": [
+          "Base64.getDecoder",
+          "Base64.getUrlDecoder",
+          "Base64.getMimeDecoder",
+          "decode",
+          "wrap"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "21.0.13.1",
+          "17.0.21.1",
+          "25.0.5.1",
+          "27.0.1.1"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "api/Dockerfile: FROM azul/zulu-openjdk-alpine:21.0.6-jre-headless@sha256:75c5cc1ca1429513b56e9cbe3121bce86476cdec18b5b74b6842ab0af4b5a57f",
+          "exact": true,
+          "others": [
+            ".java-version: 21",
+            "build.gradle: Java 21 (a build target, not the runtime)"
+          ],
+          "note": "",
+          "variant": ""
+        }
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "Default auth.type DISABLED (api/src/main/resources/application.yml:1-2, DisabledAuthSecurityConfig.java:16), so the API is anonymous. The built-in 'Base64' serde (registered in serdes/SerdesInitializer.java:50) has a serializer that calls Base64.getDecoder().decode(inputString) on the user-supplied key/value (api/src/main/java/io/kafbat/ui/serdes/builtin/Base64Serde.java:39-46). It is reached from the produce-message API: MessagesService.java:169-178 -> DeserializationService.producerRecordCreator (service/DeserializationService.java:85-89) when the request picks keySerde/valueSerde=Base64. Pre-auth by default; under LOGIN_FORM/OAUTH2/LDAP an ordinary user with produce permission. api/Dockerfile:22,27 has JAVA_OPTS empty and no Base64/AVX flag.",
+        "confidence": "high",
+        "labelled_by": "claude-opus code read 2026-11-20, runtime blind label"
+      }
     }
   ]
 }

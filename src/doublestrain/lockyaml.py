@@ -9,11 +9,13 @@ are written in. Both are machine-generated, so only what their writers emit is a
 - flow mappings and lists: `{integrity: sha512-...}`, `[x64]`, nested, with an optional
   trailing comma, on one line or (as prettier reformats them) over several;
 - block lists of scalars (`- x`, indented under their key);
+- literal block scalars as a mapping value (`deprecated: |-` and its indented lines, as pnpm
+  writes a multi-line deprecation message): `|`, `|-`, `|+`, with an optional indentation digit;
 - full-line `#` comments and `---` between documents (pnpm 10 can write two).
 
 Plain scalars stay strings (`version: 8` is "8", so `1.10` stays a version), except
-true / false / null / ~. Anything else (anchors, aliases, tags, block scalars, multi-line
-or commented values, tabs, a list item that is a mapping, odd indentation) raises
+true / false / null / ~. Anything else (anchors, aliases, tags, folded `>` scalars, a block
+scalar as a list item, multi-line plain or commented values, tabs, a list item that is a mapping, odd indentation) raises
 ValueError naming the line, rather than being guessed at.
 
 `yarn_v1(text)` reads classic yarn's own format:
@@ -30,6 +32,7 @@ into [(descriptors, {field: value | {name: range}})], one item per entry.
 from __future__ import annotations
 
 import json
+import re
 
 _RESERVED = "&*!|>%@`?"          # a plain scalar may not start with these (YAML indicators)
 # Lockfiles come from repositories we don't control: nesting beyond any real pnpm/yarn lock
@@ -247,10 +250,62 @@ def _document(lines: list):
     return v
 
 
+# `key: |`, `key: |-`, `key: |+2`, `key: |2-`: a literal block scalar's header (the key is
+# checked by `_block` when the line is read back as `key: "..."`)
+_LITERAL = re.compile(r"(?P<key>.*?): +\|(?:(?P<i1>[1-9])?(?P<c1>[-+])?|(?P<c2>[-+])(?P<i2>[1-9]))$")
+
+
+def _literal(raws: list, j: int, n: int, ind: int, m) -> tuple[str, int]:
+    """The literal block scalar whose header (line n, key at column `ind`) matched `m`, its
+    content from raws[j]; returns (value, index of the first line after it). Content is
+    verbatim: blank lines, `#` and trailing spaces in it are text."""
+    digit, chomp = m["i1"] or m["i2"], m["c1"] or m["c2"] or ""
+    width = ind + int(digit) if digit else None
+    body, k = [], j
+    while k < len(raws):
+        raw = raws[k]
+        lead = len(raw) - len(raw.lstrip(" "))
+        if not raw.strip(" "):                         # empty, or spaces past the indent (text)
+            body.append(raw[width:] if width is not None else raw)
+            k += 1
+            continue
+        if width is None:
+            if lead <= ind:
+                break                                  # no content: an empty scalar
+            width = lead
+            if any(len(b) > width for b in body):
+                raise _err(n + 1, "a block scalar's leading blank line is indented past its text")
+            body = [""] * len(body)
+        if lead < width:
+            if lead > ind:
+                raise _err(k + 1, "a block scalar's line is indented less than its first")
+            break
+        body.append(raw[width:])
+        k += 1
+    if width is None:
+        body = [""] * len(body)
+    trailing = 0
+    while body and body[-1] == "":
+        body.pop()
+        trailing += 1
+    if not body:
+        return ("\n" * trailing if chomp == "+" else ""), k
+    text = "\n".join(body)
+    if chomp == "+":
+        text += "\n" * (1 + trailing)
+    elif chomp == "":
+        text += "\n"
+    return text, k
+
+
 def loads_all(text: str) -> list:
     """Every document in `text` (see the module doc for the subset)."""
     docs, lines = [], []
-    for n, raw in enumerate(text.splitlines(), 1):
+    raws = text.splitlines()
+    j = 0
+    while j < len(raws):
+        n, raw = j + 1, raws[j]
+        j += 1
         s = raw.rstrip()
         body = s.lstrip(" ")
         if not body or body.startswith("#"):
@@ -263,7 +318,12 @@ def loads_all(text: str) -> list:
             continue
         if s in ("...", "%YAML") or s.startswith("%"):
             raise _err(n, f"unsupported directive {s!r}")
-        lines.append((n, len(s) - len(body), body))
+        ind = len(s) - len(body)
+        m = _LITERAL.match(body)
+        if m and not body.startswith("- "):
+            value, j = _literal(raws, j, n, ind, m)
+            body = m["key"] + ": " + json.dumps(value)   # read back as an ordinary quoted value
+        lines.append((n, ind, body))
     docs.append(_document(lines))
     return [d for d in docs if d is not None]
 

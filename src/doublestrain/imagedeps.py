@@ -161,6 +161,11 @@ def _read_run(cmd: str, out: Installed) -> None:
                 elif k == "--all-extras":
                     out.extras.add("*")
             out.poetry.append((frozenset(only) if only is not None else None, frozenset(with_), frozenset(without)))
+        elif (args := _after(a, ("pip",), "sync")) is not None or (a and Path(a[0]).name == "pip-sync"):
+            # `uv pip sync docker.txt` / pip-tools' `pip-sync a.txt b.txt`: installs exactly those
+            # files (positional), not a project's groups; checked before `uv sync` would claim it
+            files = args if args is not None else a[1:]
+            out.req_files |= {Path(x).name for x in files if not x.startswith("-") and x.endswith((".txt", ".in"))}
         elif (args := _after(a, ("uv",), "sync")) is not None:
             groups = {"dev"}                    # uv sync installs the default groups (dev) unless told not to
             for k, v in _opts(args):

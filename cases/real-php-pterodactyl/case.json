@@ -2749,6 +2749,172 @@
         "confidence": "high",
         "labelled_by": "claude-opus code read 2026-11-05 (blind to judge verdicts; agent-labelled; php3)"
       }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-php-pterodactyl#60",
+      "facts": {
+        "package": "php",
+        "version": "8.2",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-129289"
+          ],
+          [
+            "php"
+          ]
+        ],
+        "advisory_summary": "[PHP-FPM request smuggling: the php runtime itself; php 8.2 fpm from Dockerfile: FROM php:8.2-fpm-alpine; floating 8.2 (Dockerfile: FROM php:8.2-fpm-alpine): affected unless it was built after 2026-11-19 from 8.2.36 or later] PHP-FPM request smuggling on a reused FastCGI connection runs attacker PHP code \u2014 Unread request-body bytes left on a FastCGI connection the front end reuses form a second request the front end never sent, and an unauthenticated attacker can run their own PHP code. Needs both: PHP-FPM behind a front end that keeps FastCGI connections open (nginx `fastcgi_keep_conn on`, opt-in; Apache mod_proxy_fcgi `enablereuse=on`, opt-in; HAProxy fcgi-app `option keep-conn`), and an application path that opens php://input and returns without reading the body fully. mod_php, the CLI and FrankenPHP are not FPM. Fixed in 8.5.13, 8.4.28, 8.3.37 and 8.2.36 (19 November); 8.1 and older are end of life and not assessed by the vendor, listed here as affected with no fix.",
+        "vuln_symbols": [
+          "fastcgi_keep_conn",
+          "keepalive",
+          "fastcgi_pass",
+          "php-fpm"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "8.2.36",
+          "8.3.37",
+          "8.4.28",
+          "8.5.13"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "Dockerfile: FROM php:8.2-fpm-alpine",
+          "exact": false,
+          "others": [
+            "composer.json: config.platform.php 8.2.23 (a resolution target, not the runtime)"
+          ],
+          "note": "floating 8.2 (Dockerfile: FROM php:8.2-fpm-alpine): affected unless it was built after 2026-11-19 from 8.2.36 or later",
+          "variant": "fpm"
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "FPM is deployed (Dockerfile:13 php:8.2-fpm-alpine; supervisord.conf:23 php-fpm -F) but the only front end is the bundled nginx, whose shipped vhosts pass straight to fastcgi_pass 127.0.0.1:9000 with no fastcgi_keep_conn and no upstream keepalive block (.github/docker/default.conf:31-46, default_ssl.conf:50-64; entrypoint.sh copies one of these as panel.conf). nginx default closes the FastCGI connection per request, so no reused connection to smuggle on. Medium: operators who put the panel behind their own nginx with keepalive could re-expose it.",
+        "confidence": "medium",
+        "labelled_by": "claude-opus code read 2026-11-20, runtime blind label"
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-php-pterodactyl#61",
+      "facts": {
+        "package": "php",
+        "version": "8.2",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-115560"
+          ],
+          [
+            "php"
+          ]
+        ],
+        "advisory_summary": "[PHP session serializer mismatch: the php runtime itself; php 8.2 fpm from Dockerfile: FROM php:8.2-fpm-alpine; floating 8.2 (Dockerfile: FROM php:8.2-fpm-alpine): affected unless it was built after 2026-11-19 from 8.2.36 or later] Session serialize-handler mismatch with upload progress leads to RCE \u2014 With session.serialize_handler set to php_binary or php_serialize and switched to php by ini_set() before session_start(), session upload progress (on by default) lets an attacker plant serialized data that is unserialized as PHP objects. Mitigation: session.upload_progress.enabled=0. Fixed in 8.5.13, 8.4.28, 8.3.37 and 8.2.36; 8.1 and older are end of life and not assessed by the vendor, listed here as affected with no fix.",
+        "vuln_symbols": [
+          "session.serialize_handler",
+          "ini_set",
+          "session_start",
+          "php_serialize",
+          "php_binary",
+          "upload_progress"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "8.2.36",
+          "8.3.37",
+          "8.4.28",
+          "8.5.13"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "Dockerfile: FROM php:8.2-fpm-alpine",
+          "exact": false,
+          "others": [
+            "composer.json: config.platform.php 8.2.23 (a resolution target, not the runtime)"
+          ],
+          "note": "floating 8.2 (Dockerfile: FROM php:8.2-fpm-alpine): affected unless it was built after 2026-11-19 from 8.2.36 or later",
+          "variant": "fpm"
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Needs a non-php session.serialize_handler switched by ini_set before session_start. Nothing sets serialize_handler: no php.ini shipped (Dockerfile:29-37 only replaces php-fpm.conf with www.conf, which has no php_value lines), nginx PHP_VALUE only sets upload/post size (default.conf:37). Laravel session store (config/session.php:20, redis/file) never calls session_start; grep of app and all locked composer packages finds no ini_set('session.serialize_handler'); only session_start callers are symfony NativeSessionStorage (unused by Laravel) and phpseclib Crypt/Random.php:94 pure-PHP CSPRNG fallback, unreachable since random_bytes exists on 8.2, and neither changes serialize_handler.",
+        "confidence": "high",
+        "labelled_by": "claude-opus code read 2026-11-20, runtime blind label"
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-php-pterodactyl#62",
+      "facts": {
+        "package": "php",
+        "version": "8.2",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-109618",
+            "CVE-2026-109619"
+          ],
+          [
+            "php"
+          ]
+        ],
+        "advisory_summary": "[PHP2Shell: the php runtime itself; php 8.2 fpm from Dockerfile: FROM php:8.2-fpm-alpine; floating 8.2 (Dockerfile: FROM php:8.2-fpm-alpine): affected unless it was built after 2026-10-22 from 8.2.35 or later] PHP2Shell: memory corruption in request parsing and session upload progress (in CISA KEV) \u2014 Two October bugs, both in CISA's Known Exploited Vulnerabilities catalog: CVE-2026-109618 is reached by request bodies with no usable declared length and floods of header lines; CVE-2026-109619 by a request that dies mid-way while session upload progress is on (the default). Fixed in 8.5.12, 8.4.27, 8.3.36 and 8.2.35. Interim for 109618 only: memory_limit=-1. 8.1 and older are end of life and not assessed by the vendor, listed here as affected with no fix.",
+        "vuln_symbols": [
+          "upload_progress",
+          "session_start"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "8.2.35",
+          "8.3.36",
+          "8.4.27",
+          "8.5.12"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "Dockerfile: FROM php:8.2-fpm-alpine",
+          "exact": false,
+          "others": [
+            "composer.json: config.platform.php 8.2.23 (a resolution target, not the runtime)"
+          ],
+          "note": "floating 8.2 (Dockerfile: FROM php:8.2-fpm-alpine): affected unless it was built after 2026-10-22 from 8.2.35 or later",
+          "variant": "fpm"
+        }
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "Request-parsing bugs in the php-fpm SAPI (Dockerfile:13, supervisord.conf:23) are hit by any unauthenticated HTTP request reaching index.php via nginx (default.conf:15-16,31-46): header floods are forwarded as FastCGI params; session.upload_progress.enabled is at its default (on) since no php.ini/ini override exists, and the upload-progress hook runs in rfc1867 parsing regardless of Laravel not using native sessions. No memory_limit=-1. Medium: nginx request buffering (default on) normalises body length and may make mid-request aborts harder to deliver to FPM, but not shown to block it.",
+        "confidence": "medium",
+        "labelled_by": "claude-opus code read 2026-11-20, runtime blind label"
+      }
     }
   ]
 }

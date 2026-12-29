@@ -444,8 +444,12 @@ def candidates(repo: Path, name: str, *, include_dev: bool = True, offline: bool
             "malicious": a.malicious, "suspected_malicious": sus["suspected"],
             "malware_hints": sus["hints"], "malware_check": sus["check"], "advisory_origin": a.origin,
             **({"import_name": cargo.ident(a.package, ws)} if a.ecosystem == "crates.io" else {})}})
-    prov = {"manifests": manifests, "deps": len(deps), "advisories": len(advs),
+    from . import runtimes
+    rt = runtimes.records(repo, name, start=len(records) + 1, deps=deps,   # the runtime itself (OSV has none)
+                          jvm=bool(artifact))
+    records += rt
+    prov = {"manifests": manifests, "deps": len(deps), "advisories": len(advs) + len(rt),
             "informational_skipped": sorted({f"{a.ids[0]} ({a.informational})" for a in info}),
             "vulnerable_packages": len({(a.package, a.version) for a in advs}),
-            "repo_advisories": len(early), "patch_provisional": len(pre)}
+            "repo_advisories": len(early), "patch_provisional": len(pre), "runtime_advisories": len(rt)}
     return records, prov

@@ -2915,6 +2915,117 @@
         "confidence": "high",
         "labelled_by": "claude-opus code read 2026-11-05 (blind to judge verdicts; agent-labelled; php4)"
       }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-php-pixelfed#64",
+      "facts": {
+        "package": "php",
+        "version": "8.1",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-115560"
+          ],
+          [
+            "php"
+          ]
+        ],
+        "advisory_summary": "[PHP session serializer mismatch: the php runtime itself; php 8.1 apache from Dockerfile: FROM php:8.1-apache-bullseye; floating 8.1 (Dockerfile: FROM php:8.1-apache-bullseye): no fixed release on this line, move to 8.2.36, 8.3.37, 8.4.28, 8.5.13] Session serialize-handler mismatch with upload progress leads to RCE \u2014 With session.serialize_handler set to php_binary or php_serialize and switched to php by ini_set() before session_start(), session upload progress (on by default) lets an attacker plant serialized data that is unserialized as PHP objects. Mitigation: session.upload_progress.enabled=0. Fixed in 8.5.13, 8.4.28, 8.3.37 and 8.2.36; 8.1 and older are end of life and not assessed by the vendor, listed here as affected with no fix.",
+        "vuln_symbols": [
+          "session.serialize_handler",
+          "ini_set",
+          "session_start",
+          "php_serialize",
+          "php_binary",
+          "upload_progress"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "8.2.36",
+          "8.3.37",
+          "8.4.28",
+          "8.5.13"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "Dockerfile: FROM php:8.1-apache-bullseye",
+          "exact": false,
+          "others": [
+            "Dockerfile: PHP_VERSION=8.1"
+          ],
+          "note": "floating 8.1 (Dockerfile: FROM php:8.1-apache-bullseye): no fixed release on this line, move to 8.2.36, 8.3.37, 8.4.28, 8.5.13",
+          "variant": "apache"
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Pixelfed is Laravel (config/session.php:19 driver default 'database'), Laravel's session Store does not call session_start; no session_start/ini_set serialize_handler in app/ config/ bootstrap/ routes/. Shipped php.ini template docker/shared/root/docker/templates/usr/local/etc/php/php.ini:1386 sets session.serialize_handler = php with nothing switching it. Required mismatch absent.",
+        "confidence": "high",
+        "labelled_by": "claude-opus code read 2026-11-20, runtime blind label"
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-php-pixelfed#65",
+      "facts": {
+        "package": "php",
+        "version": "8.1",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-109618",
+            "CVE-2026-109619"
+          ],
+          [
+            "php"
+          ]
+        ],
+        "advisory_summary": "[PHP2Shell: the php runtime itself; php 8.1 apache from Dockerfile: FROM php:8.1-apache-bullseye; floating 8.1 (Dockerfile: FROM php:8.1-apache-bullseye): no fixed release on this line, move to 8.2.35, 8.3.36, 8.4.27, 8.5.12] PHP2Shell: memory corruption in request parsing and session upload progress (in CISA KEV) \u2014 Two October bugs, both in CISA's Known Exploited Vulnerabilities catalog: CVE-2026-109618 is reached by request bodies with no usable declared length and floods of header lines; CVE-2026-109619 by a request that dies mid-way while session upload progress is on (the default). Fixed in 8.5.12, 8.4.27, 8.3.36 and 8.2.35. Interim for 109618 only: memory_limit=-1. 8.1 and older are end of life and not assessed by the vendor, listed here as affected with no fix.",
+        "vuln_symbols": [
+          "upload_progress",
+          "session_start"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "8.2.35",
+          "8.3.36",
+          "8.4.27",
+          "8.5.12"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "Dockerfile: FROM php:8.1-apache-bullseye",
+          "exact": false,
+          "others": [
+            "Dockerfile: PHP_VERSION=8.1"
+          ],
+          "note": "floating 8.1 (Dockerfile: FROM php:8.1-apache-bullseye): no fixed release on this line, move to 8.2.35, 8.3.36, 8.4.27, 8.5.12",
+          "variant": "apache"
+        }
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "Dockerfile:31-34 default php 8.1 apache runtime (apache-runtime :311; fpm-runtime :325 and nginx-runtime :335 also built) - all web SAPIs parsing attacker request bodies/headers and multipart before app code. php.ini template keeps file_uploads On (:826), session.upload_progress default on (:1498 commented), memory_limit 128M (:409), not -1.",
+        "confidence": "high",
+        "labelled_by": "claude-opus code read 2026-11-20, runtime blind label"
+      }
     }
   ]
 }

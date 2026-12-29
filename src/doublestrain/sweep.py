@@ -106,10 +106,11 @@ def candidate_from_record(r: dict, em=None, *, use_sweep_reachability=True) -> C
     pkg = facts.get("package", "")
     reach, _osvs = gvc_reachability(repo, pkg)
     source = "govulncheck" if reach != Reachability.UNAVAILABLE else ""
-    if reach == Reachability.UNAVAILABLE and use_sweep_reachability:
+    rule = facts.get("reach_source") == "runtime-rule"     # runtimes.records: a fact, not a sweep guess
+    if reach == Reachability.UNAVAILABLE and (use_sweep_reachability or rule):
         # non-Go (or a cache miss on Go): the sweep's own verdict carries it
         reach = _SWEEP_REACH.get(facts.get("reachability", ""), Reachability.UNAVAILABLE)
-        source = "sweep" if reach != Reachability.UNAVAILABLE else ""
+        source = (facts.get("reach_source") or "sweep") if reach != Reachability.UNAVAILABLE else ""
     # One advisory per record: [aliases, affected_pkgs] -> one (aliases, affected) tuple.
     advs = facts.get("advisories", [])
     return Candidate(repo=repo, pr_number=num, bumped_package=pkg,

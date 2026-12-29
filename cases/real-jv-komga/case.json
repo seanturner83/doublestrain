@@ -7170,6 +7170,60 @@
         "reachability": "not_reachable",
         "note": "Thymeleaf (BOOT-INF/lib/thymeleaf-3.1.2.RELEASE.jar, thymeleaf-spring6-3.1.2.RELEASE.jar via spring-boot-starter-thymeleaf, komga/build.gradle.kts:48) renders exactly one template: the static BOOT-INF/classes/public/index.html (prefix classpath:/public/, application.yml:40-41), whose th: tags are fixed @{...} link expressions injected at build time (build.gradle.kts:204-214) plus one inlined ${baseUrl}. View name is the constant \"index\" (interfaces/mvc/IndexController.kt:15-17); the only model value is baseUrl = servletContext.contextPath + '/' (IndexController.kt:12), operator config, not request data. Other @Controllers return \"forward:/\" (ResourceNotFoundController.kt:19), SseEmitter (SseController.kt:45) or @ResponseBody (ErrorHandlingControllerAdvice.kt:15,25); no void handlers (no view-name-from-URL), no StringTemplateResolver, no __${}__ preprocessing, no template built from user input. CVE-2026-40478 needs user input passed into the template engine as expression syntax; none does in Komga. (thymeleaf-spring6 is only the SpEL/Spring view integration for the same fixed template.)"
       }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-jv-komga#171",
+      "facts": {
+        "package": "java",
+        "version": "17",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-114938"
+          ],
+          [
+            "java"
+          ]
+        ],
+        "advisory_summary": "[Java4Shell: the java runtime itself; java 17 from komga/docker/Dockerfile.tpl: FROM eclipse-temurin:17-jre; floating 17 (komga/docker/Dockerfile.tpl: FROM eclipse-temurin:17-jre): affected unless it was built after 2026-11-17 from 17.0.21.1 or later; host CPU: x86-64 with AVX-512 VBMI (not readable from the repo; ARM64 is not affected)] Heap overflow in HotSpot's AVX-512 Base64 decoding intrinsic (Java4Shell) \u2014 A memory-corruption bug in the x86-64 intrinsic HotSpot uses for java.util.Base64 decoding: a crafted Base64 string writes past the buffer it was given. It can crash the JVM, leak heap memory (keys, tokens) or, with an application-specific exploit, run code. Reached by Base64.getDecoder()/getUrlDecoder()/getMimeDecoder() .decode() and .wrap() on attacker-controlled input, including inside libraries: java-jwt and Apache Tomcat's Basic authentication decode request data before login, and default Keycloak, Jira, Confluence, Artifactory, Jenkins and PingFederate are reported exploitable unauthenticated. Only on x86-64 CPUs with AVX-512 VBMI (Intel Ice Lake and later Xeons, AMD Zen 4+); ARM64 is not affected. Workaround: -XX:-UseBASE64Intrinsics or -XX:UseAVX=2. Java 8 and 11 are not affected; the end-of-life feature releases 18-20, 22-24 and 26 were not assessed and are listed here as affected with no fix. GreyNoise reports exploitation attempts; not in KEV as of 2026-11-18",
+        "vuln_symbols": [
+          "Base64.getDecoder",
+          "Base64.getUrlDecoder",
+          "Base64.getMimeDecoder",
+          "decode",
+          "wrap"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "17.0.21.1",
+          "21.0.13.1",
+          "25.0.5.1",
+          "27.0.1.1"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "komga/docker/Dockerfile.tpl: FROM eclipse-temurin:17-jre",
+          "exact": false,
+          "others": [],
+          "note": "floating 17 (komga/docker/Dockerfile.tpl: FROM eclipse-temurin:17-jre): affected unless it was built after 2026-11-17 from 17.0.21.1 or later",
+          "variant": ""
+        }
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "Pre-login. SecurityConfiguration.kt:114 enables httpBasic on /api/** and /opds/**; bundled spring-security-web 6.4.1 BasicAuthenticationConverter.java:105 Base64.getDecoder().decode(header token) on any request's Authorization header. Remember-me (SecurityConfiguration.kt:155-157, TokenBasedRememberMeServices) decodes the cookie via AbstractRememberMeServices.java:216 getDecoder. No intrinsic-disable flags in repo/Dockerfile.tpl or jar.",
+        "confidence": "high",
+        "labelled_by": "claude-opus code read 2026-11-20, runtime blind label"
+      }
     }
   ]
 }

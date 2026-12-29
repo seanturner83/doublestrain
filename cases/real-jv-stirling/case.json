@@ -3008,6 +3008,62 @@
         "reachability": "not_reachable",
         "note": "Needs attacker input to reach Thymeleaf as an expression or template. The app's templates come from classpath:/templates or operator customFiles/templates (FileFallbackTemplateResolver.java:19, AppConfig.java:42-44). View names are literals (controller/web/*), templates have no __${}__ preprocessing or dynamic ~{${...}} fragments (only ${param.status=='404'} comparisons, error.html:15-16), and nothing calls TemplateEngine.process on user strings. Attacker data is only ever an escaped variable value, never evaluated, so the sandbox-bypass issue has no injected expression to act on."
       }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-jv-stirling#72",
+      "facts": {
+        "package": "java",
+        "version": "21",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-114938"
+          ],
+          [
+            "java"
+          ]
+        ],
+        "advisory_summary": "[Java4Shell: the java runtime itself; java 21 from Dockerfile.fat: FROM gradle:8.14-jdk21; floating 21 (Dockerfile.fat: FROM gradle:8.14-jdk21): affected unless it was built after 2026-11-17 from 21.0.13.1 or later; host CPU: x86-64 with AVX-512 VBMI (not readable from the repo; ARM64 is not affected)] Heap overflow in HotSpot's AVX-512 Base64 decoding intrinsic (Java4Shell) \u2014 A memory-corruption bug in the x86-64 intrinsic HotSpot uses for java.util.Base64 decoding: a crafted Base64 string writes past the buffer it was given. It can crash the JVM, leak heap memory (keys, tokens) or, with an application-specific exploit, run code. Reached by Base64.getDecoder()/getUrlDecoder()/getMimeDecoder() .decode() and .wrap() on attacker-controlled input, including inside libraries: java-jwt and Apache Tomcat's Basic authentication decode request data before login, and default Keycloak, Jira, Confluence, Artifactory, Jenkins and PingFederate are reported exploitable unauthenticated. Only on x86-64 CPUs with AVX-512 VBMI (Intel Ice Lake and later Xeons, AMD Zen 4+); ARM64 is not affected. Workaround: -XX:-UseBASE64Intrinsics or -XX:UseAVX=2. Java 8 and 11 are not affected; the end-of-life feature releases 18-20, 22-24 and 26 were not assessed and are listed here as affected with no fix. GreyNoise reports exploitation attempts; not in KEV as of 2026-11-18.",
+        "vuln_symbols": [
+          "Base64.getDecoder",
+          "Base64.getUrlDecoder",
+          "Base64.getMimeDecoder",
+          "decode",
+          "wrap"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "21.0.13.1",
+          "17.0.21.1",
+          "25.0.5.1",
+          "27.0.1.1"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "Dockerfile.fat: FROM gradle:8.14-jdk21",
+          "exact": false,
+          "others": [
+            "build.gradle: Java 17 (a build target, not the runtime)"
+          ],
+          "note": "floating 21 (Dockerfile.fat: FROM gradle:8.14-jdk21): affected unless it was built after 2026-11-17 from 21.0.13.1 or later",
+          "variant": ""
+        }
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "Pre-login (no-login build, so every tool endpoint is anonymous). Every PDF tool takes a multipart upload (application.properties:1,20-21, spring.servlet.multipart enabled, not lazy), so Spring's StandardMultipartHttpServletRequest parses each part's Content-Disposition with ContentDisposition.parse. Bundled spring-web 6.2.6 ContentDisposition (approx. line 383, checked against the 6.2.5 source) calls Base64.getDecoder().decode on an RFC 2047 '=?UTF-8?B?...?=' filename, so the attacker controls the input. App code only decodes license keys (KeygenLicenseVerifier.java:119-326, which take admin-configured input). Dockerfile JAVA_BASE_OPTS (Dockerfile:28, Dockerfile.fat:35) set no UseBASE64Intrinsics/UseAVX.",
+        "confidence": "high",
+        "labelled_by": "claude-opus code read 2026-11-20, runtime blind label"
+      }
     }
   ]
 }

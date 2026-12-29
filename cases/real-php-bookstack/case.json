@@ -2919,6 +2919,166 @@
         "confidence": "high",
         "labelled_by": "claude-opus code read 2026-11-05 (blind to judge verdicts; agent-labelled; php1)"
       }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-php-bookstack#64",
+      "facts": {
+        "package": "php",
+        "version": "8.2",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-129289"
+          ],
+          [
+            "php"
+          ]
+        ],
+        "advisory_summary": "[PHP-FPM request smuggling: the php runtime itself; php 8.2 from composer.json: config.platform.php 8.2.0 (a resolution target, not the runtime); floating 8.2 (composer.json: config.platform.php 8.2.0 (a resolution target, not the runtime)): affected unless it was built after 2026-11-19 from 8.2.36 or later] PHP-FPM request smuggling on a reused FastCGI connection runs attacker PHP code \u2014 Unread request-body bytes left on a FastCGI connection the front end reuses form a second request the front end never sent, and an unauthenticated attacker can run their own PHP code. Needs both: PHP-FPM behind a front end that keeps FastCGI connections open (nginx `fastcgi_keep_conn on`, opt-in; Apache mod_proxy_fcgi `enablereuse=on`, opt-in; HAProxy fcgi-app `option keep-conn`), and an application path that opens php://input and returns without reading the body fully. mod_php, the CLI and FrankenPHP are not FPM. Fixed in 8.5.13, 8.4.28, 8.3.37 and 8.2.36 (19 November); 8.1 and older are end of life and not assessed by the vendor, listed here as affected with no fix.",
+        "vuln_symbols": [
+          "fastcgi_keep_conn",
+          "keepalive",
+          "fastcgi_pass",
+          "php-fpm"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "8.2.36",
+          "8.3.37",
+          "8.4.28",
+          "8.5.13"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "composer.json: config.platform.php 8.2.0 (a resolution target, not the runtime)",
+          "exact": false,
+          "others": [],
+          "note": "floating 8.2 (composer.json: config.platform.php 8.2.0 (a resolution target, not the runtime)): affected unless it was built after 2026-11-19 from 8.2.36 or later",
+          "variant": ""
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "The only container in the repo is dev/docker/Dockerfile:1 FROM php:8.3-apache (mod_php, not FPM), and docker-compose.yml:1-2 calls it dev-only. public/.htaccess and public/web.config are rewrite rules for Apache/IIS. There is no nginx or FPM keepalive config anywhere. BookStack's documented install is Apache with mod_php, so no reused FastCGI connection is shipped.",
+        "confidence": "medium",
+        "labelled_by": "claude-opus code read 2026-11-20, runtime blind label"
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-php-bookstack#65",
+      "facts": {
+        "package": "php",
+        "version": "8.2",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-115560"
+          ],
+          [
+            "php"
+          ]
+        ],
+        "advisory_summary": "[PHP session serializer mismatch: the php runtime itself; php 8.2 from composer.json: config.platform.php 8.2.0 (a resolution target, not the runtime); floating 8.2 (composer.json: config.platform.php 8.2.0 (a resolution target, not the runtime)): affected unless it was built after 2026-11-19 from 8.2.36 or later] Session serialize-handler mismatch with upload progress leads to RCE \u2014 With session.serialize_handler set to php_binary or php_serialize and switched to php by ini_set() before session_start(), session upload progress (on by default) lets an attacker plant serialized data that is unserialized as PHP objects. Mitigation: session.upload_progress.enabled=0. Fixed in 8.5.13, 8.4.28, 8.3.37 and 8.2.36; 8.1 and older are end of life and not assessed by the vendor, listed here as affected with no fix.",
+        "vuln_symbols": [
+          "session.serialize_handler",
+          "ini_set",
+          "session_start",
+          "php_serialize",
+          "php_binary",
+          "upload_progress"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "8.2.36",
+          "8.3.37",
+          "8.4.28",
+          "8.5.13"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "composer.json: config.platform.php 8.2.0 (a resolution target, not the runtime)",
+          "exact": false,
+          "others": [],
+          "note": "floating 8.2 (composer.json: config.platform.php 8.2.0 (a resolution target, not the runtime)): affected unless it was built after 2026-11-19 from 8.2.36 or later",
+          "variant": ""
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Laravel app: app/Config/session.php:17 uses Laravel's session store (file), which never calls PHP's session_start(). The app sets no serialize_handler/ini_set. The phpseclib Crypt/Random.php:94 session_start runs only if random_bytes() throws (line 50), which does not happen on PHP 8.2. onelogin/php-saml endpoints and demos and league/oauth1 examples are not routed. No handler mismatch exists.",
+        "confidence": "high",
+        "labelled_by": "claude-opus code read 2026-11-20, runtime blind label"
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-php-bookstack#66",
+      "facts": {
+        "package": "php",
+        "version": "8.2",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-109618",
+            "CVE-2026-109619"
+          ],
+          [
+            "php"
+          ]
+        ],
+        "advisory_summary": "[PHP2Shell: the php runtime itself; php 8.2 from composer.json: config.platform.php 8.2.0 (a resolution target, not the runtime); floating 8.2 (composer.json: config.platform.php 8.2.0 (a resolution target, not the runtime)): affected unless it was built after 2026-10-22 from 8.2.35 or later] PHP2Shell: memory corruption in request parsing and session upload progress (in CISA KEV) \u2014 Two October bugs, both in CISA's Known Exploited Vulnerabilities catalog: CVE-2026-109618 is reached by request bodies with no usable declared length and floods of header lines; CVE-2026-109619 by a request that dies mid-way while session upload progress is on (the default). Fixed in 8.5.12, 8.4.27, 8.3.36 and 8.2.35. Interim for 109618 only: memory_limit=-1. 8.1 and older are end of life and not assessed by the vendor, listed here as affected with no fix.",
+        "vuln_symbols": [
+          "upload_progress",
+          "session_start"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "8.2.35",
+          "8.3.36",
+          "8.4.27",
+          "8.5.12"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "composer.json: config.platform.php 8.2.0 (a resolution target, not the runtime)",
+          "exact": false,
+          "others": [],
+          "note": "floating 8.2 (composer.json: config.platform.php 8.2.0 (a resolution target, not the runtime)): affected unless it was built after 2026-10-22 from 8.2.35 or later",
+          "variant": ""
+        }
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "Core PHP request-body/header parsing runs on every web request (Apache mod_php in dev/docker/Dockerfile:1, or any documented server). session.upload_progress stays at its default (on); php.ini-production is used with only memory_limit changed to 512M (Dockerfile:33-34, not -1). Unauthenticated attackers can reach it.",
+        "confidence": "high",
+        "labelled_by": "claude-opus code read 2026-11-20, runtime blind label"
+      }
     }
   ]
 }

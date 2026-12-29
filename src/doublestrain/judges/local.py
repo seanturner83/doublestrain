@@ -71,6 +71,18 @@ _SYSTEM = SYSTEM_PROMPT.replace(
 _NAME = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
 
 
+# A refusal no retry fixes (402 no credit, 401 bad key) stops the tier for the rest of the
+# process: its later calls fail at once, and the run/scan loops stop on `halted()` rather than
+# carry on for hours with a dead tier (2026-11-21: Wafer ran out mid-run, 675 calls refused).
+_FATAL = {401, 402}
+DEAD: dict[str, str] = {}
+
+
+def halted() -> str:
+    """Why an endpoint tier stopped this process ("" while all are alive)."""
+    return next(iter(DEAD.values()), "")
+
+
 def env(name: str, key: str, default: str = "") -> str:
     return os.environ.get(f"SSVC_{name.upper()}_{key}", default)
 
@@ -300,6 +312,27 @@ class OpenAIJudge:
         with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310
             return json.loads(resp.read().decode())
 
+    def _req_retrying(self, path: str, payload: dict, acct: dict) -> dict:
+        """_req, retried on a refusal that says try later (429, 5xx) or a dropped connection:
+        a hosted gateway that throttles a burst otherwise loses each row it refused. Timeouts
+        aren't retried (each already waited `timeout`). acct["retries"] counts the retries."""
+        tries = max(1, int(env(self.name, "RETRIES", "5")))
+        for n in range(tries):
+            try:
+                return self._req(path, payload, self.timeout)
+            except urllib.error.HTTPError as exc:
+                if n == tries - 1 or not (exc.code == 429 or exc.code >= 500):
+                    raise
+                after = (exc.headers or {}).get("Retry-After", "")
+                wait = float(after) if after.strip().isdigit() else 2.0 * 2 ** n
+            except urllib.error.URLError as exc:
+                if n == tries - 1 or "timed out" in str(exc.reason):
+                    raise
+                wait = 2.0 * 2 ** n
+            acct["retries"] = n + 1
+            time.sleep(min(wait, 60.0))
+        raise AssertionError("unreachable")
+
     def model(self) -> str | None:
         if not self._model:
             try:
@@ -346,6 +379,8 @@ class OpenAIJudge:
     def complete(self, system: str, user: str, schema: dict, purpose: str = "judge") -> tuple[dict | None, str]:
         """One bounded JSON answer -> (parsed dict with a verdict, "") or (None, why).
         Every call is written to the usage ledger (`accounting`)."""
+        if why := DEAD.get(self.name):
+            return None, why
         model = self.model()
         if not model:
             return None, f"no model at {self.base_url}"
@@ -366,13 +401,16 @@ class OpenAIJudge:
                                       "dest": urllib.parse.urlparse(self.base_url).netloc,
                                       "sent_bytes": len(system.encode()) + len(user.encode())}
         try:
-            out = self._req("/chat/completions", payload, self.timeout)
+            out = self._req_retrying("/chat/completions", payload, acct)
             acct.update(accounting.endpoint_fields(out))
             reply = out["choices"][0]["message"].get("content") or ""
             acct["recv_bytes"] = len(reply.encode())
             d = _parse(reply)
         except urllib.error.HTTPError as exc:
             body = exc.read().decode(errors="replace")[:300] if exc.fp else ""
+            acct["http_status"] = exc.code
+            if exc.code in _FATAL:
+                DEAD.setdefault(self.name, f"{self.name} tier stopped: HTTP {exc.code} {exc.reason}: {body}")
             accounting.record("endpoint", purpose, outcome="error", latency_s=round(time.monotonic() - t0, 3), **acct)
             return None, f"{exc}: {body}"
         except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError, IndexError, TypeError) as exc:

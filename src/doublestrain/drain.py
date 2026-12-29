@@ -801,6 +801,8 @@ def main(argv=None) -> int:
         return 2
     t0 = time.monotonic()
     judged = judge_records(records, judge, em, repo_of, args.workers)
+    if judged is None:
+        return 3
     rows, feed_prov = grade_rows(judged, "cache-only" if args.offline else args.enrich)
 
     actions = plan_actions(rows, bumps, apply) if apply else []

@@ -531,11 +531,48 @@ def test_yaml_subset_documents():
     assert lockyaml.loads_all("a: 1\n---\nb: 2\n") == [{"a": "1"}, {"b": "2"}]
 
 
+def test_yaml_subset_literal_block_scalars():
+    # pnpm writes a multi-line deprecation message this way (a py11 app's lockfile, q@1.5.1)
+    [doc] = lockyaml.loads_all(
+        "packages:\n"
+        "  q@1.5.1:\n"
+        "    deprecated: |-\n"
+        "      You or someone you depend on is using Q.\n"
+        "\n"
+        "      # not a comment;  trailing spaces kept  \n"
+        "    engines: {node: '>=0.6.0'}\n"
+        "  r@1.0.0:\n"
+        "    resolution: {integrity: sha512-x==}\n")
+    assert doc == {"packages": {
+        "q@1.5.1": {"deprecated": "You or someone you depend on is using Q.\n\n"
+                                  "# not a comment;  trailing spaces kept  ",
+                    "engines": {"node": ">=0.6.0"}},
+        "r@1.0.0": {"resolution": {"integrity": "sha512-x=="}}}}
+
+
+@pytest.mark.parametrize("text, value", [
+    ("a: |\n  x\n  y\n\nb: 1\n", "x\ny\n"),       # clip: one final newline
+    ("a: |-\n  x\n  y\n\nb: 1\n", "x\ny"),         # strip
+    ("a: |+\n  x\n\n\nb: 1\n", "x\n\n\n"),       # keep
+    ("a: |2-\n    x\n  y\nb: 1\n", "  x\ny"),       # indentation digit: text may start with spaces
+    ("a: |\n    x\n      y\nb: 1\n", "x\n  y\n"),  # deeper lines keep their extra spaces
+    ("a: |\nb: 1\n", ""),                           # empty
+    ("a: |-\n  x", "x"),                             # at the end of the file
+])
+def test_yaml_subset_literal_chomping_and_indent(text, value):
+    [doc] = lockyaml.loads_all(text)
+    assert doc["a"] == value
+    assert doc.get("b", "1") == "1"
+
+
 @pytest.mark.parametrize("text, line", [
     ("a: &x 1\n", 1),                     # anchor
     ("a: *x\n", 1),                       # alias
     ("a: !!str 1\n", 1),                  # tag
-    ("a: |\n  text\n", 1),                # block scalar
+    ("a: >\n  text\n", 1),                # folded block scalar
+    ("a:\n  - |\n    text\n", 2),          # a block scalar as a list item
+    ("a: |\n    x\n  y\n", 3),             # under-indented block scalar text
+    ("a: |\n     \n  x\n", 2),             # blank line indented past the text
     ("a: b # comment\n", 1),
     ("a: b: c\n", 1),
     ("a:\n  b: 1\n   c: 2\n", 3),         # odd indentation

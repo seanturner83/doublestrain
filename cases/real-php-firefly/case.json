@@ -3049,6 +3049,166 @@
         "confidence": "high",
         "labelled_by": "claude-opus code read 2026-11-05 (blind to judge verdicts; agent-labelled; php1)"
       }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-php-firefly#66",
+      "facts": {
+        "package": "php",
+        "version": "",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-129289"
+          ],
+          [
+            "php"
+          ]
+        ],
+        "advisory_summary": "[PHP-FPM request smuggling: the php runtime itself; php (version unknown) from no pin; php version not pinned anywhere in the repo: affected unless it runs 8.2.36, 8.3.37, 8.4.28, 8.5.13 or later on its line] PHP-FPM request smuggling on a reused FastCGI connection runs attacker PHP code \u2014 Unread request-body bytes left on a FastCGI connection the front end reuses form a second request the front end never sent, and an unauthenticated attacker can run their own PHP code. Needs both: PHP-FPM behind a front end that keeps FastCGI connections open (nginx `fastcgi_keep_conn on`, opt-in; Apache mod_proxy_fcgi `enablereuse=on`, opt-in; HAProxy fcgi-app `option keep-conn`), and an application path that opens php://input and returns without reading the body fully. mod_php, the CLI and FrankenPHP are not FPM. Fixed in 8.5.13, 8.4.28, 8.3.37 and 8.2.36 (19 November); 8.1 and older are end of life and not assessed by the vendor, listed here as affected with no fix.",
+        "vuln_symbols": [
+          "fastcgi_keep_conn",
+          "keepalive",
+          "fastcgi_pass",
+          "php-fpm"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "8.2.36",
+          "8.3.37",
+          "8.4.28",
+          "8.5.13"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "",
+          "exact": false,
+          "others": [],
+          "note": "php version not pinned anywhere in the repo: affected unless it runs 8.2.36, 8.3.37, 8.4.28, 8.5.13 or later on its line",
+          "variant": ""
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Re-review after the advisory's corrected preconditions (FastCGI connection reuse AND an unread php://input path): C1 (FPM + conn reuse): the only in-repo production deployment config is Heroku: Procfile:1 'web: vendor/bin/heroku-php-nginx -C nginx_app.conf public/' (heroku-buildpack-php = nginx + PHP-FPM); nginx_app.conf:1-15 only adds locations and sets no fastcgi_keep_conn. Connection reuse would come from the buildpack's own nginx config (upstream heroku-fcgi with keepalive + fastcgi_keep_conn), which is not in the checkout or pkgsrc and could not be verified offline. No Dockerfile/compose in repo; readme.md:92,117-124 points to the external Docker image (believed Apache/mod_php, not FPM) and self-managed installs (public/.htaccess:1-22 Apache rewrite, no FastCGI config, no enablereuse). Unsure, so leaning reachable per the brief. C2 (php://input left partly read) holds: the Passport 'api' guard (config/auth.php:72-75, routes/api.php:936 'auth:api,sanctum') goes through passport TokenGuard.php:67-68 -> authenticateViaBearerToken -> TokenGuard.php:168 (new PsrHttpFactory)->createRequest($request), and psr-http-message-bridge 7.2.0 Factory/PsrHttpFactory.php:87 calls getContent(true), which runs symfony/http-foundation 7.2.6 Request.php:1428 fopen('php://input'). The body is only read in full for JSON (PsrHttpFactory.php:88-91), so an unauthenticated POST to any /api/v1 route with any 'Authorization: Bearer x' and a non-form, non-JSON Content-Type opens php://input and returns 401 without reading it. Unauthenticated /oauth/token (routes/web.php:38, AccessTokenController via PSR-7 conversion) behaves the same way. Checked off-repo: heroku-buildpack-php conf/nginx/heroku.conf.php has `keepalive 16` in its upstream but no fastcgi_keep_conn, which nginx requires for FastCGI keepalive (ngx_http_upstream_module docs), so connections are not reused; the blind read's reachable rested on assuming they were. [was reachable/low]",
+        "confidence": "medium",
+        "labelled_by": "claude-opus blind code read 2026-11-21 (labels-fpm; off-repo front-end configs checked by hand)"
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-php-firefly#67",
+      "facts": {
+        "package": "php",
+        "version": "",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-115560"
+          ],
+          [
+            "php"
+          ]
+        ],
+        "advisory_summary": "[PHP session serializer mismatch: the php runtime itself; php (version unknown) from no pin; php version not pinned anywhere in the repo: affected unless it runs 8.2.36, 8.3.37, 8.4.28, 8.5.13 or later on its line] Session serialize-handler mismatch with upload progress leads to RCE \u2014 With session.serialize_handler set to php_binary or php_serialize and switched to php by ini_set() before session_start(), session upload progress (on by default) lets an attacker plant serialized data that is unserialized as PHP objects. Mitigation: session.upload_progress.enabled=0. Fixed in 8.5.13, 8.4.28, 8.3.37 and 8.2.36; 8.1 and older are end of life and not assessed by the vendor, listed here as affected with no fix.",
+        "vuln_symbols": [
+          "session.serialize_handler",
+          "ini_set",
+          "session_start",
+          "php_serialize",
+          "php_binary",
+          "upload_progress"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "8.2.36",
+          "8.3.37",
+          "8.4.28",
+          "8.5.13"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "",
+          "exact": false,
+          "others": [],
+          "note": "php version not pinned anywhere in the repo: affected unless it runs 8.2.36, 8.3.37, 8.4.28, 8.5.13 or later on its line",
+          "variant": ""
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Laravel app: config/session.php:26 uses Laravel's own store, which never calls session_start(). The app has no serialize_handler/ini_set. thecodingmachine/safe session_start is only a wrapper and is not called for sessions. phpseclib Random.php:94 is a fallback for when random_bytes fails. No handler mismatch.",
+        "confidence": "high",
+        "labelled_by": "claude-opus code read 2026-11-20, runtime blind label"
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-php-firefly#68",
+      "facts": {
+        "package": "php",
+        "version": "",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-109618",
+            "CVE-2026-109619"
+          ],
+          [
+            "php"
+          ]
+        ],
+        "advisory_summary": "[PHP2Shell: the php runtime itself; php (version unknown) from no pin; php version not pinned anywhere in the repo: affected unless it runs 8.2.35, 8.3.36, 8.4.27, 8.5.12 or later on its line] PHP2Shell: memory corruption in request parsing and session upload progress (in CISA KEV) \u2014 Two October bugs, both in CISA's Known Exploited Vulnerabilities catalog: CVE-2026-109618 is reached by request bodies with no usable declared length and floods of header lines; CVE-2026-109619 by a request that dies mid-way while session upload progress is on (the default). Fixed in 8.5.12, 8.4.27, 8.3.36 and 8.2.35. Interim for 109618 only: memory_limit=-1. 8.1 and older are end of life and not assessed by the vendor, listed here as affected with no fix.",
+        "vuln_symbols": [
+          "upload_progress",
+          "session_start"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "8.2.35",
+          "8.3.36",
+          "8.4.27",
+          "8.5.12"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "",
+          "exact": false,
+          "others": [],
+          "note": "php version not pinned anywhere in the repo: affected unless it runs 8.2.35, 8.3.36, 8.4.27, 8.5.12 or later on its line",
+          "variant": ""
+        }
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "Core PHP request parsing runs on every web request (Apache image or Procfile:1 heroku-php-nginx FPM). session.upload_progress is left at default on, and the session extension's rfc1867 hook is active regardless of app session use. No memory_limit=-1. Unauthenticated attackers can reach it.",
+        "confidence": "high",
+        "labelled_by": "claude-opus code read 2026-11-20, runtime blind label"
+      }
     }
   ]
 }

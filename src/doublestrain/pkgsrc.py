@@ -414,6 +414,8 @@ def for_query(repo: str | Path, dependency: str, version: str = "", limit: int =
     distributions pycallers finds calling the advisory's functions (`vuln_symbols`), then the
     libraries the app uses that call the package (pyimports.dependent_dists).
     Returns ([(name@version, dir)], [refusal notes])."""
+    if ecosystem == "runtime":
+        return [], []       # the interpreter isn't a package: never fetch one named "ruby" (runtimes.py)
     from .judges import depgraph
     g = depgraph.load(Path(repo).expanduser(), ecosystem)
     if not g:

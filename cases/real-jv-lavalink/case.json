@@ -4381,6 +4381,63 @@
         "reachability": "not_reachable",
         "note": "StandardWebSocketSession id from AlternativeJdkIdGenerator (AbstractWebSocketSession.java:47, StandardWebSocketSession.java:105) is generated but app never uses it: Lavalink issues its own session id (SocketServer.kt:85-90,115) stored in session.attributes, and all REST/WS auth is the shared password (HandshakeInterceptorImpl.kt:31-37, RequestAuthorizationFilter.kt:25-37). (Lavalink's own id uses non-crypto kotlin random, but that is app code, not this advisory.)"
       }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-jv-lavalink#105",
+      "facts": {
+        "package": "java",
+        "version": "18",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-114938"
+          ],
+          [
+            "java"
+          ]
+        ],
+        "advisory_summary": "[Java4Shell: the java runtime itself; java 18 from LavalinkServer/docker/Dockerfile: FROM eclipse-temurin:18-jre-jammy; floating 18 (LavalinkServer/docker/Dockerfile: FROM eclipse-temurin:18-jre-jammy): no fixed release on this line, move to 17.0.21.1, 21.0.13.1, 25.0.5.1, 27.0.1.1; host CPU: x86-64 with AVX-512 VBMI (not readable from the repo; ARM64 is not affected)] Heap overflow in HotSpot's AVX-512 Base64 decoding intrinsic (Java4Shell) \u2014 A memory-corruption bug in the x86-64 intrinsic HotSpot uses for java.util.Base64 decoding: a crafted Base64 string writes past the buffer it was given. It can crash the JVM, leak heap memory (keys, tokens) or, with an application-specific exploit, run code. Reached by Base64.getDecoder()/getUrlDecoder()/getMimeDecoder() .decode() and .wrap() on attacker-controlled input, including inside libraries: java-jwt and Apache Tomcat's Basic authentication decode request data before login, and default Keycloak, Jira, Confluence, Artifactory, Jenkins and PingFederate are reported exploitable unauthenticated. Only on x86-64 CPUs with AVX-512 VBMI (Intel Ice Lake and later Xeons, AMD Zen 4+); ARM64 is not affected. Workaround: -XX:-UseBASE64Intrinsics or -XX:UseAVX=2. Java 8 and 11 are not affected; the end-of-life feature releases 18-20, 22-24 and 26 were not assessed and are listed here as affected with no fix. GreyNoise reports exploitation attem",
+        "vuln_symbols": [
+          "Base64.getDecoder",
+          "Base64.getUrlDecoder",
+          "Base64.getMimeDecoder",
+          "decode",
+          "wrap"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "17.0.21.1",
+          "21.0.13.1",
+          "25.0.5.1",
+          "27.0.1.1"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "LavalinkServer/docker/Dockerfile: FROM eclipse-temurin:18-jre-jammy",
+          "exact": false,
+          "others": [
+            "LavalinkServer/docker/alpine.Dockerfile: FROM azul/zulu-openjdk-alpine:21-jre-headless-latest",
+            "LavalinkServer/docker/distroless.Dockerfile: FROM gcr.io/distroless/java21-debian12:nonroot"
+          ],
+          "note": "floating 18 (LavalinkServer/docker/Dockerfile: FROM eclipse-temurin:18-jre-jammy): no fixed release on this line, move to 17.0.21.1, 21.0.13.1, 25.0.5.1, 27.0.1.1",
+          "variant": ""
+        }
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "Pre-auth via framework: Lavalink auth is a Spring HandlerInterceptor (RequestAuthorizationFilter.kt:17-41) which runs after DispatcherServlet.checkMultipart (spring-webmvc 6.1.8 DispatcherServlet.java:1061 vs 1084). Boot 3.3.0 MultipartAutoConfiguration is on by default (enabled=true, resolveLazily=false; no override in bundled application.yml), so any multipart POST is parsed by StandardMultipartHttpServletRequest.java:99 -> spring-web 6.1.15 ContentDisposition.java:379-385 Base64.getDecoder().decode on an RFC 2047 '=?UTF-8?B?..?=' filename. Post-auth (API password holder): util.kt:131 decodeTrack Base64.getDecoder().decode on encodedTrack from /v4/decodetrack, /v4/decodetracks and player updates (AudioLoaderRestHandler.kt:103,116; PlayerRestHandler.kt:182). No intrinsic-disable flags in Dockerfile/jar.",
+        "confidence": "medium",
+        "labelled_by": "claude-opus code read 2026-11-20, runtime blind label"
+      }
     }
   ]
 }

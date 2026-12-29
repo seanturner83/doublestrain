@@ -3009,8 +3009,8 @@
         }
       },
       "expect": {
-        "reachability": "reachable",
-        "note": "Attacker XML parsed via ruby-saml (SAML ACS) and actionpack-xml_parser; crafted DTD/long-QName triggers libxml2 stack overflow (CVE-2025-24928) / UAF (CVE-2024-56171)."
+        "reachability": "not_reachable",
+        "note": "Re-review majority (2 of 3 blind reads): nokogiri 1.16.3 ships vulnerable libxml2 (2.12.6 vendored; Gemfile.lock PLATFORMS ruby only, so it compiles from source), and SAML/BCF/Nextcloud/SVN all parse XML. But both CVEs need validation. CVE-2025-24928 overflows in xmlSnprintfElementContent, which runs only when DTD validation reports an error. Nothing turns DTD validation on: no DTDVALID/dtdvalid/Document#validate in app/lib/modules/config. Every parse uses Nokogiri defaults (modules/bim/lib/open_project/bim/bcf_xml/importer.rb:56, modules/bim/app/models/bim/bcf/issue.rb:48, nextcloud/*_query.rb e.g. internal/propfind_query.rb:112, lib/open_project/scm/adapters/subversion.rb:99). ruby-saml uses STRICT|NONET (xml_security.rb:42). CVE-2024-56171 (use-after-free in xmlSchemaIDCFillNodeTables) needs an untrusted XSD, or a trusted XSD that uses xsd:keyref/identity constraints. The only XSD validation is ruby-saml 1.16.0 SamlMessage.schema/valid_saml? (saml_message.rb:26-29,66-79), which checks SAMLResponse/LogoutRequest from unauthenticated users against its bundled, fixed SAML 2.0 protocol/assertion/xmldsig/xenc schemas. As far as I recall those have no xs:key/keyref/unique. I could not confirm this: the .xsd files are not in pkgsrc. The app itself never uses Nokogiri::XML::Schema or RelaxNG. Medium confidence because of that unchecked schema content: if the bundled SAML XSDs did use keyref, the SAML path (documented auth_saml module) would make this reachable."
       }
     },
     {
@@ -6235,6 +6235,68 @@
       "expect": {
         "reachability": "not_reachable",
         "note": "yard server not deployed in production; static-cache traversal pre-sanitization path unreachable."
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-openproject#148",
+      "facts": {
+        "package": "ruby",
+        "version": "3.2.3",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-132825"
+          ],
+          [
+            "ruby"
+          ]
+        ],
+        "advisory_summary": "[Ruby2Shell: the ruby runtime itself; ruby 3.2.3 from docker/prod/Dockerfile: FROM ruby:3.2.3-slim-bullseye; no fixed 3.2 release: move to 3.3.14, 3.4.13, 4.0.10] Heap buffer overflow in Ruby's case conversion of single-byte-encoded strings (Ruby2Shell) \u2014 A one-byte heap overflow in the interpreter's case-conversion routine for single-byte encodings: upcasing a \u00df writes two bytes where one was sized. Reached by String#upcase, #swapcase, #downcase(:fold) and #casecmp? (and their bang forms) on attacker-controlled text in ISO-8859-1, -2, -3, -4, -9, -10, -13, -14, -15, -16, Windows-1250, -1252, -1254 or -1257. UTF-8 strings take a separate routine and cannot reach it. The Ruby advisory and Veria Labs say default Rails and classic Sinatra applications reach it without authentication (the code path is not yet public; Veria Labs plans to publish RCE against stock Rails on 2026-11-25). The fix is the interpreter: upgrading the rails gem does nothing.",
+        "vuln_symbols": [
+          "upcase",
+          "swapcase",
+          "casecmp?",
+          "downcase",
+          "force_encoding",
+          "encode"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "3.3.14",
+          "3.4.13",
+          "4.0.10"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "docker/prod/Dockerfile: FROM ruby:3.2.3-slim-bullseye",
+          "exact": true,
+          "others": [
+            "docker/prod/Dockerfile: RUBY_VERSION=3.2.3",
+            "docker/prod/Dockerfile: FROM ruby:3.2.3-bullseye",
+            "Gemfile.lock: RUBY VERSION 3.2.3p157",
+            ".ruby-version: 3.2.3"
+          ],
+          "note": "no fixed 3.2 release: move to 3.3.14, 3.4.13, 4.0.10",
+          "variant": ""
+        },
+        "reachability": "reachable",
+        "reach_source": "runtime-rule",
+        "reach_note": "production dependencies rails, railties: the Ruby advisory and Veria Labs: default Rails and classic Sinatra reach it unauthenticated (path not yet public)"
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "Default Rails stack path, pre-auth: railties default_middleware_stack.rb:47 (7.0; :53 in 7.2) 'middleware.use ::Rack::MethodOverride unless config.api_only' -> rack/method_override.rb:29-32 req.POST['_method'] ... method.to_s.upcase on any POST; rack/multipart/parser.rb tag_multipart_encoding (2.2.x ~L343-374) does Encoding.find(charset) for a text/plain part and body.force_encoding(encoding), so a multipart _method part 'Content-Type: text/plain; charset=ISO-8859-1' with 0xDF reaches String#upcase on an ISO-8859-1 string. rack 2.2.9, railties 7.1.3.2; no api_only; config.ru wraps Rails.application with Rack::Protection::JsonCsrf/FrameOptions which do not block multipart POST.",
+        "confidence": "high",
+        "labelled_by": "claude-opus code read 2026-11-20, runtime blind label"
       }
     }
   ]

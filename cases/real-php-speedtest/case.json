@@ -2727,6 +2727,166 @@
         "confidence": "high",
         "labelled_by": "claude-opus code read 2026-11-05 (blind to judge verdicts; agent-labelled; php3)"
       }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-php-speedtest#59",
+      "facts": {
+        "package": "php",
+        "version": "8.3",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-129289"
+          ],
+          [
+            "php"
+          ]
+        ],
+        "advisory_summary": "[PHP-FPM request smuggling: the php runtime itself; php 8.3 from composer.json: config.platform.php 8.3 (a resolution target, not the runtime); floating 8.3 (composer.json: config.platform.php 8.3 (a resolution target, not the runtime)): affected unless it was built after 2026-11-19 from 8.3.37 or later] PHP-FPM request smuggling on a reused FastCGI connection runs attacker PHP code \u2014 Unread request-body bytes left on a FastCGI connection the front end reuses form a second request the front end never sent, and an unauthenticated attacker can run their own PHP code. Needs both: PHP-FPM behind a front end that keeps FastCGI connections open (nginx `fastcgi_keep_conn on`, opt-in; Apache mod_proxy_fcgi `enablereuse=on`, opt-in; HAProxy fcgi-app `option keep-conn`), and an application path that opens php://input and returns without reading the body fully. mod_php, the CLI and FrankenPHP are not FPM. Fixed in 8.5.13, 8.4.28, 8.3.37 and 8.2.36 (19 November); 8.1 and older are end of life and not assessed by the vendor, listed here as affected with no fix.",
+        "vuln_symbols": [
+          "fastcgi_keep_conn",
+          "keepalive",
+          "fastcgi_pass",
+          "php-fpm"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "8.3.37",
+          "8.2.36",
+          "8.4.28",
+          "8.5.13"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "composer.json: config.platform.php 8.3 (a resolution target, not the runtime)",
+          "exact": false,
+          "others": [],
+          "note": "floating 8.3 (composer.json: config.platform.php 8.3 (a resolution target, not the runtime)): affected unless it was built after 2026-11-19 from 8.3.37 or later",
+          "variant": ""
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Re-review after the advisory's corrected preconditions (FastCGI connection reuse AND an unread php://input path): Cond 1 (FPM + FastCGI connection reuse): fails on the evidence available. The checkout's only container setup is Laravel Sail for development. docker/8.3/Dockerfile:15 runs `php artisan serve` (the CLI built-in server, not FPM) under supervisord (docker/8.3/supervisord.conf:8), and docker-compose.yml:1-20 builds that image. Production is the external LinuxServer.io image (README.md:16), which is nginx + php-fpm. Its nginx config is not in the checkout. No file in the checkout or its docs mentions fastcgi_keep_conn, enablereuse or keep-conn (grep found nothing), and nginx leaves fastcgi_keep_conn off unless it is set, so no documented front end reuses FastCGI connections. Cond 2 (php://input opened and left partly read): also not shown. Laravel 12.18.0 reads the body in full: Illuminate/Http/Request.php:425 json() calls getContent(), and Symfony http-foundation 7.3.0 Request.php:1438 reads it with file_get_contents('php://input'). The stream-returning getContent(true) path (Request.php:1428) is not used by the app or any locked package. createFromGlobals (Request.php:256-261) also reads the full body for PUT/PATCH/DELETE form requests. guzzle psr7 ServerRequest::fromGlobals and the PsrHttpFactory bridge (RoutingServiceProvider.php:136) are not used by the app's routes. The app has no code that touches php://input or getContent (app/, routes/). Residual uncertainty: the LSIO nginx site config could not be checked offline, and a POST with an unknown content type leaves the body unread without ever opening php://input. Checked off-repo: linuxserver/docker-speedtest-tracker's own nginx site config (root/defaults/nginx/site-confs/default.conf.sample) uses plain fastcgi_pass 127.0.0.1:9000, no keep_conn, keepalive or upstream; the alpine-nginx base image's default is the same. [was reachable/low]",
+        "confidence": "medium",
+        "labelled_by": "claude-opus blind code read 2026-11-21 (labels-fpm; off-repo front-end configs checked by hand)"
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-php-speedtest#60",
+      "facts": {
+        "package": "php",
+        "version": "8.3",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-115560"
+          ],
+          [
+            "php"
+          ]
+        ],
+        "advisory_summary": "[PHP session serializer mismatch: the php runtime itself; php 8.3 from composer.json: config.platform.php 8.3 (a resolution target, not the runtime); floating 8.3 (composer.json: config.platform.php 8.3 (a resolution target, not the runtime)): affected unless it was built after 2026-11-19 from 8.3.37 or later] Session serialize-handler mismatch with upload progress leads to RCE \u2014 With session.serialize_handler set to php_binary or php_serialize and switched to php by ini_set() before session_start(), session upload progress (on by default) lets an attacker plant serialized data that is unserialized as PHP objects. Mitigation: session.upload_progress.enabled=0. Fixed in 8.5.13, 8.4.28, 8.3.37 and 8.2.36; 8.1 and older are end of life and not assessed by the vendor, listed here as affected with no fix.",
+        "vuln_symbols": [
+          "session.serialize_handler",
+          "ini_set",
+          "session_start",
+          "php_serialize",
+          "php_binary",
+          "upload_progress"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "8.3.37",
+          "8.2.36",
+          "8.4.28",
+          "8.5.13"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "composer.json: config.platform.php 8.3 (a resolution target, not the runtime)",
+          "exact": false,
+          "others": [],
+          "note": "floating 8.3 (composer.json: config.platform.php 8.3 (a resolution target, not the runtime)): affected unless it was built after 2026-11-19 from 8.3.37 or later",
+          "variant": ""
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Laravel app with SESSION_DRIVER=database (.env.example:30) and no config/session.php override, so Laravel's own store is used and session_start is never called. No php.ini sets serialize_handler (docker/8.3/php.ini:1-5 only sets sizes and variables_order). Grep of app and all locked composer packages finds no ini_set of session.serialize_handler; the only session_start caller is the unused symfony NativeSessionStorage. Without a switch away from a non-php handler there is no mismatch, whether the SAPI is the Sail CLI server or the LSIO FPM.",
+        "confidence": "high",
+        "labelled_by": "claude-opus code read 2026-11-20, runtime blind label"
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-php-speedtest#61",
+      "facts": {
+        "package": "php",
+        "version": "8.3",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-109618",
+            "CVE-2026-109619"
+          ],
+          [
+            "php"
+          ]
+        ],
+        "advisory_summary": "[PHP2Shell: the php runtime itself; php 8.3 from composer.json: config.platform.php 8.3 (a resolution target, not the runtime); floating 8.3 (composer.json: config.platform.php 8.3 (a resolution target, not the runtime)): affected unless it was built after 2026-10-22 from 8.3.36 or later] PHP2Shell: memory corruption in request parsing and session upload progress (in CISA KEV) \u2014 Two October bugs, both in CISA's Known Exploited Vulnerabilities catalog: CVE-2026-109618 is reached by request bodies with no usable declared length and floods of header lines; CVE-2026-109619 by a request that dies mid-way while session upload progress is on (the default). Fixed in 8.5.12, 8.4.27, 8.3.36 and 8.2.35. Interim for 109618 only: memory_limit=-1. 8.1 and older are end of life and not assessed by the vendor, listed here as affected with no fix.",
+        "vuln_symbols": [
+          "upload_progress",
+          "session_start"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "8.3.36",
+          "8.2.35",
+          "8.4.27",
+          "8.5.12"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "composer.json: config.platform.php 8.3 (a resolution target, not the runtime)",
+          "exact": false,
+          "others": [],
+          "note": "floating 8.3 (composer.json: config.platform.php 8.3 (a resolution target, not the runtime)): affected unless it was built after 2026-10-22 from 8.3.36 or later",
+          "variant": ""
+        }
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "Both documented SAPIs take unauthenticated HTTP: Sail's artisan serve CLI server (docker/8.3/Dockerfile:15) and the LSIO nginx+php-fpm production image (README.md:16). In both, PHP's generic request/POST parsing handles attacker headers and bodies. session.upload_progress.enabled is not overridden (docker/8.3/php.ini:1-5), so it stays at its default (on), and the progress hook runs in rfc1867 parsing regardless of Laravel's sessions. No memory_limit=-1. Medium because the production image config is not in the repo.",
+        "confidence": "medium",
+        "labelled_by": "claude-opus code read 2026-11-20, runtime blind label"
+      }
     }
   ]
 }

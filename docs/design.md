@@ -190,6 +190,22 @@ not_reachable is never returned: if no later tier settles the row, it stays unre
   ones, where a higher floor can't help. Qwen answers 0.90 or 0.95 and was wrong at both.
   `split` keeps app code on the machine (claude sees the advisory only), so under
   `--egress machine` corroboration costs tokens, not privacy.
+- A confirmed pair settles over an earlier `reachable` (on by default; off:
+  `--no-pair-over-reachable`, `SSVC_PAIR_OVER_REACHABLE=0`). This is the one exception to
+  disagreement escalation. A not_reachable that needs a second read (the pair ecosystems:
+  split, then `claudebare`) is held for that read even when an earlier tier said
+  `reachable`, and a confirmed pair settles the row. The reason is the whole-file
+  `workstation` tier: its reachable is a veto whose confidence doesn't separate right from
+  wrong, and it used to escalate split's not_reachable past both second reads, which then
+  had nothing to corroborate. Measured: py9 330 / 0 became 410 / 0; the fresh py11
+  177 / 0 (coverage 0.415) became 227 / 0 (0.532); five earlier held-out sets 688 / 0
+  became 998 / 2, so the exception costs wrong calls on older sets and is not free.
+- An admitted unchecked path (off by default while it is measured; on:
+  `SSVC_BARE_UNCHECKED=1`): a `claudebare` not_reachable whose rationale says it left a path
+  unchecked (a library or framework that may call the vulnerable code) isn't counted as the
+  second read, and the row goes on to `claude`. On the 2026-11-21 rerun, claudebare's
+  not_reachables with such an admission were 504 right / 10 wrong, and without one
+  1,668 / 4.
 
 all10 (1,045 rows, 941 labelled), `cascade:workstation,split:workstation,shape`:
 
@@ -397,6 +413,49 @@ RubyGems lifts it did, and turned measured answers unsure (the first judged Ruby
 settled 7 and 13 rows on two apps where the measured pair settles about 39 and 56). Pair
 ecosystems now skip the connect guard, as they were measured; cached answers re-read with no
 model calls settle as measured, with no false `not_reachable`.
+
+## Bugs in the runtime itself (`runtimes.py`)
+
+A bug in the interpreter, the JVM or the image's sshd is in no lockfile, so OSV never
+matches it. `runtimes.py` reads the runtime's version statically and matches it against
+`runtime_advisories.toml`, which is curated by hand from the vendors' advisories (six
+entries: Ruby2Shell, Java4Shell, three PHP advisories, SSHole). For Ruby, PHP and Java the
+version is read in this order:
+
+1. the production Dockerfile's `FROM`, with build-argument defaults substituted. Supported
+   images include `ruby`, `php`, FrankenPHP, `eclipse-temurin`, `openjdk`, Corretto, Zulu,
+   Semeru, distroless `java17`, and Tomcat, Maven and Gradle tags that name a JDK. The final
+   image's own chain ranks first, and a root Dockerfile ranks before a nested one.
+2. a version build argument (`RUBY_VERSION`, `PHP_VERSION`, `JAVA_VERSION`) or a
+   source-tarball URL, in an image that builds the runtime itself.
+3. `Gemfile.lock`, `.ruby-version`, `.tool-versions`, `.java-version` or `.sdkmanrc`; then
+   the build target, which only bounds the runtime: composer's `config.platform.php`, or the
+   pom's or Gradle's release level.
+
+Dev Dockerfiles and devcontainers are skipped. A tag without a full version, such as
+`ruby:3.3` or `eclipse-temurin:17-jre`, floats, so the row says what would make it not
+affected. For PHP the image's SAPI counts: an Apache or FrankenPHP image drops the FPM
+smuggling bug. An OpenJ9 image (Semeru) gets no Java4Shell row, which is a HotSpot bug.
+End-of-life lines the vendor didn't assess are listed as affected with no fix. SSHole is an
+Alpine (musl) production image that `apk add`s openssh; apk picks the version at build time,
+so that row always floats on the image's Alpine branch.
+
+**Reachability by rule.** An advisory can name dependencies that reach the bug in their
+default configuration: Rails and Sinatra for Ruby2Shell, java-jwt for Java4Shell. A
+production dependency on one makes the row reachable by rule (`reach_source`
+`runtime-rule`) with no model call. For SSHole the rule reads the image itself: it must
+give an account a real password, and it must not turn off `PasswordAuthentication`. A
+condition no repo can show, such as Java4Shell's AVX-512 host CPU, is stated in the row.
+Other runtime rows go to the judges with the advisory's symbols.
+
+A runtime row never fetches package source (there is no fetch of a gem called `ruby`), and
+its not_reachable never settles alone, whatever `SSVC_NR_UNMEASURED` says: there is no
+measured floor for these rows. On the 94 blind-labelled runtime rows (59 of them in the
+public cases) the harness claude settled 56 reachable, 20 of them by rule, with one false
+reachable; raw not_reachable at 0.7 or above was 22 with 2 wrong (claude) and 27 with 2
+wrong (claudebare), all four misses on the PHP-FPM smuggling advisory. The PHP-FPM labels
+were re-read on 2026-11-21 after the advisory was rechecked (it needs a request body the
+app leaves unread).
 
 ## Earlier warning: vendor advisories and fix commits
 

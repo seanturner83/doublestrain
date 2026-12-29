@@ -174,7 +174,10 @@ not_reachable = 0.95
 # old hold or those guards turned unsure; re-run from cache, $0: Whitehall 37, Catarse 53, OSM 34 to Track, 0 false NR.
 measured_ecosystems = ["go", "pypi", "cargo", "maven", "composer", "rubygems"]
 corroborate_ecosystems = ["pypi", "cargo", "maven", "composer", "rubygems"]
-not_reachable_by_ecosystem = { maven = 0.90 }
+# composer and rubygems at 0.90 as the pair too (2026-11-21, measuring): on the rt-cascade set split's 0.90
+# not_reachables were php 213 right / 17 wrong, rb 418 / 15, and none got a second read (not held below 0.95), so
+# 631 rows stayed unresolved. Same mechanism as maven: hold from 0.90, claudebare/claude must agree.
+not_reachable_by_ecosystem = { maven = 0.90, composer = 0.90, rubygems = 0.90 }
 corroborate_by = ["claude", "claudebare", "cargofeat"]   # cargofeat: only on cargo (it answers nothing else)
 
 [role."split:claude"]

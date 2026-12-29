@@ -27,6 +27,7 @@ from . import accounting
 from .feeds import build_enrichment
 from .judges import get_judge, preflight
 from .judges.claude_code import SPEND
+from .judges.local import halted
 from .osv import candidates as osv_candidates
 from .reach import resolve_record
 from .ssvc import _coherent_cves, digest_order, grade
@@ -66,6 +67,10 @@ def digest(rows: list[dict], name: str, prov: dict) -> str:
     lines = [f"SSVC scan {name}: {prov['osv']['deps']} deps, {prov['osv']['advisories']} advisories "
              f"on {prov['osv']['vulnerable_packages']} package versions — "
              f"Act {by.get('Act', 0)} · Attend {by.get('Attend', 0)} · Track {by.get('Track', 0)}"]
+    if over := (prov.get("claude_spend") or {}).get("over_budget"):
+        lines.append(f"BUDGET: claude budget spent (${prov['claude_spend']['usd']:.2f}); {over} claude call"
+                     f"{'s' if over != 1 else ''} not made: those rows are unresolved unless another tier settled them. "
+                     f"Rerun with a higher --claude-budget (answers so far are cached)")
     for tier in ("Act", "Attend", "Track"):
         rs = [r for r in rows if r["decision"] == tier]
         if not rs:
@@ -84,10 +89,11 @@ def digest(rows: list[dict], name: str, prov: dict) -> str:
     return "\n".join(lines)
 
 
-def judge_records(records: list[dict], judge, em, repo_of, workers: int = 1) -> list[tuple]:
+def judge_records(records: list[dict], judge, em, repo_of, workers: int = 1) -> list[tuple] | None:
     """Each sweep record as a Candidate with its reachability resolved by `judge` in the
     checkout `repo_of(rec)` names (None: no checkout, so reachability stays unavailable).
-    -> [(candidate, record, judge result, per-advisory verdicts)], in record order."""
+    -> [(candidate, record, judge result, per-advisory verdicts)], in record order; None when
+    a tier stopped the run (a partial run would read as "nothing reachable" for what it skipped)."""
     def one(rec):
         c = candidate_from_record(rec, em, use_sweep_reachability=False)
         cves = _coherent_cves(c)
@@ -99,12 +105,18 @@ def judge_records(records: list[dict], judge, em, repo_of, workers: int = 1) -> 
     done = ((f.result() for f in [pool.submit(contextvars.copy_context().run, one, r) for r in records])
             if pool else map(one, records))
     for i, (rec, (c, cves, j, parts)) in enumerate(zip(records, done), 1):
+        if halted():
+            break
         print(f"  [{i}/{len(records)}] {c.bumped_package}@{rec['facts']['version']} {cves[0] if cves else '-'}: "
               f"{(j.source + ':' + j.verdict.value + '@' + format(j.confidence, '.2f')) if j else '-'} "
               f"-> {c.reachability.value}", flush=True)
         out.append((c, rec, j, parts))
     if pool:
-        pool.shutdown()
+        pool.shutdown(cancel_futures=True)
+    if why := halted():
+        print(f"STOPPED after {len(out)}/{len(records)} advisories: {why}\n"
+              "answers so far are cached; rerun the same command once the tier is back", file=sys.stderr)
+        return None
     return out
 
 
@@ -161,6 +173,9 @@ def add_judge_args(ap) -> None:
     ap.add_argument("--no-corroborate", action="store_true",
                     help="let a not_reachable from a model floors.toml marks `corroborate` settle alone "
                          "(default: a later split/shape/claude tier must agree; SSVC_CORROBORATE=0)")
+    ap.add_argument("--no-pair-over-reachable", action="store_true",
+                    help="keep an earlier tier's reachable as a veto: an escalated not_reachable is not held "
+                         "for its pair's second read (default: a confirmed pair settles; SSVC_PAIR_OVER_REACHABLE=0)")
     ap.add_argument("--escalate-disagreement", "--corroborate", action="store_true", help=argparse.SUPPRESS)
 
 
@@ -170,6 +185,8 @@ def apply_judge_env(args) -> None:
         os.environ["SSVC_ESCALATE_DISAGREEMENT"] = "0"
     if args.no_corroborate:
         os.environ["SSVC_CORROBORATE"] = "0"
+    if args.no_pair_over_reachable:
+        os.environ["SSVC_PAIR_OVER_REACHABLE"] = "0"
     os.environ["SSVC_CLAUDE_BUDGET_USD"] = str(args.claude_budget)
     # the malware clear-check may fall back to Claude only in a run that already calls it
     if not getattr(args, "offline", False) and (re.search(r"claude|split|shape", args.judge or "")
@@ -244,6 +261,8 @@ def main(argv=None) -> int:
         return 2
     t0 = time.monotonic()
     judged = judge_records(records, judge, em, lambda rec: str(repo), args.workers)
+    if judged is None:
+        return 3
     rows, feed_prov = grade_rows(judged, "cache-only" if args.offline else args.enrich)
 
     prov = {"repo": str(repo), "name": name, "judge": args.judge, "exposure": args.exposure,

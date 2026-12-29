@@ -128,3 +128,16 @@ def test_requirements_devel_is_dev(tmp_path):
     (tmp_path / "requirements-contribs.txt").write_text("taiga-contrib==1.0\n")
     (tmp_path / "requirements-devel.txt").write_text("pyasn1==0.4.8\necdsa==0.18.0\n")
     assert _runtime(tmp_path) == {"django", "taiga-contrib"}
+
+
+def test_uv_pip_sync_and_pip_sync_install_their_files_not_a_projects_groups():
+    from doublestrain.imagedeps import Installed, _read_run
+    for cmd, files in [("uv pip sync docker.txt", ["docker.txt"]),
+                       ("pip-sync requirements/a.txt requirements/b.txt", ["a.txt", "b.txt"]),
+                       ("uv pip install --no-cache -r requirements/deploy.txt", ["deploy.txt"])]:
+        o = Installed()
+        _read_run(cmd, o)
+        assert sorted(o.req_files) == files and not o.uv_groups, cmd
+    o = Installed()
+    _read_run("uv sync --frozen", o)
+    assert o.uv_groups == {"dev"} and not o.req_files

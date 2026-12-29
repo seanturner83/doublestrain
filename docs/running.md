@@ -10,6 +10,17 @@ See the [README](../README.md) for the overview.
 - **Claude budget:** `--claude-budget USD` (scan default 5) stops claude calls once that
   much is spent. Anything left over stays unresolved, which grades like `reachable`. So a
   dead local tier can no longer quietly turn a free re-run into a claude bill.
+  When the budget runs out mid-run the remaining rows are judged without claude.
+  `doublestrain run` records `claude_spend` (with the count of calls not made) in
+  `summary.json`, prints a `BUDGET:` footer on stderr and exits 4; `doublestrain scan` puts
+  the same line at the top of its digest. Rerunning with a higher cap only asks for the
+  missing answers.
+- **Endpoint errors:** an endpoint tier retries a 429, a 5xx or a dropped connection with
+  backoff, and the usage ledger records the `http_status`. A 402 (out of credit) or 401 (bad
+  key) won't get better, so it stops the tier and the run: `doublestrain run` writes the
+  rows judged so far, says why in `summary.json` and exits 3; `doublestrain scan` and
+  `doublestrain drain` write no report and exit 3. Answers are cached, so rerunning the same
+  command only asks what's missing.
 - **Parallel rows:** `--workers N` (on `doublestrain run` and `doublestrain scan`) judges N rows at
   once; each row's cascade still runs in order, and results are written in input order.
   It pays off when an endpoint serves parallel requests (LM Studio: parallel slots with

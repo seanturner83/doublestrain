@@ -10451,6 +10451,67 @@
         "reachability": "not_reachable",
         "note": "YARD static-cache traversal requires running `yard server`; dev-only, not in production."
       }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-danbooru#242",
+      "facts": {
+        "package": "ruby",
+        "version": "3.3.2",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-132825"
+          ],
+          [
+            "ruby"
+          ]
+        ],
+        "advisory_summary": "[Ruby2Shell: the ruby runtime itself; ruby 3.3.2 from Dockerfile: RUBY_URL=https://cache.ruby-lang.org/pub/ruby/3.3/ruby-3.3.2.tar.gz] Heap buffer overflow in Ruby's case conversion of single-byte-encoded strings (Ruby2Shell) \u2014 A one-byte heap overflow in the interpreter's case-conversion routine for single-byte encodings: upcasing a \u00df writes two bytes where one was sized. Reached by String#upcase, #swapcase, #downcase(:fold) and #casecmp? (and their bang forms) on attacker-controlled text in ISO-8859-1, -2, -3, -4, -9, -10, -13, -14, -15, -16, Windows-1250, -1252, -1254 or -1257. UTF-8 strings take a separate routine and cannot reach it. The Ruby advisory and Veria Labs say default Rails and classic Sinatra applications reach it without authentication (the code path is not yet public; Veria Labs plans to publish RCE against stock Rails on 2026-11-25). The fix is the interpreter: upgrading the rails gem does nothing.",
+        "vuln_symbols": [
+          "upcase",
+          "swapcase",
+          "casecmp?",
+          "downcase",
+          "force_encoding",
+          "encode"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "3.3.14",
+          "3.4.13",
+          "4.0.10"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "Dockerfile: RUBY_URL=https://cache.ruby-lang.org/pub/ruby/3.3/ruby-3.3.2.tar.gz",
+          "exact": true,
+          "others": [
+            "lib/dtext_rb/Dockerfile: FROM ruby:3.3.2",
+            "Gemfile.lock: RUBY VERSION 3.3.2p78",
+            ".ruby-version: 3.3.2"
+          ],
+          "note": "",
+          "variant": ""
+        },
+        "reachability": "reachable",
+        "reach_source": "runtime-rule",
+        "reach_note": "production dependencies rails, railties: the Ruby advisory and Veria Labs: default Rails and classic Sinatra reach it unauthenticated (path not yet public)"
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "Framework-default pre-auth path: Rails 7.1.3.4 full (non-api_only, no api_only in config) stack includes Rack::MethodOverride (railties default_middleware_stack.rb 'use ::Rack::MethodOverride unless config.api_only'), not removed by app. Unauthenticated multipart POST with part name=\"_method\", Content-Type: text/plain; charset=ISO-8859-1, body 0xDF: rack@3.0.11 lib/rack/multipart/parser.rb:420-432, lib/rack/method_override.rb:36,49 (form_data? true for multipart) -> String#upcase on ISO-8859-1 string before routing/auth/CSRF.",
+        "confidence": "high",
+        "labelled_by": "claude-opus code read 2026-11-20, runtime blind label"
+      }
     }
   ]
 }

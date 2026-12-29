@@ -4956,6 +4956,64 @@
         "reachability": "not_reachable",
         "note": "arrayCopy/rawWrite ranges: snappy-java 1.1.10.5 is referenced only by kafka-clients SnappyCompression; Traccar's Kafka producers (EventForwarderKafka.java:36-42, PositionForwarderKafka) set no compression.type (default none) and never consume, and no other shipped class references org/xerial/snappy."
       }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-jv-traccar#114",
+      "facts": {
+        "package": "java",
+        "version": "21",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-114938"
+          ],
+          [
+            "java"
+          ]
+        ],
+        "advisory_summary": "[Java4Shell: the java runtime itself; java 21 from docker/Dockerfile.debian: FROM eclipse-temurin:21; floating 21 (docker/Dockerfile.debian: FROM eclipse-temurin:21): affected unless it was built after 2026-11-17 from 21.0.13.1 or later; host CPU: x86-64 with AVX-512 VBMI (not readable from the repo; ARM64 is not affected)] Heap overflow in HotSpot's AVX-512 Base64 decoding intrinsic (Java4Shell) \u2014 A memory-corruption bug in the x86-64 intrinsic HotSpot uses for java.util.Base64 decoding: a crafted Base64 string writes past the buffer it was given. It can crash the JVM, leak heap memory (keys, tokens) or, with an application-specific exploit, run code. Reached by Base64.getDecoder()/getUrlDecoder()/getMimeDecoder() .decode() and .wrap() on attacker-controlled input, including inside libraries: java-jwt and Apache Tomcat's Basic authentication decode request data before login, and default Keycloak, Jira, Confluence, Artifactory, Jenkins and PingFederate are reported exploitable unauthenticated. Only on x86-64 CPUs with AVX-512 VBMI (Intel Ice Lake and later Xeons, AMD Zen 4+); ARM64 is not affected. Workaround: -XX:-UseBASE64Intrinsics or -XX:UseAVX=2. Java 8 and 11 are not affected; the end-of-life feature releases 18-20, 22-24 and 26 were not assessed and are listed here as affected with no fix. GreyNoise reports exploitation attempts; not in KEV as of 2026-11-18.",
+        "vuln_symbols": [
+          "Base64.getDecoder",
+          "Base64.getUrlDecoder",
+          "Base64.getMimeDecoder",
+          "decode",
+          "wrap"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "21.0.13.1",
+          "17.0.21.1",
+          "25.0.5.1",
+          "27.0.1.1"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "docker/Dockerfile.debian: FROM eclipse-temurin:21",
+          "exact": false,
+          "others": [
+            "docker/Dockerfile.alpine: FROM eclipse-temurin:21-alpine",
+            "docker/Dockerfile.ubuntu: FROM eclipse-temurin:21",
+            "build.gradle: Java 17 (a build target, not the runtime)"
+          ],
+          "note": "floating 21 (docker/Dockerfile.debian: FROM eclipse-temurin:21): affected unless it was built after 2026-11-17 from 21.0.13.1 or later",
+          "variant": ""
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Traccar's own Base64 decoding goes through commons-codec, which is pure Java and not the HotSpot intrinsic: DataConverter.java:39-40 Base64.decodeBase64, used for HTTP Basic login (LoginService.java:69) and the StarLink protocol (StarLinkProtocolDecoder.java:211); TokenManager.java:20. There are no java.util.Base64 decoder calls in src/main. A classfile scan of every jar in traccar-other-6.8.0.zip (tracker-server.jar included) for Base64$Decoder turned up only paths that are off or outbound: Jetty BasicAuthenticator/SPNEGO (no Jetty security handler; Traccar does its own auth); Jetty's legacy MultiPartInputStreamParser (not the default parser, and no getParts/multipart use in src/main); Kafka/AWS/GCS/httpclient5 clients (outbound, server-trusted responses); POI agile-encryption/xmlbeans (Traccar only writes reports). nimbus-jose-jwt/oauth2-oidc-sdk use their own Base64 codec, and Jetty 11 websocket does not decode Sec-WebSocket-Key. No intrinsic flags in docker/. Medium because this rests on a negative scan of the dependencies.",
+        "confidence": "medium",
+        "labelled_by": "claude-opus code read 2026-11-20, runtime blind label"
+      }
     }
   ]
 }

@@ -32,6 +32,8 @@ from pathlib import Path
 
 from ..feeds import MODES as ENRICH_MODES, build_enrichment
 from ..judges import get_judge, preflight
+from ..judges.claude_code import SPEND as CLAUDE_SPEND, _budget as claude_budget
+from ..judges.local import halted
 from .. import accounting
 from ..reach import resolve_reachability
 from ..ssvc import Reachability, _coherent_cves, grade
@@ -155,6 +157,9 @@ def main(argv=None) -> int:
     ap.add_argument("--no-corroborate", action="store_true",
                     help="let a not_reachable from a model floors.toml marks `corroborate` settle alone "
                          "(default: a later split/shape/claude tier must agree; SSVC_CORROBORATE=0)")
+    ap.add_argument("--no-pair-over-reachable", action="store_true",
+                    help="keep an earlier tier's reachable as a veto: an escalated not_reachable is not held "
+                         "for its pair's second read (default: a confirmed pair settles; SSVC_PAIR_OVER_REACHABLE=0)")
     ap.add_argument("--escalate-disagreement", "--corroborate", action="store_true", help=argparse.SUPPRESS)
     args = ap.parse_args(argv)
     os.environ["SSVC_APP_CODE_EGRESS"] = args.egress
@@ -162,6 +167,8 @@ def main(argv=None) -> int:
         os.environ["SSVC_ESCALATE_DISAGREEMENT"] = "0"
     if args.no_corroborate:
         os.environ["SSVC_CORROBORATE"] = "0"
+    if args.no_pair_over_reachable:
+        os.environ["SSVC_PAIR_OVER_REACHABLE"] = "0"
     if not args.no_wait_on_limit:
         os.environ.setdefault("SSVC_CLAUDE_WAIT_ON_LIMIT", "1")
     if args.claude_budget is not None:
@@ -224,6 +231,8 @@ def main(argv=None) -> int:
     with open(run_dir / "results.jsonl", "w") as fh:
         try:
             for row in results:
+                if halted():   # this row and the rest would be judged without the tier: stop
+                    break
                 fh.write(json.dumps(row) + "\n")
                 fh.flush()
                 rows.append(row)
@@ -239,7 +248,8 @@ def main(argv=None) -> int:
     summary = score.summarise(rows)
     summary["run"] = {"judge": args.judge, "cases": [c["id"] for _, c in cases],
                       "cache": not args.no_cache, "dir": str(run_dir),
-                      "enrichment": enrich_prov}
+                      "enrichment": enrich_prov, "claude_spend": dict(CLAUDE_SPEND),
+                      **({"halted": halted(), "rows_written": len(rows)} if halted() else {})}
     summary["usage"] = accounting.totals()
     (run_dir / "summary.json").write_text(json.dumps(summary, indent=2))
     report = score.render(summary)
@@ -248,6 +258,16 @@ def main(argv=None) -> int:
     print(report)
     print("\n" + accounting.render(summary["usage"]))
     print(f"\nrun dir: {run_dir}")
+    if why := halted():
+        print(f"STOPPED after {len(rows)}/{len(tasks)} rows: {why}\n"
+              "answers so far are cached; rerun the same command once the tier is back", file=sys.stderr)
+        return 3
+    if over := CLAUDE_SPEND["over_budget"]:
+        # the budget is a cost cap, not a verdict: say what it cost in answers, and don't exit 0
+        print(f"BUDGET: claude budget ${claude_budget():.2f} spent after ${CLAUDE_SPEND['usd']:.2f}; {over} claude "
+              f"call{'s' if over != 1 else ''} not made, those rows judged without it (unresolved unless another tier "
+              f"settled them). Answers so far are cached: rerun with a higher --claude-budget", file=sys.stderr)
+        return 4
     return 0
 
 

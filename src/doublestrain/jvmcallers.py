@@ -354,6 +354,9 @@ def chains(repo, dependency: str, symbols, limit: int = 6):
     tgt = targets(g, dependency, symbols)
     if not tgt:
         return None
+    # Sets of strings iterate in a per-process order (hash randomisation), and the visit caps
+    # make discovery order decide which app methods are found: walk in sorted order, so the
+    # note (and the judges' cache salt on it) is the same on every run.
     def walk(dispatch: bool, prev: dict, apps: list):
         q = deque((t, 0) for t in prev)
         while q and len(prev) < MAX_VISIT:
@@ -373,17 +376,17 @@ def chains(repo, dependency: str, symbols, limit: int = 6):
                 keys |= {f"{s}#{m}" for s in subs.get(c, ()) if m not in g["cls"].get(s, [0, 0, 0, {}])[3]}
                 if dispatch:
                     keys |= {f"{s}#{m}" for s in _supers(g, c)}
-            for k in keys:
+            for k in sorted(keys):
                 for caller in rev.get(k, ()):
                     if caller not in prev:
                         prev[caller] = (c, m)
                         q.append((caller, d + 1))
 
-    prev, apps = {t: None for t in tgt}, []
+    prev, apps = {t: None for t in sorted(tgt)}, []
     walk(False, prev, apps)
     exact = len(apps)
     if len({a[0] for a in apps}) < limit:              # few direct paths: allow dispatch through supertypes
-        prev2, apps2 = {t: None for t in tgt}, []
+        prev2, apps2 = {t: None for t in sorted(tgt)}, []
         walk(True, prev2, apps2)
         for a in apps2:
             if a not in prev:

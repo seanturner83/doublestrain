@@ -976,6 +976,62 @@
         "reachability": "not_reachable",
         "note": "Requires Java native deserialization (ObjectInputStream) of attacker data; app code (guacamole, guacamole-ext, guacamole-common main) never uses ObjectInputStream, and no library in the WAR deserializes request data natively (only logback socket server/receiver, unused). Servlet-container session persistence is out of artifact and operator-local."
       }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-jv-guacamole#22",
+      "facts": {
+        "package": "java",
+        "version": "21",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-114938"
+          ],
+          [
+            "java"
+          ]
+        ],
+        "advisory_summary": "[Java4Shell: the java runtime itself; java 21 from Dockerfile: FROM tomcat:9-jdk21; floating 21 (Dockerfile: FROM tomcat:9-jdk21): affected unless it was built after 2026-11-17 from 21.0.13.1 or later; host CPU: x86-64 with AVX-512 VBMI (not readable from the repo; ARM64 is not affected)] Heap overflow in HotSpot's AVX-512 Base64 decoding intrinsic (Java4Shell) \u2014 A memory-corruption bug in the x86-64 intrinsic HotSpot uses for java.util.Base64 decoding: a crafted Base64 string writes past the buffer it was given. It can crash the JVM, leak heap memory (keys, tokens) or, with an application-specific exploit, run code. Reached by Base64.getDecoder()/getUrlDecoder()/getMimeDecoder() .decode() and .wrap() on attacker-controlled input, including inside libraries: java-jwt and Apache Tomcat's Basic authentication decode request data before login, and default Keycloak, Jira, Confluence, Artifactory, Jenkins and PingFederate are reported exploitable unauthenticated. Only on x86-64 CPUs with AVX-512 VBMI (Intel Ice Lake and later Xeons, AMD Zen 4+); ARM64 is not affected. Workaround: -XX:-UseBASE64Intrinsics or -XX:UseAVX=2. Java 8 and 11 are not affected; the end-of-life feature releases 18-20, 22-24 and 26 were not assessed and are listed here as affected with no fix. GreyNoise reports exploitation attempts; not in KEV as of 2026-11-18.",
+        "vuln_symbols": [
+          "Base64.getDecoder",
+          "Base64.getUrlDecoder",
+          "Base64.getMimeDecoder",
+          "decode",
+          "wrap"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "21.0.13.1",
+          "17.0.21.1",
+          "25.0.5.1",
+          "27.0.1.1"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "Dockerfile: FROM tomcat:9-jdk21",
+          "exact": false,
+          "others": [
+            "Dockerfile: FROM maven:3-eclipse-temurin-21"
+          ],
+          "note": "floating 21 (Dockerfile: FROM tomcat:9-jdk21): affected unless it was built after 2026-11-17 from 21.0.13.1 or later",
+          "variant": ""
+        }
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "Webapp itself does not use java.util.Base64 decoding: it decodes HTTP Basic in POST /api/tokens and tunnel blobs with Guava BaseEncoding (guacamole/.../rest/auth/TokenRESTService.java:98, tunnel/OutputStreamInterceptingFilter.java:130), which is pure Java, and a class-constant grep of guacamole-1.6.0.war finds java.util.Base64 only as the Encoder (GuacamoleHTTPTunnelServlet) and in jersey-client. The likely pre-auth route is the container: Dockerfile:77 FROM tomcat:9-jdk21 serves the JSR-356 WebSocket tunnel (tunnel/websocket/WebSocketTunnelModule.java), and Tomcat's UpgradeUtil.validateKey Base64-decodes the client's Sec-WebSocket-Key during the handshake (confirmed in tomcat-embed-websocket 10.1.41; I assumed the current floating Tomcat 9.0.x carries the same check, since Tomcat 9 is not in the workspace). Opt-in extensions also decode (vault-ksm KsmAttributeService.java:219 java.util.Base64, admin config). No XX flags in Dockerfile/guacamole-docker. Hard row: I chose reachable because I'm unsure.",
+        "confidence": "low",
+        "labelled_by": "claude-opus code read 2026-11-20, runtime blind label"
+      }
     }
   ]
 }

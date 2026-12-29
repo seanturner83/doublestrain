@@ -1,6 +1,9 @@
 """jvmcallers: who calls the advisory's code, from the release's bytecode (jv2's one miss)."""
 import io
+import os
 import struct
+import subprocess
+import sys
 import tarfile
 import zipfile
 
@@ -81,6 +84,32 @@ def test_chain_through_a_library_the_app_calls(tmp_path, monkeypatch):
     # nothing in the app reaches a method only bcprov itself calls
     assert "no method of the app's own classes reaches them" in jvmcallers.callers_note(
         str(repo), "maven", "org.bc:bcprov", "1.80", ["ASN1InputStream.readObject"])
+
+
+def test_callers_note_is_the_same_under_every_hash_seed(tmp_path):
+    """The walk used to iterate a set of "owner#method" keys, so the order callers were found in,
+    and under the visit caps which app methods were found at all, changed with the process's hash
+    seed. The note text is a cache salt for every tier that reads it: the 2026-11-21 replays
+    re-asked Wafer and claude on 139 maven rows for that alone, and the verdicts moved."""
+    lib = {"META-INF/maven/org.x/lib/pom.properties": "groupId=org.x\nartifactId=lib\nversion=1.0\n",
+           "org/x/T.class": _class("org/x/T", methods=[("m", [])])}
+    app = {}
+    for i in range(6):
+        lib[f"org/x/S{i}.class"] = _class(f"org/x/S{i}", sup="org/x/T")
+        app[f"BOOT-INF/classes/com/app/A{i}.class"] = _class(f"com/app/A{i}", methods=[("run", [(f"org/x/S{i}", "m", "virtual")])])
+    app["BOOT-INF/lib/lib-1.0.jar"] = _jar(lib)
+    art = tmp_path / "app.jar"; art.write_bytes(_jar(app))
+    repo = tmp_path / "repo"; repo.mkdir()
+    code = ("import sys; from doublestrain import jvmcallers, jvmjars; "
+            f"jvmjars.register({str(repo)!r}, {{'paths': [{str(art)!r}], 'identify': False}}); "
+            f"print(jvmcallers.callers_note({str(repo)!r}, 'maven', 'org.x:lib', '1.0', ['T.m']))")
+    notes = set()
+    for seed in ("0", "1", "2", "3"):
+        env = {**os.environ, "PYTHONHASHSEED": seed, "SSVC_JUDGE_CACHE": str(tmp_path / f"cache{seed}")}
+        out = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, timeout=120)
+        assert out.returncode == 0, out.stderr
+        notes.add(out.stdout)
+    assert len(notes) == 1 and "A0.run [app]" in next(iter(notes)) and "A5.run [app]" in next(iter(notes))
 
 
 def test_hostile_class_files_are_skipped():

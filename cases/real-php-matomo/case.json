@@ -1099,6 +1099,166 @@
         "confidence": "high",
         "labelled_by": "claude-opus code read 2026-11-05 (blind to judge verdicts; agent-labelled; php2)"
       }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-php-matomo#24",
+      "facts": {
+        "package": "php",
+        "version": "7.2",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-129289"
+          ],
+          [
+            "php"
+          ]
+        ],
+        "advisory_summary": "[PHP-FPM request smuggling: the php runtime itself; php 7.2 from composer.json: config.platform.php 7.2.9 (a resolution target, not the runtime); floating 7.2 (composer.json: config.platform.php 7.2.9 (a resolution target, not the runtime)): no fixed release on this line, move to 8.2.36, 8.3.37, 8.4.28, 8.5.13] PHP-FPM request smuggling on a reused FastCGI connection runs attacker PHP code \u2014 Unread request-body bytes left on a FastCGI connection the front end reuses form a second request the front end never sent, and an unauthenticated attacker can run their own PHP code. Needs both: PHP-FPM behind a front end that keeps FastCGI connections open (nginx `fastcgi_keep_conn on`, opt-in; Apache mod_proxy_fcgi `enablereuse=on`, opt-in; HAProxy fcgi-app `option keep-conn`), and an application path that opens php://input and returns without reading the body fully. mod_php, the CLI and FrankenPHP are not FPM. Fixed in 8.5.13, 8.4.28, 8.3.37 and 8.2.36 (19 November); 8.1 and older are end of life and not assessed by the vendor, listed here as affected with no fix.",
+        "vuln_symbols": [
+          "fastcgi_keep_conn",
+          "keepalive",
+          "fastcgi_pass",
+          "php-fpm"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "8.2.36",
+          "8.3.37",
+          "8.4.28",
+          "8.5.13"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "composer.json: config.platform.php 7.2.9 (a resolution target, not the runtime)",
+          "exact": false,
+          "others": [],
+          "note": "floating 7.2 (composer.json: config.platform.php 7.2.9 (a resolution target, not the runtime)): no fixed release on this line, move to 8.2.36, 8.3.37, 8.4.28, 8.5.13",
+          "variant": ""
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Re-review after the advisory's corrected preconditions (FastCGI connection reuse AND an unread php://input path): Cond 1 (FPM + FastCGI connection reuse): the checkout ships no production Dockerfile/compose/nginx config; grep for keep_conn/enablereuse/keep-conn/fastcgi_pass/proxy_fcgi over the repo finds nothing. The only server config is the DDEV dev env (.ddev/config.yaml:5 webserver_type apache-fpm, php 7.2; .ddev/apache/apache-site.conf:1-99 has no ProxyPass/enablereuse), which is a local dev setup and still shows no reuse. FPM is acknowledged as a supported deployment (plugins/Diagnostics/Diagnostic/PhpInformational.php:54-63 warns about FPM and links the external matomo-nginx config), but nothing in the checkout documents fastcgi_keep_conn or enablereuse=on, so connection reuse is not part of the documented default. Cond 2 (path leaving php://input partly read): the only php://input reads in core/plugins are full reads with file_get_contents: core/Request/AuthenticationToken.php:80 (tracker requests, reads the whole body before checking for JSON) and plugins/BulkTracking/Tracker/Requests.php:55 (bulk tracking raw body). Matomo does not use Symfony Request (no createFromGlobals or getContent(true) in core/plugins). symfony/http-foundation 5.4.48 Request.php:1576 opens a stream only for getContent(true), which Matomo never calls, and symfony/console Cursor.php:30 is CLI only. No route opens the stream and stops early. Both conditions fail on the evidence. Medium rather than high because the external matomo-nginx config is linked but not in the checkout, so I could not inspect it. Checked off-repo: matomo-nginx sites-available/matomo.conf uses plain fastcgi_pass to the FPM socket, no keep_conn or keepalive. [was reachable/low]",
+        "confidence": "medium",
+        "labelled_by": "claude-opus blind code read 2026-11-21 (labels-fpm; off-repo front-end configs checked by hand)"
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-php-matomo#25",
+      "facts": {
+        "package": "php",
+        "version": "7.2",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-115560"
+          ],
+          [
+            "php"
+          ]
+        ],
+        "advisory_summary": "[PHP session serializer mismatch: the php runtime itself; php 7.2 from composer.json: config.platform.php 7.2.9 (a resolution target, not the runtime); floating 7.2 (composer.json: config.platform.php 7.2.9 (a resolution target, not the runtime)): no fixed release on this line, move to 8.2.36, 8.3.37, 8.4.28, 8.5.13] Session serialize-handler mismatch with upload progress leads to RCE \u2014 With session.serialize_handler set to php_binary or php_serialize and switched to php by ini_set() before session_start(), session upload progress (on by default) lets an attacker plant serialized data that is unserialized as PHP objects. Mitigation: session.upload_progress.enabled=0. Fixed in 8.5.13, 8.4.28, 8.3.37 and 8.2.36; 8.1 and older are end of life and not assessed by the vendor, listed here as affected with no fix.",
+        "vuln_symbols": [
+          "session.serialize_handler",
+          "ini_set",
+          "session_start",
+          "php_serialize",
+          "php_binary",
+          "upload_progress"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "8.2.36",
+          "8.3.37",
+          "8.4.28",
+          "8.5.13"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "composer.json: config.platform.php 7.2.9 (a resolution target, not the runtime)",
+          "exact": false,
+          "others": [],
+          "note": "floating 7.2 (composer.json: config.platform.php 7.2.9 (a resolution target, not the runtime)): no fixed release on this line, move to 8.2.36, 8.3.37, 8.4.28, 8.5.13",
+          "variant": ""
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Matomo uses native sessions (core/Session.php -> libs/Zend/Session.php:483 session_start) and does switch handlers, but the other way round: core/Session.php:102-103 sets serialize_handler php -> php_serialize, never to php as the advisory requires. Also, once installed it reads sessions from its own DbTable save handler (core/Session.php:105-109) under its own cookie name (:71 ini_set session.name), while rfc1867 upload progress writes through the php.ini save handler/save_path under the ini session.name before any script runs, so planted progress data never reaches Matomo's session reader. Pre-install it uses files under its own tmp/sessions path (:87-94) with no handler switch. Hard row: a real handler mismatch exists, just not the exploitable one.",
+        "confidence": "medium",
+        "labelled_by": "claude-opus code read 2026-11-20, runtime blind label"
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-php-matomo#26",
+      "facts": {
+        "package": "php",
+        "version": "7.2",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-109618",
+            "CVE-2026-109619"
+          ],
+          [
+            "php"
+          ]
+        ],
+        "advisory_summary": "[PHP2Shell: the php runtime itself; php 7.2 from composer.json: config.platform.php 7.2.9 (a resolution target, not the runtime); floating 7.2 (composer.json: config.platform.php 7.2.9 (a resolution target, not the runtime)): no fixed release on this line, move to 8.2.35, 8.3.36, 8.4.27, 8.5.12] PHP2Shell: memory corruption in request parsing and session upload progress (in CISA KEV) \u2014 Two October bugs, both in CISA's Known Exploited Vulnerabilities catalog: CVE-2026-109618 is reached by request bodies with no usable declared length and floods of header lines; CVE-2026-109619 by a request that dies mid-way while session upload progress is on (the default). Fixed in 8.5.12, 8.4.27, 8.3.36 and 8.2.35. Interim for 109618 only: memory_limit=-1. 8.1 and older are end of life and not assessed by the vendor, listed here as affected with no fix.",
+        "vuln_symbols": [
+          "upload_progress",
+          "session_start"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "8.2.35",
+          "8.3.36",
+          "8.4.27",
+          "8.5.12"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "composer.json: config.platform.php 7.2.9 (a resolution target, not the runtime)",
+          "exact": false,
+          "others": [],
+          "note": "floating 7.2 (composer.json: config.platform.php 7.2.9 (a resolution target, not the runtime)): no fixed release on this line, move to 8.2.35, 8.3.36, 8.4.27, 8.5.12",
+          "variant": ""
+        }
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "Any web SAPI (FPM or mod_php) runs PHP's request/body parsing on every request, including unauthenticated tracker endpoints matomo.php/piwik.php and index.php (109618). Nothing in the repo sets memory_limit=-1 or session.upload_progress.enabled=0 (grep over core/ plugins/ config/ .ddev finds no upload_progress), so an aborted multipart request carrying PHP_SESSION_UPLOAD_PROGRESS reaches 109619. PHP 7.2 line (composer config.platform) has no fix.",
+        "confidence": "high",
+        "labelled_by": "claude-opus code read 2026-11-20, runtime blind label"
+      }
     }
   ]
 }

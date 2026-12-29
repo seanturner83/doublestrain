@@ -2655,6 +2655,166 @@
         "confidence": "high",
         "labelled_by": "claude-opus code read 2026-11-05 (blind to judge verdicts; agent-labelled; php3)"
       }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-php-linkace#58",
+      "facts": {
+        "package": "php",
+        "version": "",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-129289"
+          ],
+          [
+            "php"
+          ]
+        ],
+        "advisory_summary": "[PHP-FPM request smuggling: the php runtime itself; php (version unknown) from no pin; php version not pinned anywhere in the repo: affected unless it runs 8.2.36, 8.3.37, 8.4.28, 8.5.13 or later on its line] PHP-FPM request smuggling on a reused FastCGI connection runs attacker PHP code \u2014 Unread request-body bytes left on a FastCGI connection the front end reuses form a second request the front end never sent, and an unauthenticated attacker can run their own PHP code. Needs both: PHP-FPM behind a front end that keeps FastCGI connections open (nginx `fastcgi_keep_conn on`, opt-in; Apache mod_proxy_fcgi `enablereuse=on`, opt-in; HAProxy fcgi-app `option keep-conn`), and an application path that opens php://input and returns without reading the body fully. mod_php, the CLI and FrankenPHP are not FPM. Fixed in 8.5.13, 8.4.28, 8.3.37 and 8.2.36 (19 November); 8.1 and older are end of life and not assessed by the vendor, listed here as affected with no fix.",
+        "vuln_symbols": [
+          "fastcgi_keep_conn",
+          "keepalive",
+          "fastcgi_pass",
+          "php-fpm"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "8.2.36",
+          "8.3.37",
+          "8.4.28",
+          "8.5.13"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "",
+          "exact": false,
+          "others": [],
+          "note": "php version not pinned anywhere in the repo: affected unless it runs 8.2.36, 8.3.37, 8.4.28, 8.5.13 or later on its line",
+          "variant": ""
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Re-review after the advisory's corrected preconditions (FastCGI connection reuse AND an unread php://input path): Cond1 fails: documented production deployment (docker-compose.production.yml:5 image linkace/linkace; .deploystack/docker-compose.yml:19) is built from resources/docker/dockerfiles/release-base.Dockerfile:1 php:8.4-fpm-alpine (so FPM, 8.4 line, version unpinned) with Caddy copied in (release-base.Dockerfile:14 caddy:2) and run side by side by supervisord (resources/docker/supervisord.ini:10-11 php-fpm, :19-20 caddy). The only FastCGI client is Caddy: resources/docker/Caddyfile:10 and ssl.Caddyfile:10 use plain `php_fastcgi host:9000` with no transport options. Caddy's fastcgi transport dials a fresh connection per request and sends FCGI_BEGIN_REQUEST with flags 0 (no FCGI_KEEP_CONN), so FPM closes the connection after each response; Caddy has no FastCGI keepalive/pooling option (keepalive settings apply only to its http transport). No nginx/Apache/HAProxy FastCGI config exists in the repo (grep for fastcgi/keep_conn/enablereuse finds only the Caddyfiles); the Helm chart's nginx ingress (deploy/linkace/values.yaml:72) is an HTTP proxy to the container, not a FastCGI client. Cond2 would likely hold (any route receiving a body with a content type PHP does not parse and Laravel never reads via Request::getContent, symfony Request.php getContent uses php://input), but is moot. Medium rather than high: Caddy behaviour cited from known upstream source, not a local copy, and the caddy:2 tag is unpinned. Checked off-repo: Caddy's FastCGI client (modules/caddyhttp/reverseproxy/fastcgi) dials per request and closes the connection; keepAlive is an unimplemented TODO. [was reachable/high]",
+        "confidence": "medium",
+        "labelled_by": "claude-opus blind code read 2026-11-21 (labels-fpm; off-repo front-end configs checked by hand)"
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-php-linkace#59",
+      "facts": {
+        "package": "php",
+        "version": "",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-115560"
+          ],
+          [
+            "php"
+          ]
+        ],
+        "advisory_summary": "[PHP session serializer mismatch: the php runtime itself; php (version unknown) from no pin; php version not pinned anywhere in the repo: affected unless it runs 8.2.36, 8.3.37, 8.4.28, 8.5.13 or later on its line] Session serialize-handler mismatch with upload progress leads to RCE \u2014 With session.serialize_handler set to php_binary or php_serialize and switched to php by ini_set() before session_start(), session upload progress (on by default) lets an attacker plant serialized data that is unserialized as PHP objects. Mitigation: session.upload_progress.enabled=0. Fixed in 8.5.13, 8.4.28, 8.3.37 and 8.2.36; 8.1 and older are end of life and not assessed by the vendor, listed here as affected with no fix.",
+        "vuln_symbols": [
+          "session.serialize_handler",
+          "ini_set",
+          "session_start",
+          "php_serialize",
+          "php_binary",
+          "upload_progress"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "8.2.36",
+          "8.3.37",
+          "8.4.28",
+          "8.5.13"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "",
+          "exact": false,
+          "others": [],
+          "note": "php version not pinned anywhere in the repo: affected unless it runs 8.2.36, 8.3.37, 8.4.28, 8.5.13 or later on its line",
+          "variant": ""
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Laravel session store (config/session.php:21 driver file) never calls PHP session_start; no session_start / ini_set('session.serialize_handler') / NativeSessionStorage in app/ bootstrap/ config/ public/ routes/ resources/, and resources/docker/php/php.ini sets no serialize_handler. Only session_start in locked deps is phpseclib 3.0.46 Crypt/Random.php:94 CSPRNG-less fallback (no handler switch). The handler-switch precondition never occurs.",
+        "confidence": "high",
+        "labelled_by": "claude-opus code read 2026-11-20, runtime blind label"
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-php-linkace#60",
+      "facts": {
+        "package": "php",
+        "version": "",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-109618",
+            "CVE-2026-109619"
+          ],
+          [
+            "php"
+          ]
+        ],
+        "advisory_summary": "[PHP2Shell: the php runtime itself; php (version unknown) from no pin; php version not pinned anywhere in the repo: affected unless it runs 8.2.35, 8.3.36, 8.4.27, 8.5.12 or later on its line] PHP2Shell: memory corruption in request parsing and session upload progress (in CISA KEV) \u2014 Two October bugs, both in CISA's Known Exploited Vulnerabilities catalog: CVE-2026-109618 is reached by request bodies with no usable declared length and floods of header lines; CVE-2026-109619 by a request that dies mid-way while session upload progress is on (the default). Fixed in 8.5.12, 8.4.27, 8.3.36 and 8.2.35. Interim for 109618 only: memory_limit=-1. 8.1 and older are end of life and not assessed by the vendor, listed here as affected with no fix.",
+        "vuln_symbols": [
+          "upload_progress",
+          "session_start"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "8.2.35",
+          "8.3.36",
+          "8.4.27",
+          "8.5.12"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "",
+          "exact": false,
+          "others": [],
+          "note": "php version not pinned anywhere in the repo: affected unless it runs 8.2.35, 8.3.36, 8.4.27, 8.5.12 or later on its line",
+          "variant": ""
+        }
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "Web SAPI is PHP-FPM behind Caddy (Caddyfile:10, supervisord.ini:10-20), so every HTTP request body/header is parsed by PHP (109618). resources/docker/php/php.ini:13-15 sets memory_limit=256M (not the -1 interim) and post/upload 20M, and does not disable session.upload_progress (default on), so a multipart upload carrying PHP_SESSION_UPLOAD_PROGRESS that aborts mid-way reaches 109619 regardless of Laravel's own session handling.",
+        "confidence": "high",
+        "labelled_by": "claude-opus code read 2026-11-20, runtime blind label"
+      }
     }
   ]
 }

@@ -232,14 +232,44 @@ def requirement_files(repo: Path) -> list[Path]:
     return [f for f in files if f.is_file() and not f.is_symlink()]
 
 
+_PRODNAME = re.compile(r"(^|[-_.])(deploy|deployment|prod|production)($|[-_.])", re.I)
+_INCLUDE = re.compile(r"^\s*(?:-r|--requirement|-c|--constraint)[=\s]+(\S+)", re.M)
+
+
+def production_files(files: list[Path]) -> set[Path] | None:
+    """The requirements files a deploy-named one (requirements/deploy.txt, prod.txt) makes
+    production: it and what it includes with -r/-c, transitively. None when no file is named
+    for deployment. Such a file is the project saying what production installs: the others
+    (one app's docker.txt, the docker-compose dev image's ipdb/pdbpp; another's dev.txt,
+    pip.txt) are not production even when a Dockerfile installs them."""
+    named = [f for f in files if _PRODNAME.search(f.stem.replace("requirements", ""))]
+    if not named:
+        return None
+    by = {f.resolve(): f for f in files}
+    keep, todo = set(), list(named)
+    while todo:
+        f = todo.pop()
+        if f in keep:
+            continue
+        keep.add(f)
+        try:
+            text = f.read_text(errors="replace")
+        except OSError:
+            continue
+        todo += [by[q] for m in _INCLUDE.finditer(text) if (q := (f.parent / m.group(1)).resolve()) in by]
+    return keep
+
+
 def _requirements(files: list[Path], root: Path | None = None) -> Lock:
     pkgs: dict[str, Pkg] = {}
     via: dict[str, set[str]] = {}            # child id -> parent names ("-r" = direct)
     prod, dev = set(), set()
     any_via = False
     installed = imagedeps.installed(root).req_closure(files) if root else set()
+    named = production_files(files)
     for f in files:
-        is_dev = bool(_DEV.search(f.stem.replace("requirements", ""))) and f.name not in installed
+        is_dev = (f not in named if named is not None
+                  else bool(_DEV.search(f.stem.replace("requirements", ""))) and f.name not in installed)
         lines = f.read_text(errors="replace").splitlines()
         joined, buf = [], ""
         for ln in lines:                      # join backslash continuations
@@ -284,7 +314,11 @@ def _requirements(files: list[Path], root: Path | None = None) -> Lock:
                 (roots_d if child in dev and child not in prod else roots_p).add(child)
             for par in parents - {"-r"}:
                 for pid in names.get(par, []):
-                    edges.setdefault(pid, set()).add(child)
+                    # an edge into a package only dev files pin was seen in a dev file's
+                    # context (a dev.txt: sqlalchemy -> sqlalchemy2-stubs -> mypy):
+                    # a pinned production file installs its own pins, not that child
+                    if child in prod or child not in dev:
+                        edges.setdefault(pid, set()).add(child)
         prod, dev = roots_p, roots_d
     return Lock("requirements", pkgs, {k: tuple(sorted(v)) for k, v in edges.items()}, prod, dev - prod)
 
@@ -312,8 +346,10 @@ def _declared_pins(root: Path) -> dict[str, str]:
         lines = [s for s in proj.get("dependencies") or [] if isinstance(s, str)]
     except (OSError, ValueError):
         lines = []
-    for f in requirement_files(root):
-        if not _DEV.search(f.stem.replace("requirements", "")):
+    files = requirement_files(root)
+    named = production_files(files)
+    for f in files:
+        if (f in named) if named is not None else not _DEV.search(f.stem.replace("requirements", "")):
             lines += f.read_text(errors="replace").splitlines()
     for ln in lines:
         if (m := _PIN.match(ln)) and not ln.lstrip().startswith("#"):

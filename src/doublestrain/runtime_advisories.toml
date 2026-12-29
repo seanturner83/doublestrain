@@ -1,0 +1,162 @@
+# Advisories against a language runtime itself (runtimes.py): OSV indexes libraries, not the
+# interpreter, so these are curated by hand from the vendor's advisory and the write-ups it
+# cites. Each `affected` range is [introduced, fixed), or [introduced, until) for a line with no
+# fixed release.
+# `default_reachable`: per OSV ecosystem, dependencies the advisory says reach the bug in their
+# default configuration; a production dependency on one makes the row reachable by rule.
+# `sapi` (php) / `vm` (java): the SAPIs or VMs the bug is in; a production image naming another drops the row.
+# `requires`: a condition no repo can show (the host's CPU), stated in the row for the reader.
+# `alpine_fixed` (openssh): the fixed apk package per Alpine branch.
+
+[[advisory]]
+ids = ["CVE-2026-132825"]
+name = "Ruby2Shell"
+runtime = "ruby"
+published = "2026-11-18"
+severity = "CRITICAL"
+summary = "Heap buffer overflow in Ruby's case conversion of single-byte-encoded strings (Ruby2Shell)"
+details = """A one-byte heap overflow in the interpreter's case-conversion routine for single-byte \
+encodings: upcasing a ß writes two bytes where one was sized. Reached by String#upcase, #swapcase, \
+#downcase(:fold) and #casecmp? (and their bang forms) on attacker-controlled text in ISO-8859-1, -2, \
+-3, -4, -9, -10, -13, -14, -15, -16, Windows-1250, -1252, -1254 or -1257. UTF-8 strings take a \
+separate routine and cannot reach it. The Ruby advisory and Veria Labs say default Rails and classic \
+Sinatra applications reach it without authentication (the code path is not yet public; Veria Labs \
+plans to publish RCE against stock Rails on 2026-11-25). The fix is the interpreter: upgrading the \
+rails gem does nothing."""
+symbols = ["upcase", "swapcase", "casecmp?", "downcase", "force_encoding", "encode"]
+references = ["https://equixly.com/blog/2026/11/19/ruby2shell-pre-auth-heap-overflow-in-ruby/",
+              "https://watchtowr.com/intelligence/ruby-cve-2026-132825-faq/"]
+affected = [
+    { introduced = "2.4.0", until = "3.3.0" },      # 2.4 - 3.2: end of life, no fix
+    { introduced = "3.3.0", fixed = "3.3.14" },
+    { introduced = "3.4.0", fixed = "3.4.13" },
+    { introduced = "4.0.0", fixed = "4.0.10" },
+]
+default_reachable = { RubyGems = ["rails", "railties", "sinatra"], note = "the Ruby advisory and Veria Labs: default Rails and classic Sinatra reach it unauthenticated (path not yet public)" }
+
+[[advisory]]
+ids = ["CVE-2026-114938"]
+name = "Java4Shell"
+runtime = "java"
+published = "2026-11-17"
+severity = "CRITICAL"
+summary = "Heap overflow in HotSpot's AVX-512 Base64 decoding intrinsic (Java4Shell)"
+details = """A memory-corruption bug in the x86-64 intrinsic HotSpot uses for java.util.Base64 \
+decoding: a crafted Base64 string writes past the buffer it was given. It can crash the JVM, leak \
+heap memory (keys, tokens) or, with an application-specific exploit, run code. Reached by \
+Base64.getDecoder()/getUrlDecoder()/getMimeDecoder() .decode() and .wrap() on attacker-controlled \
+input, including inside libraries: java-jwt and Apache Tomcat's Basic authentication decode \
+request data before login, and default Keycloak, Jira, Confluence, Artifactory, Jenkins and \
+PingFederate are reported exploitable unauthenticated. Only on x86-64 CPUs with AVX-512 VBMI \
+(Intel Ice Lake and later Xeons, AMD Zen 4+); ARM64 is not affected. Workaround: \
+-XX:-UseBASE64Intrinsics or -XX:UseAVX=2. Java 8 and 11 are not affected (except Oracle's Java SE 8 \
+Enterprise Performance Pack, fixed in 8u513-perf); the end-of-life \
+feature releases 18-20, 22-24 and 26 were not assessed and are listed here as affected with no fix. GreyNoise reports \
+exploitation attempts with no successful intrusion; not in KEV as of 2026-11-21."""
+symbols = ["Base64.getDecoder", "Base64.getUrlDecoder", "Base64.getMimeDecoder", "decode", "wrap"]
+requires = "host CPU: x86-64 with AVX-512 VBMI (not readable from the repo; ARM64 is not affected)"
+vm = ["hotspot"]        # a HotSpot intrinsic: an OpenJ9 (IBM Semeru) image drops the row
+references = ["https://www.tenable.com/blog/java4shell-cve-2026-114938-frequently-asked-questions-about-openjdk-rce-vulnerability",
+              "https://adoptium.net/news/2026/11/temurin-november-2026-cspu-java4shell"]
+affected = [
+    { introduced = "17.0.6", fixed = "17.0.21.1" },
+    { introduced = "21.0.0", fixed = "21.0.13.1" },
+    { introduced = "25.0.0", fixed = "25.0.5.1" },
+    { introduced = "27.0.0", fixed = "27.0.1.1" },
+    # end-of-life feature releases carry the same intrinsic; not assessed by OpenJDK, listed as affected with no fix
+    { introduced = "18.0.0", until = "21.0.0" },
+    { introduced = "22.0.0", until = "25.0.0" },
+    { introduced = "26.0.0", until = "27.0.0" },
+]
+default_reachable = { Maven = ["com.auth0:java-jwt"], note = "Tenable/Calif: java-jwt decodes request data before login" }
+
+[[advisory]]
+ids = ["CVE-2026-129289"]
+name = "PHP-FPM request smuggling"
+runtime = "php"
+published = "2026-11-19"
+severity = "CRITICAL"
+sapi = ["fpm"]
+summary = "PHP-FPM request smuggling on a reused FastCGI connection runs attacker PHP code"
+details = """Unread request-body bytes left on a FastCGI connection the front end reuses form a \
+second request the front end never sent, and an unauthenticated attacker can run their own PHP \
+code. Needs both: PHP-FPM behind a front end that keeps FastCGI connections open (nginx \
+`fastcgi_keep_conn on`, opt-in; Apache mod_proxy_fcgi `enablereuse=on`, opt-in; HAProxy fcgi-app \
+`option keep-conn`), and an application path that opens php://input and returns without reading \
+the body fully. mod_php, the CLI and FrankenPHP are not FPM. Fixed in 8.5.13, 8.4.28, \
+8.3.37 and 8.2.36 (19 November); 8.1 and older are end of life and not assessed by the vendor, \
+listed here as affected with no fix."""
+symbols = ["fastcgi_keep_conn", "enablereuse", "keep-conn", "fastcgi_pass", "php-fpm", "php://input"]
+references = ["https://dev.to/damiano_builds/phps-november-security-release-18-cves-one-request-and-the-fastcgi-connection-that-never-closed-4n3h",
+              "https://phparch.com/blog/phps-november-security-release-seven-critical-fixes-explained"]
+affected = [
+    { introduced = "5.3.3", until = "8.2.0" },
+    { introduced = "8.2.0", fixed = "8.2.36" },
+    { introduced = "8.3.0", fixed = "8.3.37" },
+    { introduced = "8.4.0", fixed = "8.4.28" },
+    { introduced = "8.5.0", fixed = "8.5.13" },
+]
+
+[[advisory]]
+ids = ["CVE-2026-115560"]
+name = "PHP session serializer mismatch"
+runtime = "php"
+published = "2026-11-19"
+severity = "CRITICAL"
+summary = "Session serialize-handler mismatch with upload progress leads to RCE"
+details = """With session.serialize_handler set to php_binary or php_serialize and switched to php \
+by ini_set() before session_start(), session upload progress (on by default) lets an attacker \
+plant serialized data that is unserialized as PHP objects. Mitigation: \
+session.upload_progress.enabled=0. Fixed in 8.5.13, 8.4.28, 8.3.37 and 8.2.36; 8.1 and older are \
+end of life and not assessed by the vendor, listed here as affected with no fix."""
+symbols = ["session.serialize_handler", "ini_set", "session_start", "php_serialize", "php_binary", "upload_progress"]
+references = ["https://www.aikido.dev/blog/php-security-release-19-november-2026-cve-2026-115560",
+              "https://watchtowr.com/intelligence/php-cve-2026-115560-faq/"]
+affected = [
+    { introduced = "5.4.0", until = "8.2.0" },
+    { introduced = "8.2.0", fixed = "8.2.36" },
+    { introduced = "8.3.0", fixed = "8.3.37" },
+    { introduced = "8.4.0", fixed = "8.4.28" },
+    { introduced = "8.5.0", fixed = "8.5.13" },
+]
+
+[[advisory]]
+ids = ["CVE-2026-109618", "CVE-2026-109619"]
+name = "PHP2Shell"
+runtime = "php"
+published = "2026-10-22"
+severity = "CRITICAL"
+summary = "PHP2Shell: memory corruption in request parsing and session upload progress (in CISA KEV)"
+details = """Two October bugs, both in CISA's Known Exploited Vulnerabilities catalog: \
+CVE-2026-109618 is reached by request bodies with no usable declared length and floods of header \
+lines; CVE-2026-109619 by a request that dies mid-way while session upload progress is on (the \
+default). Fixed in 8.5.12, 8.4.27, 8.3.36 and 8.2.35. Interim for 109618 only: memory_limit=-1. \
+8.1 and older are end of life and not assessed by the vendor, listed here as affected with no fix."""
+symbols = ["upload_progress", "session_start"]
+references = ["https://www.ox.security/blog/the-2026-vulnpocalypse-hits-php-four-critical-rces-but-how-dangerous-are-they/",
+              "https://thecybersecguru.com/news/php-security-release-19-november-2026/"]
+affected = [
+    { introduced = "5.4.0", until = "8.2.0" },
+    { introduced = "8.2.0", fixed = "8.2.35" },
+    { introduced = "8.3.0", fixed = "8.3.36" },
+    { introduced = "8.4.0", fixed = "8.4.27" },
+    { introduced = "8.5.0", fixed = "8.5.12" },
+]
+
+[[advisory]]
+ids = ["CVE-2026-123158"]
+name = "SSHole"
+runtime = "openssh"
+published = "2026-11-05"
+severity = "HIGH"
+summary = "OpenSSH on musl without PAM accepts an oversized password for a password-disabled account (SSHole, in CISA KEV)"
+details = """On OpenSSH before 10.6p2 built with musl libc and without PAM (Alpine's openssh-server), \
+a password over 256 bytes makes musl's crypt() return "*", which matches an account whose shadow \
+password field is "*" (password disabled, e.g. root in many images): an unauthenticated login. \
+Needs PasswordAuthentication yes (the OpenSSH default), an account with "*" and at least one \
+other account with a $5$/$6$ hash. Not affected: PasswordAuthentication no, or openssh-server-pam \
+with UsePAM yes. Exploited in the wild since 2026-11-07; in CISA KEV since 2026-11-09."""
+symbols = ["PasswordAuthentication", "chpasswd", "openssh-server", "sshd"]
+references = ["https://www.alpinelinux.org/posts/2026-11-05-openssh-password-authentication-bypass/",
+              "https://www.helpnetsecurity.com/2026/11/06/openssh-sshole-cve-2026-123158-exploitation/"]
+alpine_fixed = { "edge" = "10.6_p2-r0", "3.24" = "10.3_p1-r2", "3.23" = "10.2_p1-r1", "3.22" = "10.0_p1-r11", "3.21" = "9.9_p2-r1", "3.20" = "9.7_p1-r6", "3.19" = "9.6_p1-r3", "3.18" = "9.3_p2-r4", "3.17" = "9.1_p1-r7", "3.16" = "9.0_p1-r6" }

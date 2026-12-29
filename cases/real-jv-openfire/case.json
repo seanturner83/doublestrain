@@ -3777,6 +3777,62 @@
         "note": "Downgrade only matters with channelBinding=require in the JDBC URL (pgjdbc PGProperty.java:155-156). Openfire's setup preset and docs give jdbc:postgresql://HOST:5432/DB without channelBinding (setup-datasource-standard.jsp:232, documentation/install-guide.html:283, db-clustering-guide.html:160); it is an undocumented driver option for Openfire.",
         "requires": "PostgreSQL database plus channelBinding=require in JDBC URL (not documented by Openfire)"
       }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-jv-openfire#88",
+      "facts": {
+        "package": "java",
+        "version": "17",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-114938"
+          ],
+          [
+            "java"
+          ]
+        ],
+        "advisory_summary": "[Java4Shell: the java runtime itself; java 17 from Dockerfile: FROM eclipse-temurin:17-jre; floating 17 (Dockerfile: FROM eclipse-temurin:17-jre): affected unless it was built after 2026-11-17 from 17.0.21.1 or later; host CPU: x86-64 with AVX-512 VBMI (not readable from the repo; ARM64 is not affected)] Heap overflow in HotSpot's AVX-512 Base64 decoding intrinsic (Java4Shell) \u2014 A memory-corruption bug in the x86-64 intrinsic HotSpot uses for java.util.Base64 decoding: a crafted Base64 string writes past the buffer it was given. It can crash the JVM, leak heap memory (keys, tokens) or, with an application-specific exploit, run code. Reached by Base64.getDecoder()/getUrlDecoder()/getMimeDecoder() .decode() and .wrap() on attacker-controlled input, including inside libraries: java-jwt and Apache Tomcat's Basic authentication decode request data before login, and default Keycloak, Jira, Confluence, Artifactory, Jenkins and PingFederate are reported exploitable unauthenticated. Only on x86-64 CPUs with AVX-512 VBMI (Intel Ice Lake and later Xeons, AMD Zen 4+); ARM64 is not affected. Workaround: -XX:-UseBASE64Intrinsics or -XX:UseAVX=2. Java 8 and 11 are not affected; the end-of-life feature releases 18-20, 22-24 and 26 were not assessed and are listed here as affected with no fix. GreyNoise reports exploitation attempts; not in KEV as of 2026-11-18.",
+        "vuln_symbols": [
+          "Base64.getDecoder",
+          "Base64.getUrlDecoder",
+          "Base64.getMimeDecoder",
+          "decode",
+          "wrap"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "17.0.21.1",
+          "21.0.13.1",
+          "25.0.5.1",
+          "27.0.1.1"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "Dockerfile: FROM eclipse-temurin:17-jre",
+          "exact": false,
+          "others": [
+            "Dockerfile: FROM eclipse-temurin:17"
+          ],
+          "note": "floating 17 (Dockerfile: FROM eclipse-temurin:17-jre): affected unless it was built after 2026-11-17 from 17.0.21.1 or later",
+          "variant": ""
+        }
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "Pre-login on the default c2s port: SASLAuthentication.handle (SASLAuthentication.java:329-343, AUTH/RESPONSE) Base64.getDecoder().decode(encoded) on the client's SASL payload (SASLAuthentication.java:421). It is gated only by a well-formedness regex (line 127), which a valid-alphabet crafted string passes; unsure whether the trigger needs malformed input, so reachable. After login by an ordinary user: vCard publish -> DefaultVCardProvider.java:93,109 PhotoResizer.resizeAvatar -> getMimeDecoder/getDecoder on the PHOTO element with no regex (PhotoResizer.java:95-98); MUC vCard IQMUCvCardHandler.java:292; stream resumption previd StreamManager.java:312. No intrinsic flags in Dockerfile/launch scripts/tarball.",
+        "confidence": "high",
+        "labelled_by": "claude-opus code read 2026-11-20, runtime blind label"
+      }
     }
   ]
 }

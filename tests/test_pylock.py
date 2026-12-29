@@ -203,3 +203,27 @@ source = { registry = "https://pypi.org/simple" }
     note = copies_note(str(tmp_path), "pypi", "urllib3", "1.26.0")
     assert "this advisory row is about 1.26.0" in note and "required by: a@1" in note
     assert "main.py:1" in usage_summary(str(tmp_path), "pypi", "urllib3", version="1.26.0").text
+
+
+def test_a_deploy_named_requirements_file_is_production_and_dev_context_edges_dont_leak(tmp_path):
+    # py11 apps: requirements/deploy.txt (prod.txt) is what production installs; a
+    # docker.txt for the docker-compose dev image (ipdb) isn't, even though a Dockerfile syncs it.
+    # dev.txt's "sqlalchemy2-stubs via sqlalchemy" edge must not pull the stub into production.
+    r = tmp_path / "requirements"
+    r.mkdir()
+    (tmp_path / "requirements.txt").write_text("-r requirements/pip.txt\n")
+    (r / "pip.txt").write_text("pip==24.0\n    # via -r requirements/pip.in\n")
+    (r / "deploy.txt").write_text("-r pip.txt\nsqlalchemy==2.0.0\n    # via -r requirements/deploy.in\n"
+                                  "greenlet==3.0.0\n    # via sqlalchemy\n")
+    (r / "docker.txt").write_text("sqlalchemy==2.0.0\n    # via -r requirements/docker.in\nipdb==0.13.13\n"
+                                  "    # via -r requirements/docker.in\n")
+    (r / "dev.txt").write_text("sqlalchemy==2.0.0\n    # via -r requirements/dev.in\nsqlalchemy2-stubs==0.0.2\n"
+                               "    # via sqlalchemy\nmypy==1.13.0\n    # via sqlalchemy2-stubs\n")
+    (tmp_path / "Dockerfile").write_text("FROM python:3.12\nCOPY requirements/docker.txt .\nRUN uv pip sync docker.txt\n")
+    assert pylock.production_files(pylock.requirement_files(tmp_path)) == {r / "deploy.txt", r / "pip.txt"}
+    lock = pylock.load(tmp_path)
+    assert {lock.pkgs[i].name for i in lock.runtime()} == {"sqlalchemy", "greenlet", "pip"}
+    # no deploy-named file: the old naming rule (docker.txt counts, dev.txt doesn't)
+    (r / "deploy.txt").unlink()
+    lock = pylock.load(tmp_path)
+    assert {lock.pkgs[i].name for i in lock.runtime()} == {"sqlalchemy", "ipdb", "pip"}

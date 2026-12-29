@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+- **Trunk work from 17 to 21 November 2026, published late.** These changes were made and measured then and
+  never ported here:
+  - **Runtime advisories (`runtimes.py`, `runtime_advisories.toml`).** Bugs in Ruby, PHP, the JVM or an
+    Alpine image's sshd are in no lockfile. The runtime's version is read from the production Dockerfile or
+    version files and matched against a hand-curated register; a production dependency the advisory names
+    makes the row reachable by rule, and a runtime not_reachable never settles alone. The public Ruby, PHP
+    and Java cases gain 59 blind-labelled runtime rows. See docs/design.md.
+  - **A confirmed pair settles over an earlier `reachable`, by default** (`--no-pair-over-reachable`,
+    `SSVC_PAIR_OVER_REACHABLE=0`). py11 177 / 0 became 227 / 0; five earlier held-out sets 688 / 0 became
+    998 / 2.
+  - **`SSVC_BARE_UNCHECKED=1`** (off by default): a second read that admits an unchecked path doesn't count.
+  - **Split holds from 0.90 on composer and rubygems, as a pair.** Marked as still being measured.
+  - **Endpoint tiers retry 429, 5xx and dropped connections; a 401 or 402 stops the run** (exit 3, no
+    partial report). The usage ledger records `http_status`.
+  - **A spent Claude budget is reported:** `claude_spend` in `summary.json`, a `BUDGET:` line, exit 4.
+  - **`--prod-only`: a deploy-named requirements file is production,** and dev-context edges don't leak in.
+  - **The lockfile YAML reader handles literal block scalars** (pnpm's multi-line deprecation messages).
+  - **The JVM callers note is the same on every run** (the call graph is walked in sorted order).
+  - **Labels:** one OpenProject nokogiri row relabelled not_reachable on a 2-of-3 re-review.
 - **Advisory notes: five aiohttp advisories whose code the client also runs.** Written and checked on
   2026-11-17 and never ported here: CVE-2025-69229, CVE-2026-54277, CVE-2026-54274, GHSA-2g87-pp6c-29x5 and
   CVE-2026-128128 describe a server, while the client parses responses and WebSocket frames with the same code.

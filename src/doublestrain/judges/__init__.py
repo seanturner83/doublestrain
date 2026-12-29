@@ -16,6 +16,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import threading
 from pathlib import Path
 
@@ -57,6 +58,27 @@ def escalate_disagreement_on() -> bool:
 
 def corroborate_on() -> bool:
     return os.environ.get("SSVC_CORROBORATE", "1") not in ("0", "false", "no", "")
+
+
+def pair_over_reachable_on() -> bool:
+    return os.environ.get("SSVC_PAIR_OVER_REACHABLE", "1") not in ("0", "false", "no", "")
+
+
+def bare_unchecked_on() -> bool:
+    return os.environ.get("SSVC_BARE_UNCHECKED", "0") not in ("0", "false", "no", "")
+
+
+# claudebare reads no dependency source: when its rationale says it left a path unchecked (a
+# library or framework that may call the vulnerable code), its not_reachable is a guess about
+# that path. Rt-cascade rerun (2026-11-21, 2,186 labelled claudebare not_reachables): with such an
+# admission 504 right / 10 wrong, without 1,668 / 4.
+_UNCHECKED = re.compile(
+    r"(?:did ?n[o']t|did not|could not|couldn't|not) (?:check|verif|inspect|confirm|examine)|not checked"
+    r"|unverified|not verified|residual risk|no vendor|(?:can't|cannot) (?:check|verify|see)", re.I)
+
+
+def admits_unchecked(r: JudgeResult) -> bool:
+    return role(r.source) == "claudebare" and bool(_UNCHECKED.search(r.rationale or ""))
 
 
 def skip_idle_second_read_on() -> bool:
@@ -108,7 +130,17 @@ class CascadeJudge:
       most of split's not_reachable rows on to shape (claude quota).
     - SSVC_CORROBORATE: one from a model floors.toml marks `corroborate` settles only
       when a later tier in its `corroborate_by` roles also accepts not_reachable. A
-      reachable from a later tier settles as usual; no second read = unresolved."""
+      reachable from a later tier settles as usual; no second read = unresolved.
+
+    SSVC_PAIR_OVER_REACHABLE (on by default since 2026-11-18; py10 lead): an escalated not_reachable
+    that needs a second read is still held for it, and when its pair confirms, the pair settles
+    over the earlier reachable. Without it, a whole-file workstation reachable leaves split's
+    not_reachable with nothing waiting, so a second_read_only tier (claudebare) is never asked.
+    Dev sets (runs/pairs_dev.sh): py9 330 / 0 -> 410 / 0, five earlier held-out sets 688 / 0 -> 998 / 2.
+
+    SSVC_BARE_UNCHECKED (off by default until measured): a claudebare not_reachable whose rationale
+    says it left a path unchecked (`admits_unchecked`) is not counted as the second read; the row
+    goes on to the claude tier."""
 
     def __init__(self, tiers):
         self.tiers = list(tiers)
@@ -117,7 +149,9 @@ class CascadeJudge:
     def fingerprint(self) -> str:
         return ("cascade[" + ",".join(getattr(t, "fingerprint", lambda t=t: t.name)() for t in self.tiers) + "]"
                 + ("@disagree" if escalate_disagreement_on() else "")
-                + ("@corroborate" if corroborate_on() else ""))
+                + ("@corroborate" if corroborate_on() else "")
+                + ("@pairs" if pair_over_reachable_on() else "")
+                + ("@bareunchecked" if bare_unchecked_on() else ""))
 
     def judge(self, q: ReachQuery) -> JudgeResult | None:
         trail, last = [], None
@@ -133,9 +167,15 @@ class CascadeJudge:
                 continue
             nr = accept(r, q.ecosystem) and r.verdict == Verdict.NOT_REACHABLE
             if (nr and escalate_disagreement_on() and i < len(self.tiers) - 1
-                    and any(e.get("verdict") == Verdict.REACHABLE.value for e in trail)):
+                    and any(e.get("verdict") == Verdict.REACHABLE.value for e in trail)
+                    and not (pair_over_reachable_on() and corroborate_on()
+                             and (held or needs_corroboration(r, q.ecosystem)))):
                 trail.append(_strip(r, "not_reachable escalated: an earlier tier said reachable"))
                 continue        # never `last`: a returned last must not pass accept()
+            if nr and held and bare_unchecked_on() and admits_unchecked(r):
+                # not a second read: the claude tier, which has the dependency source, still can be
+                trail.append(_strip(r, "not_reachable not counted as a second read: says it left a path unchecked"))
+                continue
             if nr and held:
                 # a second read that itself needs one counts only if each lists the other
                 # (jelly and an endpoint model: a static analysis and a model fail differently)

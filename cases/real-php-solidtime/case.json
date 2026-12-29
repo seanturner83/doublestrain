@@ -2664,6 +2664,117 @@
         "confidence": "high",
         "labelled_by": "claude-opus code read 2026-11-05 (blind to judge verdicts; agent-labelled; php4)"
       }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-php-solidtime#57",
+      "facts": {
+        "package": "php",
+        "version": "8.3",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-115560"
+          ],
+          [
+            "php"
+          ]
+        ],
+        "advisory_summary": "[PHP session serializer mismatch: the php runtime itself; php 8.3 frankenphp from docker/prod/Dockerfile: FROM dunglas/frankenphp:1.8-builder-php8.3; floating 8.3 (docker/prod/Dockerfile: FROM dunglas/frankenphp:1.8-builder-php8.3): affected unless it was built after 2026-11-19 from 8.3.37 or later] Session serialize-handler mismatch with upload progress leads to RCE \u2014 With session.serialize_handler set to php_binary or php_serialize and switched to php by ini_set() before session_start(), session upload progress (on by default) lets an attacker plant serialized data that is unserialized as PHP objects. Mitigation: session.upload_progress.enabled=0. Fixed in 8.5.13, 8.4.28, 8.3.37 and 8.2.36; 8.1 and older are end of life and not assessed by the vendor, listed here as affected with no fix.",
+        "vuln_symbols": [
+          "session.serialize_handler",
+          "ini_set",
+          "session_start",
+          "php_serialize",
+          "php_binary",
+          "upload_progress"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "8.3.37",
+          "8.2.36",
+          "8.4.28",
+          "8.5.13"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "docker/prod/Dockerfile: FROM dunglas/frankenphp:1.8-builder-php8.3",
+          "exact": false,
+          "others": [
+            "docker/prod/Dockerfile: FROM dunglas/frankenphp:1.8-php8.3"
+          ],
+          "note": "floating 8.3 (docker/prod/Dockerfile: FROM dunglas/frankenphp:1.8-builder-php8.3): affected unless it was built after 2026-11-19 from 8.3.37 or later",
+          "variant": "frankenphp"
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "FrankenPHP/Octane deployment (docker/prod/Dockerfile:10,25; supervisord.frankenphp.conf:3 artisan octane:frankenphp). The ini is php.ini-production (Dockerfile:127), where serialize_handler=php, plus deployment/php.ini, which has no session settings. Laravel session driver is database (config/session.php:21), which never calls session_start. Grep of app and all locked composer packages finds no ini_set of session.serialize_handler. The only session_start callers are the unused symfony NativeSessionStorage and phpseclib Random.php:94 (pure-PHP CSPRNG fallback that does not run because random_bytes exists). With no non-php handler to switch from, there is no mismatch.",
+        "confidence": "high",
+        "labelled_by": "claude-opus code read 2026-11-20, runtime blind label"
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-php-solidtime#58",
+      "facts": {
+        "package": "php",
+        "version": "8.3",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-109618",
+            "CVE-2026-109619"
+          ],
+          [
+            "php"
+          ]
+        ],
+        "advisory_summary": "[PHP2Shell: the php runtime itself; php 8.3 frankenphp from docker/prod/Dockerfile: FROM dunglas/frankenphp:1.8-builder-php8.3; floating 8.3 (docker/prod/Dockerfile: FROM dunglas/frankenphp:1.8-builder-php8.3): affected unless it was built after 2026-10-22 from 8.3.36 or later] PHP2Shell: memory corruption in request parsing and session upload progress (in CISA KEV) \u2014 Two October bugs, both in CISA's Known Exploited Vulnerabilities catalog: CVE-2026-109618 is reached by request bodies with no usable declared length and floods of header lines; CVE-2026-109619 by a request that dies mid-way while session upload progress is on (the default). Fixed in 8.5.12, 8.4.27, 8.3.36 and 8.2.35. Interim for 109618 only: memory_limit=-1. 8.1 and older are end of life and not assessed by the vendor, listed here as affected with no fix.",
+        "vuln_symbols": [
+          "upload_progress",
+          "session_start"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "8.3.36",
+          "8.2.35",
+          "8.4.27",
+          "8.5.12"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "docker/prod/Dockerfile: FROM dunglas/frankenphp:1.8-builder-php8.3",
+          "exact": false,
+          "others": [
+            "docker/prod/Dockerfile: FROM dunglas/frankenphp:1.8-php8.3"
+          ],
+          "note": "floating 8.3 (docker/prod/Dockerfile: FROM dunglas/frankenphp:1.8-builder-php8.3): affected unless it was built after 2026-10-22 from 8.3.36 or later",
+          "variant": "frankenphp"
+        }
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "FrankenPHP (Caddy) serves HTTP directly on :8000 (supervisord.frankenphp.conf:3, Caddyfile) and hands every unauthenticated request to PHP's request startup: header lines become server vars, and POST/multipart bodies, including chunked ones with no Content-Length, are parsed by PHP's rfc1867 code. session.upload_progress.enabled stays on: php.ini-production default (Dockerfile:127) with no override in deployment/php.ini:1-31. max_input_time=5 (php.ini:7) makes mid-request deaths easier, not harder. memory_limit is not -1. Medium because the bugs are generic request parsing rather than FPM-specific, and I assumed Octane worker mode still runs PHP's standard POST parsing per request.",
+        "confidence": "medium",
+        "labelled_by": "claude-opus code read 2026-11-20, runtime blind label"
+      }
     }
   ]
 }

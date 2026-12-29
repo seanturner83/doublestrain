@@ -4051,6 +4051,63 @@
         "reachability": "not_reachable",
         "note": "websocket-driver length-header memory exhaustion needs an active WebSocket peer. OSM has no WebSocket server/client (ActionCable unused)."
       }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-rb-osm#96",
+      "facts": {
+        "package": "ruby",
+        "version": "",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-132825"
+          ],
+          [
+            "ruby"
+          ]
+        ],
+        "advisory_summary": "[Ruby2Shell: the ruby runtime itself; ruby (version unknown) from no pin; ruby version not pinned anywhere in the repo: affected unless it runs 3.3.14, 3.4.13, 4.0.10 or later on its line] Heap buffer overflow in Ruby's case conversion of single-byte-encoded strings (Ruby2Shell) \u2014 A one-byte heap overflow in the interpreter's case-conversion routine for single-byte encodings: upcasing a \u00df writes two bytes where one was sized. Reached by String#upcase, #swapcase, #downcase(:fold) and #casecmp? (and their bang forms) on attacker-controlled text in ISO-8859-1, -2, -3, -4, -9, -10, -13, -14, -15, -16, Windows-1250, -1252, -1254 or -1257. UTF-8 strings take a separate routine and cannot reach it. The Ruby advisory and Veria Labs say default Rails and classic Sinatra applications reach it without authentication (the code path is not yet public; Veria Labs plans to publish RCE against stock Rails on 2026-11-25). The fix is the interpreter: upgrading the rails gem does nothing.",
+        "vuln_symbols": [
+          "upcase",
+          "swapcase",
+          "casecmp?",
+          "downcase",
+          "force_encoding",
+          "encode"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "3.3.14",
+          "3.4.13",
+          "4.0.10"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "",
+          "exact": false,
+          "others": [],
+          "note": "ruby version not pinned anywhere in the repo: affected unless it runs 3.3.14, 3.4.13, 4.0.10 or later on its line",
+          "variant": ""
+        },
+        "reachability": "reachable",
+        "reach_source": "runtime-rule",
+        "reach_note": "production dependencies rails, railties: the Ruby advisory and Veria Labs: default Rails and classic Sinatra reach it unauthenticated (path not yet public)"
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "Default Rails stack path, pre-auth: railties default_middleware_stack.rb:47 (7.0; :53 in 7.2) 'middleware.use ::Rack::MethodOverride unless config.api_only' -> rack/method_override.rb:29-32 req.POST['_method'] ... method.to_s.upcase on any POST; rack/multipart/parser.rb tag_multipart_encoding (2.2.x ~L343-374) does Encoding.find(charset) for a text/plain part and body.force_encoding(encoding), so a multipart _method part 'Content-Type: text/plain; charset=ISO-8859-1' with 0xDF reaches String#upcase on an ISO-8859-1 string. rack 2.2.10, railties 7.2.2; no api_only; URISanitizer/Cors before stack do not block. Version unpinned treated as given (affected).",
+        "confidence": "high",
+        "labelled_by": "claude-opus code read 2026-11-20, runtime blind label"
+      }
     }
   ]
 }

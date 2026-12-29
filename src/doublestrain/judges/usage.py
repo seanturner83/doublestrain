@@ -513,6 +513,8 @@ def corroborated_for(role: str) -> set[str]:
 
 
 def nr_held(ecosystem: str, role: str = "") -> bool:
+    if ecosystem == "runtime":
+        return True     # an interpreter bug (runtimes.py): no labelled run, whatever SSVC_NR_UNMEASURED says
     return ecosystem in unmeasured_ecosystems() and ecosystem not in measured_for(role)
 
 

@@ -55,3 +55,40 @@ def test_ledger_off(tmp_path, monkeypatch):
     monkeypatch.setenv("SSVC_ACCOUNTING_LOG", "off")
     accounting.record("claude", "spec", model="m")
     assert not list(tmp_path.iterdir())
+
+
+def test_endpoint_retries_throttling_and_records_status(tmp_path, monkeypatch):
+    import io
+    import urllib.error
+    from doublestrain.judges import local
+    from doublestrain.judges.local import OpenAIJudge
+    monkeypatch.setenv("SSVC_LOCAL_MODEL", "m")
+    monkeypatch.setattr(local.time, "sleep", lambda s: None)
+    monkeypatch.setattr(local, "DEAD", {})
+    j = OpenAIJudge("local")
+    calls = []
+
+    def flaky(*a):
+        calls.append(1)
+        if len(calls) < 3:
+            raise urllib.error.HTTPError("u", 429, "Too Many Requests", {"Retry-After": "1"}, io.BytesIO(b""))
+        return {"choices": [{"message": {"content": '{"verdict": "unsure"}'}}]}
+    monkeypatch.setattr(j, "_req", flaky)
+    d, err = j.complete("s", "u", {"properties": {}})
+    assert d == {"verdict": "unsure"} and len(calls) == 3
+
+    def refused(*a):
+        raise urllib.error.HTTPError("u", 402, "Payment Required", {}, io.BytesIO(b"no credit"))
+    monkeypatch.setattr(j, "_req", refused)
+    d, err = j.complete("s", "u", {"properties": {}})
+    assert d is None and "402" in err and "no credit" in err      # not retried: it won't get better
+    lines = [json.loads(x) for x in (tmp_path / "accounting.jsonl").read_text().splitlines()]
+    assert (lines[0]["outcome"], lines[0]["retries"]) == ("ok", 2)
+    assert (lines[1]["outcome"], lines[1]["http_status"]) == ("error", 402) and "retries" not in lines[1]
+    # 402 stops the tier: the next call fails without asking, and the run/scan loops see halted()
+    assert "HTTP 402" in local.halted()
+    calls.clear()
+    monkeypatch.setattr(j, "_req", flaky)
+    d, err = j.complete("s", "u", {"properties": {}})
+    assert d is None and "stopped" in err and not calls
+    assert list(local.DEAD) == ["local"]          # only this tier

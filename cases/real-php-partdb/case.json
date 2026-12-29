@@ -3467,6 +3467,172 @@
         "confidence": "medium",
         "labelled_by": "claude-opus code read 2026-11-05 (blind to judge verdicts; agent-labelled; php3)"
       }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-php-partdb#74",
+      "facts": {
+        "package": "php",
+        "version": "8.3",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-129289"
+          ],
+          [
+            "php"
+          ]
+        ],
+        "advisory_summary": "[PHP-FPM request smuggling: the php runtime itself; php 8.3 from Dockerfile: PHP_VERSION=8.3; floating 8.3 (Dockerfile: PHP_VERSION=8.3): affected unless it was built after 2026-11-19 from 8.3.37 or later] PHP-FPM request smuggling on a reused FastCGI connection runs attacker PHP code \u2014 Unread request-body bytes left on a FastCGI connection the front end reuses form a second request the front end never sent, and an unauthenticated attacker can run their own PHP code. Needs both: PHP-FPM behind a front end that keeps FastCGI connections open (nginx `fastcgi_keep_conn on`, opt-in; Apache mod_proxy_fcgi `enablereuse=on`, opt-in; HAProxy fcgi-app `option keep-conn`), and an application path that opens php://input and returns without reading the body fully. mod_php, the CLI and FrankenPHP are not FPM. Fixed in 8.5.13, 8.4.28, 8.3.37 and 8.2.36 (19 November); 8.1 and older are end of life and not assessed by the vendor, listed here as affected with no fix.",
+        "vuln_symbols": [
+          "fastcgi_keep_conn",
+          "keepalive",
+          "fastcgi_pass",
+          "php-fpm"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "8.3.37",
+          "8.2.36",
+          "8.4.28",
+          "8.5.13"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "Dockerfile: PHP_VERSION=8.3",
+          "exact": false,
+          "others": [
+            "composer.json: config.platform.php 8.1.0 (a resolution target, not the runtime)"
+          ],
+          "note": "floating 8.3 (Dockerfile: PHP_VERSION=8.3): affected unless it was built after 2026-11-19 from 8.3.37 or later",
+          "variant": ""
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Official Dockerfile (PHP_VERSION=8.3, Dockerfile:2) does run PHP-FPM (Dockerfile:26, entrypoint .docker/partdb-entrypoint.sh:43), but the front end is Apache with mod_proxy_fcgi enabled through the distro conf (Dockerfile:147-148 'a2enmod proxy_fcgi; a2enconf php8.3-fpm'). That conf is a SetHandler proxy:unix:/run/php/php8.3-fpm.sock|fcgi://localhost handler. There is no ProxyPass worker or <Proxy> block with enablereuse=on anywhere in Dockerfile, .docker/symfony.conf (vhost with only DocumentRoot/PassEnv) or public/.htaccess, so Apache opens a new FastCGI connection per request and there is nothing to smuggle on. The documented nginx alternative (docs/installation/nginx.md:42-48) uses plain fastcgi_pass to a unix socket, with no fastcgi_keep_conn and no upstream keepalive. Other documented shapes are not FPM: the bare-metal guide uses mod_php (docs/installation/installation_guide-debian.md:56), Dockerfile-frankenphp:1 is FrankenPHP and the Procfile uses the heroku-php-apache2 buildpack. Residual uncertainty: the distro php8.3-fpm.conf is outside the repo (I inferred its standard content), and operators may put their own reuse-enabled proxy in front.",
+        "confidence": "medium",
+        "labelled_by": "claude-opus code read 2026-11-20, runtime blind label (re-read, corrected brief)"
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-php-partdb#75",
+      "facts": {
+        "package": "php",
+        "version": "8.3",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-115560"
+          ],
+          [
+            "php"
+          ]
+        ],
+        "advisory_summary": "[PHP session serializer mismatch: the php runtime itself; php 8.3 from Dockerfile: PHP_VERSION=8.3; floating 8.3 (Dockerfile: PHP_VERSION=8.3): affected unless it was built after 2026-11-19 from 8.3.37 or later] Session serialize-handler mismatch with upload progress leads to RCE \u2014 With session.serialize_handler set to php_binary or php_serialize and switched to php by ini_set() before session_start(), session upload progress (on by default) lets an attacker plant serialized data that is unserialized as PHP objects. Mitigation: session.upload_progress.enabled=0. Fixed in 8.5.13, 8.4.28, 8.3.37 and 8.2.36; 8.1 and older are end of life and not assessed by the vendor, listed here as affected with no fix.",
+        "vuln_symbols": [
+          "session.serialize_handler",
+          "ini_set",
+          "session_start",
+          "php_serialize",
+          "php_binary",
+          "upload_progress"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "8.3.37",
+          "8.2.36",
+          "8.4.28",
+          "8.5.13"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "Dockerfile: PHP_VERSION=8.3",
+          "exact": false,
+          "others": [
+            "composer.json: config.platform.php 8.1.0 (a resolution target, not the runtime)"
+          ],
+          "note": "floating 8.3 (Dockerfile: PHP_VERSION=8.3): affected unless it was built after 2026-11-19 from 8.3.37 or later",
+          "variant": ""
+        }
+      },
+      "expect": {
+        "reachability": "not_reachable",
+        "note": "Symfony native sessions (config/packages/framework.yaml:26-29 handler_id null, cookie_secure, cookie_samesite; no serialize_handler option) so NativeSessionStorage never ini_sets session.serialize_handler. No ini_set of serialize_handler in src/ config/ .docker/ (Dockerfile:86-128 ini snippets, .docker/frankenphp/conf.d/*.ini set none). The handler switch the CVE needs never happens.",
+        "confidence": "high",
+        "labelled_by": "claude-opus code read 2026-11-20, runtime blind label"
+      }
+    },
+    {
+      "kind": "keep",
+      "pr": "local/real-php-partdb#76",
+      "facts": {
+        "package": "php",
+        "version": "8.3",
+        "ecosystem": "runtime",
+        "is_go": false,
+        "advisories": [
+          [
+            "CVE-2026-109618",
+            "CVE-2026-109619"
+          ],
+          [
+            "php"
+          ]
+        ],
+        "advisory_summary": "[PHP2Shell: the php runtime itself; php 8.3 from Dockerfile: PHP_VERSION=8.3; floating 8.3 (Dockerfile: PHP_VERSION=8.3): affected unless it was built after 2026-10-22 from 8.3.36 or later] PHP2Shell: memory corruption in request parsing and session upload progress (in CISA KEV) \u2014 Two October bugs, both in CISA's Known Exploited Vulnerabilities catalog: CVE-2026-109618 is reached by request bodies with no usable declared length and floods of header lines; CVE-2026-109619 by a request that dies mid-way while session upload progress is on (the default). Fixed in 8.5.12, 8.4.27, 8.3.36 and 8.2.35. Interim for 109618 only: memory_limit=-1. 8.1 and older are end of life and not assessed by the vendor, listed here as affected with no fix.",
+        "vuln_symbols": [
+          "upload_progress",
+          "session_start"
+        ],
+        "vuln_symbols_source": "runtime-advisory",
+        "fixed": [
+          "8.3.36",
+          "8.2.35",
+          "8.4.27",
+          "8.5.12"
+        ],
+        "severity": "CRITICAL",
+        "direct": true,
+        "dev": false,
+        "malicious": false,
+        "suspected_malicious": false,
+        "malware_hints": [],
+        "malware_check": null,
+        "advisory_origin": "runtime-advisory",
+        "runtime": {
+          "source": "Dockerfile: PHP_VERSION=8.3",
+          "exact": false,
+          "others": [
+            "composer.json: config.platform.php 8.1.0 (a resolution target, not the runtime)"
+          ],
+          "note": "floating 8.3 (Dockerfile: PHP_VERSION=8.3): affected unless it was built after 2026-10-22 from 8.3.36 or later",
+          "variant": ""
+        }
+      },
+      "expect": {
+        "reachability": "reachable",
+        "note": "Both shipped images are web SAPIs parsing attacker requests: Apache+PHP-FPM (Dockerfile:26,147-148) and FrankenPHP (Dockerfile-frankenphp:1,85). Request body/header parsing and multipart with session.upload_progress (default on, not disabled in any shipped ini) run before app code, unauthenticated. memory_limit 256M (frankenphp app.ini), not -1.",
+        "confidence": "high",
+        "labelled_by": "claude-opus code read 2026-11-20, runtime blind label"
+      }
     }
   ]
 }

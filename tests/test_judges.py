@@ -1140,10 +1140,11 @@ def test_cargo_settles_only_split_then_claude(app):
 
 
 def test_composer_settles_only_split_095_then_claude(app):
-    # held-out php4 (2026-11-06): split not_reachable >= 0.95 with opus >= 0.7 agreeing, 118 / 0
+    # held-out php4 (2026-11-06): split not_reachable >= 0.95 with opus >= 0.7 agreeing, 118 / 0; since
+    # 2026-11-21 the hold starts at 0.90 (floors.toml not_reachable_by_ecosystem), as on maven, being measured
     nr = lambda name, c, src, m="": lambda: _Fixed(name, JudgeResult(Verdict.NOT_REACHABLE, c, src, model=m))  # noqa: E731
     ws, sp = nr("workstation", 0.95, "workstation", QWEN), nr("split", 0.95, "split:workstation", QWEN)
-    sp90 = nr("split", 0.90, "split:workstation", QWEN)
+    sp90, sp85 = nr("split", 0.90, "split:workstation", QWEN), nr("split", 0.85, "split:workstation", QWEN)
     cl, weak = nr("claude", 0.8, "claude"), nr("claude", 0.6, "claude")
 
     def settles(*tiers):
@@ -1152,9 +1153,9 @@ def test_composer_settles_only_split_095_then_claude(app):
         resolve_reachability(c, judge, str(app), "CVE-1")
         return c.reachability == Reachability.UNREACHABLE
 
-    assert settles(sp, cl) and settles(ws, sp, cl)
-    assert not settles(sp90, cl) and not settles(sp, weak) and not settles(ws, cl)
-    assert not settles(sp) and not settles(cl)
+    assert settles(sp, cl) and settles(ws, sp, cl) and settles(sp90, cl)
+    assert not settles(sp85, cl) and not settles(sp, weak) and not settles(ws, cl)
+    assert not settles(sp) and not settles(sp90) and not settles(cl)
 
 
 def test_maven_settles_only_split_090_then_claude_and_never_a_gadget(app):
@@ -1365,6 +1366,39 @@ def test_claudebare_is_splits_second_read_only(app, monkeypatch):
     assert b.calls == 0 and r.source == "split:workstation"
 
 
+def test_claudebare_that_left_a_path_unchecked_is_not_a_second_read(app, monkeypatch):
+    """SSVC_BARE_UNCHECKED: claudebare reads no dependency source; a not_reachable that says it left a
+    path unchecked (rt-cascade rerun: 504 right / 10 wrong with such an admission, 1,668 / 4 without)
+    sends the row on to the claude tier instead of settling it."""
+    monkeypatch.delenv("SSVC_NR_UNMEASURED", raising=False)
+    q = ReachQuery(repo_path=str(app), ecosystem="pypi", dependency="rack", cve="CVE-1", vuln_symbols=())
+    split_nr = JudgeResult(Verdict.NOT_REACHABLE, 0.97, "split:workstation")
+    said = "No model binds it. I didn't check whether bundled frameworks bind it."
+    bare = lambda why: _Fixed("claudebare", JudgeResult(Verdict.NOT_REACHABLE, 0.85, "claudebare", rationale=why))  # noqa: E731
+    claude = lambda v: _Fixed("claude", JudgeResult(v, 0.9, "claude"))  # noqa: E731
+    # off (the default): the admission changes nothing
+    cl = claude(Verdict.REACHABLE)
+    r = CascadeJudge([_Fixed("split:workstation", split_nr), bare(said), cl]).judge(q)
+    assert cl.calls == 0 and r.source == "claudebare" and r.corroborates == "split:workstation"
+    monkeypatch.setenv("SSVC_BARE_UNCHECKED", "1")
+    # on: not counted; the claude tier decides, either way
+    cl = claude(Verdict.REACHABLE)
+    r = CascadeJudge([_Fixed("split:workstation", split_nr), bare(said), cl]).judge(q)
+    assert cl.calls == 1 and r.source == "claude" and r.verdict == Verdict.REACHABLE
+    assert any("left a path unchecked" in (e.get("note") or "") for e in r.trail)
+    cl = claude(Verdict.NOT_REACHABLE)
+    r = CascadeJudge([_Fixed("split:workstation", split_nr), bare(said), cl]).judge(q)
+    assert r.source == "claude" and r.corroborates == "split:workstation" and accept(r, "pypi")
+    # with no claude tier after it the row stays unresolved
+    r = CascadeJudge([_Fixed("split:workstation", split_nr), bare(said)]).judge(q)
+    assert not (accept(r, "pypi") and r.verdict == Verdict.NOT_REACHABLE)
+    # a rationale with no admission still corroborates
+    cl = claude(Verdict.REACHABLE)
+    r = CascadeJudge([_Fixed("split:workstation", split_nr), bare("Never imported outside tests."), cl]).judge(q)
+    assert cl.calls == 0 and r.source == "claudebare"
+    assert "@bareunchecked" in CascadeJudge([cl]).fingerprint()
+
+
 def test_claudebare_model_is_opus_whatever_split_uses(monkeypatch):
     from doublestrain.judges.claude_code import ClaudeBareJudge
     monkeypatch.setenv("SSVC_CLAUDE_MODEL", "sonnet")             # split's spec model
@@ -1374,6 +1408,31 @@ def test_claudebare_model_is_opus_whatever_split_uses(monkeypatch):
     assert ClaudeBareJudge().model_for(q) == "opus"
     monkeypatch.setenv("SSVC_CLAUDEBARE_MODEL", "sonnet")
     assert ClaudeBareJudge().model_for(q) == "sonnet"
+
+
+def test_pair_over_reachable_is_a_toggle(app, monkeypatch):
+    """py10: a whole-file workstation reachable escalated split's not_reachable with nothing held,
+    so claudebare (second_read_only) was never asked. With the toggle the not_reachable is still
+    held, and a confirmed pair settles over the earlier reachable."""
+    monkeypatch.delenv("SSVC_NR_UNMEASURED", raising=False)
+    q = lambda eco: ReachQuery(repo_path=str(app), ecosystem=eco, dependency="rack", cve="CVE-1", vuln_symbols=())  # noqa: E731
+    ws = lambda: _Fixed("workstation", JudgeResult(Verdict.REACHABLE, 0.5, "workstation"))  # under its floor  # noqa: E731
+    split = lambda: _Fixed("split:workstation", JudgeResult(Verdict.NOT_REACHABLE, 0.97, "split:workstation"))  # noqa: E731
+    bare = lambda v=Verdict.NOT_REACHABLE: _Fixed("claudebare", JudgeResult(v, 0.8, "claudebare"))           # noqa: E731
+    last = lambda: _Fixed("claude", JudgeResult(Verdict.REACHABLE, 0.9, "claude"))                           # noqa: E731
+    monkeypatch.setenv("SSVC_PAIR_OVER_REACHABLE", "0")
+    b = bare(); r = CascadeJudge([ws(), split(), b, last()]).judge(q("pypi"))          # off: the veto holds
+    assert b.calls == 0 and not (accept(r, "pypi") and r.verdict == Verdict.NOT_REACHABLE)   # unresolved
+    assert "@pairs" not in CascadeJudge([ws(), split()]).fingerprint()
+    monkeypatch.delenv("SSVC_PAIR_OVER_REACHABLE")                                        # default: on
+    b = bare(); r = CascadeJudge([ws(), split(), b, last()]).judge(q("pypi"))
+    assert b.calls == 1 and r.source == "claudebare" and r.corroborates == "split:workstation" and accept(r, "pypi")
+    r = CascadeJudge([ws(), split(), bare(Verdict.REACHABLE), last()]).judge(q("pypi"))   # pair disagrees
+    assert r.verdict != Verdict.NOT_REACHABLE
+    # npm: split needs no second read there, so its not_reachable is escalated as before
+    r = CascadeJudge([ws(), split(), bare(), last()]).judge(q("npm"))
+    assert r.verdict != Verdict.NOT_REACHABLE and any("escalated" in (t.get("note") or "") for t in r.trail)
+    assert "@pairs" in CascadeJudge([ws(), split()]).fingerprint()
 
 
 # --- split with a claude matcher (split:claude) --------------------------------------
